@@ -1,11 +1,11 @@
-import type {Metadata} from "next";
-import "@fontsource-variable/manrope";
+import type { Metadata } from "next";
 import "./studio.css";
 
 export const metadata: Metadata = {
   title: "ChronoMorph Studio",
-  description: "An identity-preserving portrait workspace with local and cloud rendering.",
+  description: "A private workspace for identity-preserving portrait simulations."
 };
-export default function RootLayout({children}: Readonly<{children: React.ReactNode}>) {
+
+export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en"><body>{children}</body></html>;
 }

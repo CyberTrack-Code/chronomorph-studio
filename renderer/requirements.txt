@@ -1,0 +1,15 @@
+# Install vendor PyTorch for the local GPU separately before these packages.
+accelerate==1.16.0
+cryptography==50.0.2
+diffusers==0.43.0
+fastapi==0.165.0
+insightface==2.1
+mediapipe==1.2.3
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+peft==0.22.0
+pydantic==2.14.4
+pywin32; sys_platform == "win32"
+safetensors==0.8.0
+transformers==5.24.1
+uvicorn==0.54.0

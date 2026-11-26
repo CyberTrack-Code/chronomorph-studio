@@ -1,369 +1,341 @@
 "use client";
 
-import {useEffect, useRef, useState, type CSSProperties, type FormEvent} from "react";
-import {motion, useReducedMotion} from "motion/react";
-import {
-  Aperture, ArrowDownToLine, AudioLines, Camera, ChevronDown, ChevronsLeftRight, CircleHelp,
-  Cloud, Cpu, Fingerprint, Focus, ImagePlus, Layers, LockKeyhole, Plus, RotateCcw,
-  ScanFace, ShieldCheck, SlidersHorizontal, Sparkles, X,
-} from "lucide-react";
-import {defaults, dollars, estimateDefault, maxPhotoBytes, maxPhotos,
-  type Settings, type PublicJob, type StudioStatus} from "@/lib/contract";
-import Alignment from "./alignment";
+import { useEffect, useRef, useState, type CSSProperties, type ChangeEvent } from "react";
+import Link from "next/link";
+import { motion, MotionConfig } from "framer-motion";
+import { Activity, Aperture, ArrowDownToLine, ChevronsLeftRight, Cloud, Cpu, Crosshair, Focus, ImagePlus, Layers3, LockKeyhole, RotateCcw, ScanFace, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { defaults, type Controls, type Mode } from "../lib/controls";
+import { analyzePose } from "../lib/pose";
 
-type Photo = {file: File; url: string};
-const fallback: StudioStatus = {authenticated: false, authConfigured: false, local: false, cloud: false,
-  estimate: estimateDefault, ceiling: 0, encumbered: 0, cap: 500_000_000, threshold: 0.8};
-const isActive = (job: PublicJob | null) => job?.status === "running" || job?.status === "queued";
+const sample = { before: "/demo/reference.webp", after: "/demo/projection.webp" };
+type Point = { x: number; y: number };
+type Photo = { file: File; url: string };
+type Budget = { spent: number; held: number; cap: number; estimate: number | null; cloudEnabled: boolean; localEnabled: boolean; proof: string };
+type Render = { id: string; status: string; score?: number; geometryPassed?: boolean; estimate?: number; mode: Mode; error?: string };
+const asDollars = (micro: number, digits = 3) => "$" + (micro / 1_000_000).toFixed(digits);
 
-async function read<T>(response: Response): Promise<T> {
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "The studio request failed.");
-  return data as T;
-}
-
-type Numeric = Exclude<keyof Settings, "hairStyle" | "lens">;
-function Control({name, label, min, max, value, update, suffix = "", signed = false}:
-  {name: Numeric; label: string; min: number; max: number; value: number;
-    update: (key: Numeric, value: number) => void; suffix?: string; signed?: boolean}) {
-  const [display, setDisplay] = useState(value);
-  return <label className="slider-control">
-    <span className="slider-label"><span>{label}</span><output>{signed && display > 0 ? "+" : ""}{display}{suffix}</output></span>
-    <input type="range" min={min} max={max} value={display} aria-label={label}
-      style={{"--fill": ((display-min)/(max-min)*100) + "%"} as CSSProperties}
-      onChange={event => {
-        const next = Number(event.currentTarget.value);
-        setDisplay(next);
-        update(name, next);
-      }} />
+function Range({ label, min, max, value, onChange, suffix = "", signed = false, ends }: {
+  label: string; min: number; max: number; value: number; onChange: (value: number) => void;
+  suffix?: string; signed?: boolean; ends?: [string, string];
+}) {
+  return <label className="range-field">
+    <span className="range-title"><span>{label}</span><output>{signed && value > 0 ? "+" : ""}{value}{suffix}</output></span>
+    <input type="range" min={min} max={max} value={value} onChange={event => onChange(+event.target.value)}
+      style={{ "--fill": (value - min) / (max - min) * 100 + "%" } as CSSProperties} />
+    {ends && <span className="range-ends"><span>{ends[0]}</span><span>{ends[1]}</span></span>}
   </label>;
 }
 
-export default function Studio() {
-  const [studio, setStudio] = useState(fallback);
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const photoRefs = useRef<Photo[]>([]);
-  const [selected, setSelected] = useState(0);
-  const [mode, setMode] = useState<"local" | "cloud">("local");
-  const [settings, setSettings] = useState(defaults);
-  const [resetId, setResetId] = useState(0);
-  const [compare, setCompare] = useState(50);
-  const [view, setView] = useState<"compare" | "source" | "result">("compare");
-  const [overlay, setOverlay] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [consent, setConsent] = useState(false);
-  const [approvedCeiling, setApprovedCeiling] = useState<number | null>(null);
-  const [job, setJob] = useState<PublicJob | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [login, setLogin] = useState(false);
-  const [authBusy, setAuthBusy] = useState(false);
-  const [info, setInfo] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const settingsRef = useRef(defaults);
-  const settingsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reduceMotion = useReducedMotion();
-  const active = submitting || isActive(job);
-  const cloudConsent = approvedCeiling !== null && approvedCeiling === studio.ceiling;
-  const sample = photos.length === 0;
-  const preferredPhoto = photos[selected];
-  const source = sample ? "/samples/reference.webp" : preferredPhoto?.url;
-  const result = sample ? "/samples/projection.webp" : job?.result ?? null;
-  const showCompare = Boolean(result) && (sample || selected === 0);
-  const renderMode = job?.mode ?? mode;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/session", {signal: controller.signal}).then(read<StudioStatus>).then(setStudio).catch(() => {});
-    return () => {
-      controller.abort();
-      photoRefs.current.forEach(photo => URL.revokeObjectURL(photo.url));
-      if (settingsTimer.current) clearTimeout(settingsTimer.current);
-    };
-  }, []);
-
-  const jobId = job?.id;
-  const polling = isActive(job);
-  useEffect(() => {
-    if (!jobId || !polling) return;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    let failures = 0;
-    async function poll() {
-      try {
-        const response = await fetch("/api/jobs/" + jobId, {signal: controller.signal});
-        const next = await read<PublicJob>(response);
-        if (controller.signal.aborted) return;
-        failures = 0;
-        setJob(current => current?.id === jobId ? next : current);
-        if (isActive(next)) timer = setTimeout(poll, 875);
-        else {
-          fetch("/api/session").then(read<StudioStatus>).then(setStudio).catch(() => {});
-          if (next.result) {setView("compare"); setCompare(50);}
-        }
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        if (++failures < 3) {timer = setTimeout(poll, 1000); return;}
-        const message = error instanceof Error ? error.message : "Render status unavailable.";
-        setJob(current => current && current.id === jobId ? {...current, status: "failed", message} : current);
-      }
-    }
-    timer = setTimeout(poll, 450);
-    return () => {controller.abort(); clearTimeout(timer);};
-  }, [jobId, polling]);
-
-  function invalidate() {
-    if (job) fetch("/api/jobs/" + job.id, {method: "DELETE"}).catch(() => {});
-    setJob(null);
-    setView("compare");
-    setCompare(50);
-  }
-  function addPhotos(incoming: File[]) {
-    if (active) return;
-    const previous = photoRefs.current;
-    const valid = incoming.filter(file =>
-      (["image/jpeg","image/png","image/webp"].includes(file.type)) && file.size > 0 && file.size <= maxPhotoBytes);
-    const accepted = valid.slice(0, maxPhotos - previous.length);
-    if (!accepted.length || accepted.length !== incoming.length) {
-      setNotice("Add up to three JPEG, PNG, or WebP photos, each 6 MB or smaller.");
-    } else setNotice("");
-    if (!accepted.length) return;
-    invalidate();
-    const next = [...previous, ...accepted.map(file => ({file, url: URL.createObjectURL(file)}))];
-    photoRefs.current = next;
-    setPhotos(next);
-    if (!previous.length) {setSelected(0); setOverlay(true);}
-  }
-  function removePhoto(index: number) {
-    const previous = photoRefs.current;
-    URL.revokeObjectURL(previous[index].url);
-    const next = previous.filter((_, i) => index !== i);
-    photoRefs.current = next;
-    setPhotos(next);
-    setSelected(current => Math.max(0, Math.min(index < current ? current - 1 : current, next.length - 1)));
-    if (!next.length) {setOverlay(false); setConsent(false); setApprovedCeiling(null);}
-    invalidate();
-  }
-  function updateSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
-    settingsRef.current = {...settingsRef.current, [key]: value};
-    if (settingsTimer.current) clearTimeout(settingsTimer.current);
-    if (key === "hairStyle" || key === "lens") setSettings(settingsRef.current);
-    else settingsTimer.current = setTimeout(() => setSettings(settingsRef.current), 120);
-  }
-  function reset() {
-    if (settingsTimer.current) clearTimeout(settingsTimer.current);
-    settingsRef.current = defaults;
-    setSettings(defaults);
-    setResetId(i => i + 1);
-    setNotice("");
-  }
-  async function authenticate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setAuthBusy(true);
-    const field = event.currentTarget.elements.namedItem("token") as HTMLInputElement;
-    const token = field.value;
-    field.value = "";
-    try {
-      const data = await read<StudioStatus>(await fetch("/api/session", {method:"POST", headers: {"x-studio-token": token}}));
-      setStudio(data);
-      setLogin(false);
-      setNotice("");
-    } catch (error) {setNotice((error as Error).message);}
-    finally {setAuthBusy(false);}
-  }
-  async function toggleLock() {
-    setNotice("");
-    if (!studio.authenticated) {setLogin(true); return;}
-    try {
-      setStudio(await read<StudioStatus>(await fetch("/api/session", {method:"DELETE"})));
-      setJob(null);
-    } catch (error) {setNotice((error as Error).message);}
-  }
-  async function run() {
-    if (active) return;
-    setNotice("");
-    if (sample) {fileInput.current?.click(); return;}
-    if (!studio.authConfigured || !studio[mode]) {
-      setNotice((mode === "local" ? "Local" : "Cloud") + " rendering needs a configured engine. See Setup in Studio info.");
-      return;
-    }
-    if (!studio.authenticated) {setLogin(true); return;}
-    if (!consent || (mode === "cloud" && !cloudConsent)) {setNotice("Confirm photo consent to start the render."); return;}
-    setSubmitting(true);
-    if (selected !== 0) setSelected(0);
-    try {
-      if (job) await fetch("/api/jobs/" + job.id, {method: "DELETE"});
-      setJob(null);
-      const data = new FormData();
-      data.append("payload", JSON.stringify({mode, settings: settingsRef.current, consent, cloudConsent,
-        approvedCeiling: mode === "cloud" ? approvedCeiling ?? 0 : 0}));
-      photos.forEach(photo => data.append("photos", photo.file));
-      setJob(await read<PublicJob>(await fetch("/api/jobs", {method: "POST", body: data})));
-    } catch (error) {setNotice((error as Error).message);}
-    finally {setSubmitting(false);}
-  }
-  async function cancel() {
-    if (!job) return;
-    try {
-      const response = await fetch("/api/jobs/" + job.id, {method: "DELETE"});
-      if (!response.ok && response.status !== 404) await read(response);
-      setJob(null);
-      setNotice("Render cleared.");
-      fetch("/api/session").then(read<StudioStatus>).then(setStudio).catch(() => {});
-    } catch (error) {setNotice((error as Error).message);}
-  }
-
-  return <div className="shell">
-    <header className="topbar">
-      <div className="top-inner">
-        <div className="brand"><span className="brand-mark"><Aperture size={23}/></span>
-          <span>ChronoMorph <strong>Studio</strong></span></div>
-        <div className="top-actions">
-          <span className="workspace"><span className="status-dot"/> Private workspace</span>
-          <button className="icon-btn" type="button" aria-label="Studio info" onClick={() => setInfo(true)}><CircleHelp size={18}/></button>
-          {studio.authConfigured && <button className="icon-btn" type="button" disabled={submitting} aria-label={studio.authenticated ? "Lock studio" : "Unlock studio"} onClick={toggleLock}><LockKeyhole size={16}/></button>}
-        </div>
-      </div>
-    </header>
-    <main className="main">
-      <div className="page-head">
-        <div><div className="kicker"><span/> PORTRAIT WORKSPACE</div>
-          <h1>Prediction Studio</h1><p>Explore how your appearance could change over time.</p></div>
-        <div className="mode-toggle" aria-label="Render mode">
-          <button type="button" disabled={active} aria-pressed={mode === "local"} onClick={() => {setMode("local");setNotice("");}}><Cpu size={16}/> Local mode</button>
-          <button type="button" disabled={active} aria-pressed={mode === "cloud"} onClick={() => {setMode("cloud");setApprovedCeiling(null);setNotice("");}}><Cloud size={17}/> Cloud mode</button>
-        </div>
-      </div>
-
-      <div className="studio-grid">
-        <aside className="inputs">
-          <section className="panel sources">
-            <div className="panel-title"><Layers size={18}/><h2>Source photos</h2><span className="panel-counter">{photos.length} / 3</span></div>
-            <p className="hint">Start with a straight-on portrait. Add up to two more angles.</p>
-            <button type="button" className={"dropzone" + (dragging ? " dragging" : "")}
-              disabled={active || photos.length === maxPhotos} onClick={() => fileInput.current?.click()}
-              onDragOver={event => {event.preventDefault(); if (!active && photos.length < maxPhotos) setDragging(true);}}
-              onDragLeave={() => setDragging(false)}
-              onDrop={event => {event.preventDefault();setDragging(false);addPhotos(Array.from(event.dataTransfer.files));}}>
-              <span className="upload-icon"><ImagePlus size={23}/></span>
-              <strong>{photos.length === maxPhotos ? "Photo slots filled" : "Drop photos here"}</strong>
-              <span>or <b>browse files</b></span><small>JPG, PNG, WEBP · 6 MB each</small>
-            </button>
-            <input ref={fileInput} type="file" hidden multiple accept="image/jpeg,image/png,image/webp"
-              onChange={event => {addPhotos(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = "";}}/>
-            <div className="thumbs">
-              {Array.from({length:maxPhotos}, (_, i) => photos[i] ? <div className={"thumb uploaded" + (selected === i ? " selected" : "")} key={i}>
-                <button type="button" onClick={() => {setSelected(i);setView("compare");}} aria-label={"View source angle " + (i+1)}><img src={photos[i].url} alt=""/></button>
-                <button type="button" className="thumb-remove" disabled={active} aria-label={"Remove source angle " + (i+1)} onClick={() => removePhoto(i)}><X size={12}/></button>
-              </div> : <button className="thumb" type="button" key={i} disabled={active} onClick={() => fileInput.current?.click()} aria-label="Add another photo"><Plus size={16}/></button>)}
-            </div>
-            {!sample && <div className="consents">
-              <label><input type="checkbox" checked={consent} disabled={active} onChange={event => setConsent(event.target.checked)}/> I have permission to use these photos of an adult.</label>
-              {mode === "cloud" && <label><input type="checkbox" checked={cloudConsent} disabled={active || !studio.cloud}
-                onChange={event => setApprovedCeiling(event.target.checked ? studio.ceiling : null)}/> Send photos to Replicate and reserve up to {dollars(studio.ceiling, 6)} for this render.</label>}
-            </div>}
-          </section>
-
-          <section className="panel metrics">
-            <div className="panel-title"><Fingerprint size={18}/><h2>Render metrics</h2></div>
-            <div className="metric"><span>Identity Lock Score</span><strong>{job?.score == null ? "—" : job.score.toFixed(1) + "%"}</strong></div>
-            <div className="score-track"><span style={{width: (job?.score || 0) + "%"}}/></div>
-            <p className="metric-hint">{job?.score == null ? "Measured after a render" : "ArcFace cosine similarity"}</p>
-            <div className="metric cost"><span>Estimated render cost</span><strong>{dollars(job?.estimatedMicros ?? (mode === "local" ? 0 : studio.estimate))}</strong></div>
-            {renderMode === "cloud" && <p className="metric-hint">{dollars(studio.encumbered, 2)} reserved of {dollars(studio.cap, 0)} app cap</p>}
-          </section>
-          <div className="privacy"><ShieldCheck size={17}/><div><strong>{mode === "local" ? "Private by design" : "Cloud processing"}</strong><span>{mode === "local" ? "Local renders keep photos on the studio host." : "Cloud renders send photos to Replicate."}</span></div></div>
-        </aside>
-
-        <section className="panel viewer">
-          <div className="viewer-head">
-            <div className="panel-title"><Focus size={18}/><h2>Comparison canvas</h2></div>
-            <button type="button" title="Toggle face alignment" aria-label="Toggle face alignment" aria-pressed={overlay} disabled={sample}
-              className={"icon-btn " + (overlay ? "pressed" : "")} onClick={() => setOverlay(!overlay)}><ScanFace size={18}/></button>
-          </div>
-          <div className="canvas-pad">
-            <motion.div className={"portrait " + (sample ? "sample" : "")}
-              initial={reduceMotion ? false : {opacity:0.65}} animate={{opacity:1}} transition={{duration:0.35}}>
-              {source && <img className="canvas-image" src={source} alt={sample ? "Illustrative source portrait" : "Source portrait"}/>}
-              {result && (view !== "source" && showCompare) && <img className="canvas-image result-image" src={result}
-                style={{clipPath:view === "result" ? "none" : "inset(0 0 0 " + compare + "%)"}} alt={sample ? "Illustrative age projection" : "Generated image"}/>}
-              {!sample && source && <Alignment src={source} show={overlay && (!showCompare || view !== "result")}
-                clip={showCompare && view === "compare" ? compare : null} key={source}/>}
-              <span className="frame-corner tl"/><span className="frame-corner tr"/><span className="frame-corner bl"/><span className="frame-corner br"/>
-              {(!showCompare || view !== "result") && <div className="canvas-label before"><span/> {sample ? "SOURCE · AGE 32" : "SOURCE"}</div>}
-              {showCompare && view !== "source" && <div className="canvas-label after"><span/> {sample ? "PROJECTION · AGE 52" : "PROJECTION"}</div>}
-              {showCompare && view === "compare" && <>
-                <div className="divider" style={{left: compare + "%"}} aria-hidden="true"><span><ChevronsLeftRight size={19}/></span></div>
-                <input className="compare-input" type="range" min={0} max={100} value={compare} aria-label="Source and projection comparison"
-                  onChange={event => setCompare(Number(event.currentTarget.value))}/>
-              </>}
-              {active && <div className="rendering" role="status"><Sparkles size={18}/>{submitting || job?.status === "queued" ? "Preparing render…" : "Rendering and checking identity…"}</div>}
-            </motion.div>
-          </div>
-          <div className="viewer-foot">
-            <div className="view-mode" aria-label="Canvas view">
-              <button disabled={!showCompare} type="button" aria-pressed={view === "compare"} onClick={() => setView("compare")}><ChevronsLeftRight size={16}/> Split</button>
-              <button disabled={!showCompare} type="button" aria-pressed={view === "source"} onClick={() => setView("source")}>Source</button>
-              <button disabled={!showCompare} type="button" aria-pressed={view === "result"} onClick={() => setView("result")}>Projection</button>
-            </div>
-            <div className="viewer-actions">{sample ? <span className="sample-label">SAMPLE PORTRAIT</span> :
-              job?.result ? <a className="icon-btn" href={job.result} download="chronomorph-portrait.jpg" aria-label="Download projection"><ArrowDownToLine size={17}/></a> : null}
-              {(job || active) && <button type="button" className="icon-btn" onClick={cancel} disabled={!job} aria-label={active ? "Cancel render" : "Clear render"}><X size={17}/></button>}
-            </div>
-          </div>
-        </section>
-
-        <aside className="panel controls">
-          <div className="controls-head"><div className="panel-title"><SlidersHorizontal size={18}/><h2>Appearance controls</h2></div>
-            <button className="reset-btn" type="button" onClick={reset}><RotateCcw size={13}/> Reset</button></div>
-          <div className="controls-body" key={resetId}>
-            <div className="control-group"><h3><ScanFace size={15}/> Face &amp; age</h3>
-              <Control name="age" label="Target age" min={18} max={80} value={settings.age} update={updateSetting} suffix=" yr"/>
-              <Control name="fullness" label="Facial fullness" min={-30} max={30} value={settings.fullness} update={updateSetting} suffix="%" signed/>
-              <Control name="definition" label="Muscle &amp; jawline" min={0} max={100} value={settings.definition} update={updateSetting} suffix="%"/>
-              <Control name="hydration" label="Skin &amp; hydration" min={0} max={100} value={settings.hydration} update={updateSetting} suffix="%"/>
-            </div>
-            <div className="control-group"><h3><AudioLines size={15}/> Hair</h3>
-              <Control name="hairLength" label="Hair length" min={0} max={100} value={settings.hairLength} update={updateSetting} suffix="%"/>
-              <label className="select-control">Hair style <span><select value={settings.hairStyle} onChange={event => updateSetting("hairStyle", event.target.value as Settings["hairStyle"])}>
-                <option value="original">Original</option><option value="straight">Straight</option><option value="wavy">Wavy</option><option value="curly">Curly</option>
-              </select><ChevronDown size={13}/></span></label>
-            </div>
-            <div className="control-group"><h3><Camera size={15}/> Studio</h3>
-              <Control name="lighting" label="Lighting intensity" min={0} max={100} value={settings.lighting} update={updateSetting} suffix="%"/>
-              <label className="select-control">Camera lens <span><select value={settings.lens} onChange={event => updateSetting("lens", event.target.value as Settings["lens"])}>
-                <option>35mm</option><option>50mm</option><option>85mm</option>
-              </select><ChevronDown size={13}/></span></label>
-            </div>
-          </div>
-          <div className="render-actions">
-            {(notice || job?.message) && !login && <p className="notice" role="status">{notice || job?.message}</p>}
-            <button className="render-btn" type="button" onClick={run} disabled={active}><Sparkles size={17}/>{active ? "Rendering…" : "Generate prediction"}</button>
-            <span><LockKeyhole size={12}/> Identity check on every render</span>
-          </div>
-        </aside>
-      </div>
-    </main>
-    {info && <Dialog title="Studio info" close={() => setInfo(false)}>
-      <p>Upload one to three photos of the same adult. Put the straight-on portrait first, then adjust the appearance controls.</p>
-      <p>The sample is an illustration. Real renders show the lowest cosine similarity across the supplied angles and expire five minutes after completion.</p>
-      <h3>Setup</h3><p>Configure the loopback Diffusers engine, licensed weights, and operator token using the repository README. Cloud mode also requires a pinned Replicate version and priced ceiling.</p>
-    </Dialog>}
-    {login && <Dialog title="Unlock studio" close={() => {setLogin(false);setNotice("");}}>
-      <form className="login-form" onSubmit={authenticate}>
-        <label>Operator token <input name="token" type="password" autoComplete="off" required maxLength={256}/></label>
-        {notice && <p className="notice" role="status">{notice}</p>}
-        <button className="render-btn" type="submit" disabled={authBusy || !studio.authConfigured}><LockKeyhole size={16}/>{authBusy ? "Unlocking…" : "Unlock studio"}</button>
-      </form>
-    </Dialog>}
-  </div>;
+function SelectField({ label, value, values, onChange }: {
+  label: string; value: string; values: string[]; onChange: (value: string) => void;
+}) {
+  return <label className="select-field"><span>{label}</span><select value={value} onChange={event => onChange(event.target.value)}>
+    {values.map(option => <option key={option}>{option}</option>)}
+  </select></label>;
 }
 
-function Dialog({title, close, children}: {title: string; close: () => void; children: React.ReactNode}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {dialog.current?.showModal();}, []);
-  return <dialog ref={dialog} onCancel={close} aria-label={title}>
-    <div className="dialog-body"><div className="dialog-head"><h2>{title}</h2>
-      <button className="icon-btn" type="button" aria-label="Close" onClick={close}><X size={18}/></button></div>{children}</div>
-  </dialog>;
+type Landmarker = import("@mediapipe/tasks-vision").FaceLandmarker;
+let detector: Promise<Landmarker> | undefined;
+async function landmarks(src: string) {
+  detector ??= import("@mediapipe/tasks-vision").then(async ({ FaceLandmarker, FilesetResolver }) => {
+    const files = await FilesetResolver.forVisionTasks("/vision");
+    return FaceLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetPath: "/vision/face_landmarker.task" }, runningMode: "IMAGE", numFaces: 2, outputFacialTransformationMatrixes: true
+    });
+  }).catch(error => { detector = undefined; throw error; });
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  const instance = await detector;
+  const result = instance.detect(image);
+  const found = result.faceLandmarks;
+  if (found.length !== 1) throw new Error(found.length ? "Use a photo with one face." : "No face found in the reference.");
+  const points = found[0];
+  const matrix = result.facialTransformationMatrixes[0];
+  if (!matrix || matrix.rows !== 4 || matrix.columns !== 4) throw new Error("Face pose is unavailable.");
+  return { points, pose: analyzePose(matrix.data, points, image.naturalWidth, image.naturalHeight) };
+}
+
+export default function Studio() {
+  const [mode, setMode] = useState<Mode>("local");
+  const [controls, setControls] = useState(defaults);
+  const [settled, setSettled] = useState(defaults);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [angle, setAngle] = useState(0);
+  const [points, setPoints] = useState<Point[]>([]);
+  const [mesh, setMesh] = useState(false);
+  const [meshStatus, setMeshStatus] = useState("");
+  const [pose, setPose] = useState<ReturnType<typeof analyzePose>>();
+  const [split, setSplit] = useState(50);
+  const [dragging, setDragging] = useState(false);
+  const [budget, setBudget] = useState<Budget>();
+  const [consent, setConsent] = useState(false);
+  const [job, setJob] = useState<Render>();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [frame, setFrame] = useState({ width: 1, height: 1 });
+  const viewport = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const urls = useRef(new Set<string>());
+  const running = useRef(false);
+  const lastJob = useRef<string | undefined>(undefined);
+  const submission = useRef<AbortController | undefined>(undefined);
+  const changed = settled !== controls;
+  const isSample = photos.length === 0;
+  const before = photos[0]?.url ?? sample.before;
+  const selected = photos[angle]?.url ?? before;
+  const after = job?.status === "succeeded" ? "/api/studio/" + job.id + "?photo" : isSample ? sample.after : undefined;
+
+  function update<K extends keyof Controls>(key: K, value: Controls[K]) {
+    setControls(current => ({ ...current, [key]: value }));
+  }
+
+  async function refreshBudget() {
+    try {
+      const response = await fetch("/api/studio", { cache: "no-store", headers: { "X-Studio-Intent": "boot" } });
+      if (response.ok) setBudget(await response.json());
+    } catch { /* Keep the previous snapshot while offline. */ }
+  }
+  useEffect(() => {
+    const first = window.setTimeout(() => void refreshBudget(), 0);
+    const timer = window.setInterval(() => void refreshBudget(), 5000);
+    return () => { window.clearTimeout(first); window.clearInterval(timer); };
+  }, []);
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setSettled(controls), 160);
+    return () => window.clearTimeout(timeout);
+  }, [controls]);
+  useEffect(() => {
+    const objectUrls = urls.current;
+    return () => {
+      submission.current?.abort();
+      for (const url of objectUrls) URL.revokeObjectURL(url);
+    };
+  }, []);
+  useEffect(() => {
+    if (!mesh || !viewport.current) return;
+    const observer = new ResizeObserver(([entry]) => setFrame({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    observer.observe(viewport.current);
+    return () => observer.disconnect();
+  }, [mesh]);
+  const [imageSize, setImageSize] = useState({ width: 1, height: 1 });
+  useEffect(() => {
+    if (!mesh) return;
+    let current = true;
+    const image = new Image();
+    image.src = selected;
+    image.onload = () => { if (current) setImageSize({ width: image.naturalWidth, height: image.naturalHeight }); };
+    landmarks(selected).then(value => {
+      if (current) { setPoints(value.points); setPose(value.pose); setMeshStatus(value.points.length + " landmarks detected"); }
+    }).catch(error => {
+      if (current) { setPoints([]); setPose(undefined); setMeshStatus(error instanceof Error ? error.message : "Landmarks unavailable."); }
+    });
+    return () => { current = false; };
+  }, [mesh, selected]);
+
+  function clearResult() {
+    if (lastJob.current && budget?.proof) void fetch("/api/studio/" + lastJob.current, {
+      method: "DELETE", headers: { "X-Studio-Proof": budget.proof }
+    }).catch(() => {});
+    lastJob.current = undefined;
+    setJob(undefined);
+  }
+
+  function addPhotos(files: FileList | File[]) {
+    if (running.current) return;
+    setNotice("");
+    const incoming = [...files];
+    const slots = 3 - photos.length;
+    if (incoming.length > slots) { setNotice("You can keep up to three reference photos."); return; }
+    if (incoming.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024)) {
+      setNotice("Choose JPEG, PNG, or WebP files up to 8 MB each."); return;
+    }
+    if (incoming.length === 0) return;
+    clearResult();
+    const added = incoming.map(file => {
+      const url = URL.createObjectURL(file);
+      urls.current.add(url);
+      return { file, url };
+    });
+    setPhotos([...photos, ...added]);
+    setAngle(photos.length);
+    setPoints([]);
+    setPose(undefined);
+    setMeshStatus("Detecting face…");
+    setMesh(true);
+  }
+
+  function removePhoto(index: number) {
+    clearResult();
+    URL.revokeObjectURL(photos[index].url);
+    urls.current.delete(photos[index].url);
+    setPhotos(photos.filter((_, item) => item !== index));
+    setAngle(0);
+    setPoints([]);
+    setPose(undefined);
+    setMeshStatus("Detecting face…");
+  }
+
+  async function render() {
+    if (running.current || isSample || !budget?.proof || (mode === "cloud" && (!consent || !budget.cloudEnabled))) return;
+    running.current = true;
+    const controller = new AbortController();
+    submission.current = controller;
+    clearResult();
+    setNotice("");
+    setBusy(true);
+    const id = crypto.randomUUID();
+    const body = new FormData();
+    body.set("mode", mode === "local" && !budget.localEnabled ? "demo" : mode);
+    body.set("controls", JSON.stringify(controls));
+    body.set("consent", consent ? "yes" : "no");
+    for (const { file } of photos) body.append("photos", file);
+    async function request(path: string, init?: RequestInit) {
+      const response = await fetch(path, { ...init, signal: controller.signal, cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Studio request failed.");
+      return data as Render;
+    }
+    try {
+      let result = await request("/api/studio", { method: "POST", body,
+        headers: { "X-Studio-Proof": budget.proof, "Idempotency-Key": id } });
+      const jobId = result.id;
+      lastJob.current = jobId;
+      setJob(result);
+      await refreshBudget();
+      while (result.status === "queued" || result.status === "running") {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        result = await request("/api/studio/" + jobId);
+        setJob(result);
+      }
+      if (result.status === "failed") setNotice(result.error ?? "Render failed.");
+      if (result.status === "succeeded") { setAngle(0); setMesh(false); setSplit(50); }
+    } catch (error) {
+      if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : "Render failed.");
+    } finally {
+      setBusy(false);
+      running.current = false;
+      void refreshBudget();
+    }
+  }
+
+  const score = job?.score === undefined ? "—" : (job.score * 100).toFixed(1) + "%";
+  const cost = job?.estimate ?? (mode === "local" ? 0 : budget?.estimate);
+  const demo = mode === "local" && !budget?.localEnabled;
+  const imageScale = Math.max(frame.width / imageSize.width, frame.height / imageSize.height);
+  const meshWidth = imageSize.width * imageScale;
+  const meshHeight = imageSize.height * imageScale;
+
+  return <MotionConfig reducedMotion="user">
+    <header className="topbar"><div className="top-inner">
+      <Link className="brand" href="/" aria-label="ChronoMorph Studio home"><span className="brand-mark"><ScanFace size={21} /></span>
+        <span>ChronoMorph<span className="brand-studio"> Studio</span></span></Link>
+      <div className="mode-switch" aria-label="Rendering mode">
+        <button type="button" className={mode === "local" ? "selected" : ""} aria-pressed={mode === "local"} onClick={() => setMode("local")} disabled={busy}><Cpu size={15} /> Local</button>
+        <button type="button" className={mode === "cloud" ? "selected" : ""} aria-pressed={mode === "cloud"} onClick={() => setMode("cloud")} disabled={busy}><Cloud size={16} /> Cloud</button>
+      </div>
+    </div></header>
+    <motion.main className="shell" initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+      <section className="intro">
+        <div className="eyebrow"><span></span> IDENTITY-PRESERVING PORTRAIT STUDIO</div>
+        <h1>Portrait Studio<span>.</span></h1>
+        <p>Explore how time, styling and light could change your portrait.</p>
+      </section>
+      <div className="workbench">
+        <div className="workspace">
+          <section className="surface viewer">
+            <div className="panel-head">
+              <div className="panel-label"><span className="icon-tile"><Layers3 size={17} /></span><div><h2>Comparison viewport</h2><p>{isSample ? "Synthetic sample" : job?.mode === "demo" ? "Deterministic photo preview" : "Reference and prediction"}</p></div></div>
+              <button type="button" className={"small-button" + (mesh ? " on" : "")} aria-pressed={mesh} onClick={() => { setMesh(!mesh); setMeshStatus("Detecting face…"); }}>
+                <Crosshair size={15} /><span>Face mesh</span>
+              </button>
+            </div>
+            <div className="viewport" ref={viewport}>
+              {/* Blob and renderer URLs are private, ephemeral, and intentionally unoptimized. */}
+              {/* eslint-disable @next/next/no-img-element */}
+              {after && !mesh ? <>
+                <img src={after} alt={isSample ? "Synthetic aged portrait" : "Generated portrait"} />
+                <img src={before} alt="Reference portrait" style={{ clipPath: "inset(0 " + (100 - split) + "% 0 0)" }} />
+                <div className="compare-line" style={{ left: split + "%" }}><span><ChevronsLeftRight size={21} /></span></div>
+                <input aria-label="Compare reference and prediction" className="compare-input" type="range" min={0} max={100} value={split} onChange={event => setSplit(+event.target.value)} />
+                <span className="image-label before">BEFORE</span><span className="image-label after">AFTER</span>
+                <span className="image-caption">{isSample ? "Illustrative age progression" : job?.mode === "demo" ? "Demo color and lighting edit" : "Identity-gated render"}</span>
+              </> : <>
+                <img src={selected} alt="Selected reference portrait" />
+                <span className="image-label before">REFERENCE</span>
+                {mesh && <><svg className="mesh-overlay" aria-hidden="true" width={frame.width} height={frame.height}>
+                  {points.map((point, index) => <circle key={index} r="1.15" cx={(frame.width - meshWidth) / 2 + point.x * meshWidth}
+                    cy={(frame.height - meshHeight) * 0.24 + point.y * meshHeight} />)}
+                </svg><span className={"image-caption" + (pose?.warnings.length ? " pose-warning" : "")} role="status">{meshStatus}{pose && <><br />Yaw {pose.yaw.toFixed(0)}° · Pitch {pose.pitch.toFixed(0)}° · Roll {pose.roll.toFixed(0)}° · IPD {pose.ipd.toFixed(0)} px{pose.warnings.length > 0 && <><br />{pose.warnings.join(" · ")}</>}</>}</span></>}
+              </>}
+              <i className="corner tl" /><i className="corner tr" /><i className="corner bl" /><i className="corner br" />
+            </div>
+            <div className="viewer-foot">
+              <div className="metric"><span className="metric-icon"><LockKeyhole size={17} /></span><div><span>Identity Lock · {job?.geometryPassed ? "Geometry passed" : "Geometry —"}</span><strong>{score}</strong></div></div>
+              <div className="metric"><span className="metric-icon teal"><Activity size={18} /></span><div><span>Estimated render cost</span><strong>{cost == null ? "—" : asDollars(cost)}</strong></div></div>
+              {job?.status === "succeeded" && <a className="download small-button" download="chronomorph.jpg" href={after}><ArrowDownToLine size={16} /><span>Download</span></a>}
+              {isSample && <span className="sample-tag">SAMPLE</span>}
+            </div>
+          </section>
+          <section className="surface references">
+            <div className="panel-label"><span className="icon-tile"><Focus size={17} /></span><div><h2>Reference photos</h2><p>Use a front-facing photo first. Add up to two angles.</p></div></div>
+            <div className="photo-strip">
+              {photos.map((photo, index) => <div className={"thumb" + (index === angle ? " active" : "")} key={photo.url}>
+                <button type="button" onClick={() => { setAngle(index); setMesh(true); setPoints([]); setPose(undefined); setMeshStatus("Detecting face…"); }} aria-label={"Inspect reference " + (index + 1)}><img src={photo.url} alt="" /></button>
+                <button className="remove" type="button" disabled={busy} aria-label={"Remove reference " + (index + 1)} onClick={() => removePhoto(index)}><X size={13} /></button>
+              </div>)}
+              {photos.length < 3 && <button className={"drop" + (dragging ? " dragging" : "")} type="button" disabled={busy} onClick={() => fileInput.current?.click()}
+                onDragOver={event => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
+                onDrop={event => { event.preventDefault(); setDragging(false); addPhotos(event.dataTransfer.files); }}>
+                <ImagePlus size={20} /><span><strong>Drop photos here or browse</strong><small>JPG, PNG, WebP · Up to 8 MB each</small></span>
+              </button>}
+              <input hidden ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                if (event.target.files) addPhotos(event.target.files);
+                event.target.value = "";
+              }} />
+            </div>
+          </section>
+        </div>
+        <aside className="surface controls">
+          <div className="panel-head">
+            <div className="panel-label"><span className="icon-tile"><SlidersHorizontal size={17} /></span><div><h2>Portrait controls</h2><p>Fine-tune your projection</p></div></div>
+            <button type="button" className="small-button reset" aria-label="Reset portrait controls" title="Reset portrait controls" disabled={busy} onClick={() => setControls(defaults)}><RotateCcw size={16} /></button>
+          </div>
+          <fieldset className="control-body" disabled={busy}>
+            <legend className="sr-only">Portrait settings</legend>
+            <section>
+              <h3><Activity size={14} /> AGE &amp; STRUCTURE</h3>
+              <Range label="Target age" min={18} max={80} value={controls.age} onChange={value => update("age", value)} suffix=" yrs" ends={["18 years", "80 years"]} />
+              <Range label="Facial fullness" min={-30} max={30} value={controls.fullness} onChange={value => update("fullness", value)} suffix="%" signed />
+              <Range label="Muscle & jawline" min={0} max={100} value={controls.definition} onChange={value => update("definition", value)} suffix="%" />
+            </section>
+            <section>
+              <h3><Sparkles size={14} /> SKIN &amp; HAIR</h3>
+              <Range label="Skin hydration" min={0} max={100} value={controls.hydration} onChange={value => update("hydration", value)} suffix="%" />
+              <Range label="Hair length" min={0} max={100} value={controls.hairLength} onChange={value => update("hairLength", value)} suffix="%" />
+              <SelectField label="Hair style" value={controls.hairStyle} values={["Natural", "Textured", "Sleek"]} onChange={value => update("hairStyle", value as Controls["hairStyle"])} />
+            </section>
+            <section>
+              <h3><Aperture size={14} /> VIRTUAL CAMERA</h3>
+              <div className="camera-options">
+                <SelectField label="Lighting" value={controls.lighting} values={["Soft studio", "Daylight", "Dramatic"]} onChange={value => update("lighting", value as Controls["lighting"])} />
+                <SelectField label="Lens" value={controls.lens} values={["35 mm", "50 mm", "85 mm"]} onChange={value => update("lens", value as Controls["lens"])} />
+              </div>
+            </section>
+          </fieldset>
+          <div className="output-actions">
+            <div className="cloud-budget">
+              <span>Cloud committed</span><strong>{budget ? asDollars(budget.spent + budget.held, 2) + " / $500.00" : "—"}</strong>
+              {mode === "cloud" && (budget?.cloudEnabled ? <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /> Send these photos to Replicate.</label> : <p>Approved cloud policy and worker are required.</p>)}
+            </div>
+            {notice && <p className="notice" role="alert">{notice}</p>}
+            <button className="render-button" type="button" disabled={busy || changed || isSample || !budget?.proof || (mode === "cloud" && (!consent || !budget?.cloudEnabled))}
+              onClick={() => void render()}><Sparkles size={17} />{busy ? (job?.status === "running" ? "Rendering portrait…" : "Preparing render…") : demo ? "Generate lighting preview" : "Generate prediction"}</button>
+            <p className="action-note"><LockKeyhole size={12} />{isSample ? "Add a reference photo to generate" : demo ? "Demo · color and light only" : mode === "local" ? "$0 Local ROCm / Diffusers" : "Cloud API · Replicate"}</p>
+          </div>
+        </aside>
+      </div>
+      <footer><span>ChronoMorph Studio</span><span>Appearance simulation</span></footer>
+    </motion.main>
+  </MotionConfig>;
 }
