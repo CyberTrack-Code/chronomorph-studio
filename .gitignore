@@ -1,0 +1,14 @@
+.next/
+node_modules/
+.env*
+!.env.example
+.data/
+public/vision/wasm/
+public/vision/face_landmarker.task
+tsconfig.tsbuildinfo
+next-env.d.ts
+__pycache__/
+.venv/
+model-assets/
+playwright-report/
+test-results/

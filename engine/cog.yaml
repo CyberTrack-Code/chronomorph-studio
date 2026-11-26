@@ -1,0 +1,9 @@
+build:
+  gpu: true
+  python_version: "3.12"
+  python_requirements: requirements-render.txt
+  system_packages:
+    - build-essential
+    - libgl1
+    - libglib2.0-0
+predict: "predict.py:Predictor"
