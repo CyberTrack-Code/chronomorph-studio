@@ -4,6 +4,8 @@ import { sanitizePhoto } from "../../../lib/photos";
 import { studio } from "../../../lib/jobs";
 import { localEvidence } from "../../../lib/release";
 import { multipart, multipartBoundary } from "../../../lib/multipart";
+import { issueIntakeSession, requireIntakeSession } from "../../../lib/intake-session";
+import { intakeSchema } from "../../../lib/trajectory";
 
 export const runtime = "nodejs";
 
@@ -12,7 +14,8 @@ export async function GET(request: Request) {
     sameOrigin(request);
     const authorized = request.headers.get("x-studio-intent") === "boot" &&
       request.headers.get("sec-fetch-site") === "same-origin";
-    return json({ ...studio().status(), ...(authorized ? { proof: requestProof() } : {}) });
+    return json({ ...studio().status(), ...(authorized ? { proof: requestProof(),
+      intakeSession:issueIntakeSession(request.headers.get("x-intake-session")) } : {}) });
   } catch (error) { return errorResponse(error); }
 }
 
@@ -35,6 +38,16 @@ export async function POST(request: Request) {
         const { fields, photos } = multipart(binary, boundary);
         const mode = modeSchema.safeParse(fields.get("mode"));
         if (!mode.success) throw new StudioError("Choose a rendering mode.");
+        const profile = fields.get("intake");
+        let intake;
+        let session;
+        if (profile !== undefined) {
+          if (mode.data === "cloud") throw new StudioError("Timeline inputs are local only.",422,"INTAKE_LOCAL");
+          session = requireIntakeSession(request.headers.get("x-intake-session"));
+          try { intake = intakeSchema.parse(JSON.parse(profile)); }
+          catch { throw new StudioError("Timeline metadata is invalid.",422,"INTAKE_SCHEMA"); }
+          if (intake.visits.length !== photos.length) throw new StudioError("Timeline slots must match the photo count.",422,"INTAKE_SLOTS");
+        }
         if (mode.data !== "demo" && !localEvidence()) throw new StudioError("A signed and isolated live release is required.", 503, "RELEASE_DISABLED");
         if (mode.data === "cloud" && fields.get("consent") !== "yes") throw new StudioError("Confirm sending photos to Replicate.");
         let input: unknown;
@@ -48,7 +61,8 @@ export async function POST(request: Request) {
           try { clean.push(await sanitizePhoto(photo.bytes, photo.type, launcher)); }
           finally { photo.bytes.fill(0); }
         }
-        const submission = await current.submit(key, mode.data, controls.data, clean);
+        if (new URL(request.url).searchParams.has("inspect")) return json(await current.inspect(clean,controls.data));
+        const submission = await current.submit(key, mode.data, controls.data, clean,intake,session);
         transferred = submission.ownsImages;
         return json(submission.view, transferred ? 202 : 200);
       } finally {
@@ -56,5 +70,13 @@ export async function POST(request: Request) {
         if (!transferred) for (const image of clean) image.fill(0);
       }
     });
+  } catch (error) { return errorResponse(error); }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    sameOrigin(request);
+    studio().clearSession(requireIntakeSession(request.headers.get("x-intake-session")));
+    return json({removed:true});
   } catch (error) { return errorResponse(error); }
 }

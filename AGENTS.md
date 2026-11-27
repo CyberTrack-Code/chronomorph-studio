@@ -1,35 +1,48 @@
-# AGENTS.md — ChronoMorph Studio engineering constitution
+﻿# AGENTS.md — ChronoMorph Studio Principal Engineering & Multi-Model Constitution
 
-[Production Interactive Masterplan](PRODUCTION_INTERACTIVE_MASTERPLAN.md) governs implementation. [Signal Ranking Matrix](SIGNAL_RANKING_MATRIX.md) governs signal meaning and research scope. The earlier masterplan and debate scores are historical.
+> **Binding Authority:** Governs `ChatGPT 6.2 Sol` (Sole Code Builder, `high` effort) and the OpenRouter Adversarial Council (`Claude Sonnet 5.5`, `Gemini 4 Neon`, `DeepSeek V4.1 Flash`) in `C:\Users\offic\ChronoMorph-Studio`.
 
-## Product contract
+---
 
-- One operator, one Windows 11 workstation, an AMD RX 9070 XT (RDNA 4, gfx1201, 16 GB) and no paid-service dependency. Provide one reproducible local install and launch, offline operation after provisioning, and repeated edits/renders during the same session. Require no custody or billing service, other person, desktop switch, per-enrollment quota, or elapsed-time session destruction. Timeout individual operations.
-- Tier 1 targets a 60 Hz WebGL2 mesh and appearance preview, with the measured sub-16 ms budget and an honestly labeled Canvas2D fallback. Tier 2 uses the discrete Radeon for HD diffusion from the same immutable scene revision, including warped RGB, regional contours, qualified depth where available and a source-aligned reference crop. Verify real output during coupled end-to-end tests.
-- Every shipped appearance edit and accepted product signal must affect the appropriate pixels in both tiers on informative, supported test fixtures. QC, timeline and calibration change admissible observations, geometry, weighting or rendering support. Research and evaluation entries keep the purposes in the matrix. Missing evidence, absent modalities and local zero derivatives must be explicit. No dead controls, fake depth, invented biological coefficients, or fallback presented as a passed HD render.
-- Separate growth, adult aging and reverse reconstruction. Preserve the editable 12–85 timeline in the illustrative workflow. State consent and source constraints and show supported prediction intervals only with paired, held-out evidence. Use age neither as a hidden classifier authorization nor as a hard rejector via an apparent-age regressor.
+## 1. Execution & Division of Labor
+- **Sole Code Builder (`ChatGPT 6.2 Sol` at `high` effort):** Only Codex writes, modifies, tests, and builds application code. External API reviewers audit plans, math, security, diffs, and end-to-end verification reports—never editing files directly.
+- **Canonical Specification:** Implement strictly to **`PRODUCTION_INTERACTIVE_MASTERPLAN.md`** and **`SIGNAL_RANKING_MATRIX.md`**.
+- **Two-Tier Interactive + Photorealistic Engine (Zero Disconnected Controls):**
+  - **Tier 1 (Real-Time 60 FPS Parametric Preview):** Client-side WebGL2 / Canvas2D thin-plate-spline (TPS) & barycentric 478-landmark mesh warping + multi-layer skin, wrinkle, pigment, sheen, hair, and studio relighting shaders (`< 16 ms` per frame) across continuous month-indexed age (`144–1020` months / `12–85` years) and all `[-1000, +1000]` studio controls.
+  - **Tier 2 (On-Demand Photorealistic HD Synthesis):** Local Python ROCm worker (`127.0.0.1` ephemeral port + native host bootstrap credential) conditioned directly on the Tier 1 warped RGB image, warped regional Canny/Depth maps, normalized control schedules, and 5-point aligned reference face crop.
+- **Immediate Solo-Workstation Operability (`$0` Local Execution):** Every feature MUST run immediately for one operator on **Windows 11 Pro (Build 26300)** with an **AMD Radeon RX 9070 XT (`16,304 MiB`, `gfx1201`)** at `$0`. **Strictly banned:** external human officers, session self-destruct countdown timers, or cloud billing dependencies.
 
-## Runtime, math and evidence
+---
 
-- Pin a vendor Windows/driver/Python/wheel profile and separately qualify the exact machine. Record supported and measured facts separately. Bind HIP visibility before import, probe the actual device and adapter, assert each module/device/dtype, and measure the 13,500 MiB VRAM ceiling including reservations, external workspaces and concurrent preview. CPU FP32 for both text encoders, ViT-H, MediaPipe and SFace. GPU FP16 for UNet, Union and IP-Adapter projection, FP32 VAE encode/decode. No silent alternate backend.
-- Fit proper, guarded similarity only on approved external cranial alignment proxies. Inner canthi 133/362 and dorsum 6/197 are candidates. Iris centers 468/473 may support a separately characterized gaze-sensitive QC/readout. Exclude nostril wings, mouth corners and other mobile tissues from rigid alignment and rejection. Guard rank, laterality, pose and scale, then measure held-out external residuals. Never infer bone or metric depth from RGB landmarks. Treat 0.035 as an engineering maximum pending independent calibration. Use disjoint SFace and regional edit fidelity without equating cosine with identity proof.
-- Fit forward age transitions with link-transformed state, integrated OU velocity, SITAR stature where supported, and break-separated likelihoods. Reverse via forward-conditioned smoothing under a matched joint prior. Retain exact same-age no-op, joint session error, uncertainty and separated baselines. Use synthetic fixtures for engineering evidence only.
-- Separate confirmed metadata, downloaded byte integrity, usage rights, runtime qualification, and validated perceptual or scientific claims. Record each missing item. Keep specs under 6,500 words and link existing research.
+## 2. Target Hardware & Memory Invariants (`Windows 11 Build 26300` + `RX 9070 XT`)
+- **Discrete GPU Isolation (`gfx1201`):** Probe `torch.cuda.get_device_name()` and explicitly bind `HIP_VISIBLE_DEVICES` so PyTorch targets the discrete **RX 9070 XT (`gfx1201`)** exclusively over any Ryzen iGPU.
+- **Split CPU/GPU Execution (`<= 13,500 MiB` VRAM Ceiling):**
+  - **CPU (`FP32`):** Run both SDXL text encoders, `OpenCLIP ViT-H` (`model.safetensors`), `MediaPipe Face Landmarker`, and disjoint `SFace` ONNX verification on CPU (`0 MiB` GPU VRAM).
+  - **GPU (`RX 9070 XT`):** Run `SDXL 1.0 FP16 UNet` + `ControlNet Union ProMax` + `IP-Adapter Plus Face` with **forced `FP32 VAE` (`force_upcast=True`)** on the RX 9070 XT to prevent ROCm RDNA 4 `NaN` black frames. Never silently fall back to slow CPU diffusion.
 
-## Security and data
+---
 
-- Numeric 127.0.0.1 only. Validate authority, request framing, Origin and per-boot/session CSPRNG proofs before application body reads. Compare canonical fixed-size tokens in constant time. Enforce decoder magic/structure, decoded-size and process quotas. Normalize orientation and color, and strip all EXIF/GPS/ICC and other identifying metadata from canonical pixels. Keep runtime offline, including logging, browser assets and model loading.
-- Keep images, derived biometric features and job artifacts in owned memory. Revoke publication and access atomically on clear/cancel/revision changes as appropriate, terminate or drain owners, zero owned mutable storage, release browser/GPU resources, and test crash/late callbacks. Document limits of managed copies, paging, dumps and GPU physical erasure.
-- PyTorch checkpoints are safetensors only. Disallow pickle, generic remote code, auto-downloads and fallback formats. Allow only independently pinned, parser-specific SFace ONNX and official MediaPipe task binaries outside the PyTorch loader. Verify SHA-256 and sizes for every allowed dependency and model/config artifact on a read-only trusted install path. Require appropriate upstream terms and locked transitive builds.
+## 3. Mathematical, Biometric & Anatomical Invariants
+- **Exact Source Anchor & `C¹` Continuity:** At `t = source` with neutral sliders (`0`), Tier 1 reproduces the exact canonical pixels while allowing live visual edits at the current age. Maintain `C¹` continuity across the `300-month` (`25-year`) boundary separating adolescent SITAR growth (`12–25`) from adult soft-tissue remodeling (`25–85`) and reverse reconstruction.
+- **Cranial-Rigid Optical Proxies:** Fit proper, conditioned SVD similarity alignment using inner canthi (133, 362), nasion (6) and nasal bridge (197). Normalize held-out residuals by source inner-canthal separation. Iris centers (468, 473) are gaze diagnostics only. Nostril wings and mouth corners are excluded from rigid rejection gates.
+- **Clothed-Body Silhouette Separation:** Never infer body fat, hidden anatomy, or mass from a face-only photo. Apply stature/girth deformations in a validated camera/body frame with separate pose/garment masks, keeping background pixels outside the compositing seam completely frozen.
+- **Calibrated Post-Render Verification:** Verify HD renders via disjoint CPU `SFace` ONNX identity similarity (`112×112` aligned crop), cranial Procrustes RMS drift (`<= 0.035`), and regional ROI morph delta verification against the Tier 1 target—never noisy coarse age classifiers.
 
-## Independent critique and publication
+---
 
-Run an independent Sol audit before reading the reviewer answer. For each review start `.tmp_agy_prompt.txt` with `Do not use tools.` and include an exact frozen candidate, end marker and explicit rubric. Keep redesign submissions below 7,500 words and record UTF-8 bytes, digest, response events, exit status and marker. Never interpolate the prompt into shell arguments. Use a fresh agy turn. Invoke the following process with Node's argument array so Windows preserves `-p=` as the explicit empty print value.
+## 4. Zero-Trust Local Security & Supply-Chain Hygiene
+- Bind strictly to numeric `127.0.0.1` on an ephemeral port with pre-body `Host`/`Origin` checks, bootstrap-channel per-boot CSPRNG bearer/CSRF credentials compared via `crypto.timingSafeEqual` (never passed in `argv`, URLs, browser storage, or logs), and late-callback cancellation tokens.
+- Validate uploads via magic-byte sniffing, decompression-bomb pixel caps, and `sharp` EXIF/GPS/ICC stripping. Keep all biometric photos, meshes, and embeddings strictly in volatile RAM—zeroing owned buffers on completion, error, **Clear Session** click, or window close.
+- Load model weights exclusively from SHA-256 verified `.safetensors` or `.onnx` files (`weights_only=True`, zero pickle, zero runtime downloads).
 
-```text
-agy --model claude-opus-4-6-thinking --mode plan --print-timeout 300s --input-format stream-json --output-format stream-json -p=
-```
+---
 
-Read the file with Node as UTF-8. Call `spawn('agy.exe', args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })`. Write exactly one line with `JSON.stringify({event:'user', message:{role:'user', content:[{type:'text', text:prompt}]}}) + '\n'` and close stdin. Keep command arguments as separate array items. Capture stdout/stderr separately. Parse stdout line by line and require one successful terminal `event:"result"` with a nonempty `result.response`. Corroborate the requested model against `agy models` and stream metadata when supplied. Reject an incomplete/truncated response, failed transport, tool-use turn, model substitution or missing final marker acknowledgment. Log actual evidence and limits of provider attribution. Use sanitized architecture only, with no credentials, images or biometric payloads.
-
-Any solo-operation blocker, disconnected control or retained production signal, failed real-time/HD architecture, flawed anatomical/statistical gate, hardware conflict or blocking bureaucracy forces a score below 5.0. Design sign-off requires explicit 10.0 / 10, independent Sol agreement and zero unresolved design blockers. For this redesign the designated reviewer is Claude Opus 4.6 Thinking. Future cross-model release reviews also require the independently requested Gemini Hydrogen reviewer when applicable. Preserve failed scores, complete prompts/responses and the scope of later approval. Design sign-off never activates an unevidenced runtime. Delete sprint-owned `.tmp_*` before staging and commit only the authorized files.
+## 5. 4-Model Adversarial Council Protocol (`scripts/council.mjs`, Max 20 Rounds Total)
+- **Active Council (`$env:OPENROUTER_API_KEY`):**
+  - `node scripts/council.mjs sonnet .tmp_agy_prompt.txt` (`anthropic/claude-sonnet-5.5` — Math, Security & Usability Auditor)
+  - `node scripts/council.mjs neon .tmp_agy_prompt.txt` (`google/gemini-4-neon` — Cross-File Coherency & Hardware Auditor)
+  - `node scripts/council.mjs deepseek .tmp_agy_prompt.txt` (`deepseek/deepseek-v4.1-flash` — Edge-Case, Test & UI Verification Auditor)
+- **Strict Enforcement:** Reviewers MUST score `< 5.0 / 10` if any solo-user blocker, disconnected control, mobile soft-tissue anchor, or `gfx1201`/security violation exists. Allocate up to **20 total review rounds** across Sprints 1–4 and the **Final Full-Product Gate**, iterating until **all three reviewers independently award `10.0 / 10`** with zero remaining blockers.
+- **Clean Repo Discipline:** Never hardcode API keys in repository files. Delete all `.tmp_*` scratch files before committing and pushing to `https://github.com`.
+## 6. Strict OpenRouter Token Hygiene
+- Always invoke the named reviewers through the council script. Keep each combined Git diff and test packet under 11,000 characters, approximately 3,000 tokens. Keep the full repository and debate log out of council submissions.

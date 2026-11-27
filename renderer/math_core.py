@@ -3,8 +3,8 @@ from dataclasses import dataclass
 import math
 import numpy as np
 
-ANCHORS = (33, 133, 362, 263, 168, 98, 327, 2)
-RATIOS = ((133, 362), (98, 327), (168, 2), (33, 263), (33, 98), (263, 327))
+ANCHORS = (133, 362, 6, 197)
+MAX_CRANIAL_RMS = 0.035
 
 
 class FaceError(ValueError):
@@ -39,8 +39,8 @@ def native_pose(matrix, points) -> Pose:
     yaw = math.degrees(math.atan2(-rotation[2, 0], math.hypot(rotation[2, 1], rotation[2, 2])))
     roll = math.degrees(math.atan2(rotation[1, 0], rotation[0, 0]))
     ipd = float(np.linalg.norm(points[468] - points[473]))
-    if abs(yaw) > 15 or abs(pitch) > 12 or abs(roll) > 10 or not math.isfinite(ipd) or ipd < 90:
-        raise FaceError("Face pose or native pixel iris distance is outside the gate.")
+    if abs(yaw) > 15 or abs(pitch) > 12 or abs(roll) > 10 or reference_separation(points) < 55:
+        raise FaceError("Face pose or native inner-canthal sampling is outside the gate.")
     return Pose(pitch, yaw, roll, ipd)
 
 
@@ -59,36 +59,66 @@ def cosine(a, b):
     return float(np.clip(np.dot(unit(a), unit(b)), -1, 1))
 
 
+def reference_separation(points):
+    return float(np.linalg.norm(points[133] - points[362]))
+
+
+def cranial_fit(before, after, d_ref, spread):
+    p_mean = before.mean(axis=0)
+    q_mean = after.mean(axis=0)
+    p = (before - p_mean) / d_ref
+    q = (after - q_mean) / d_ref
+    cross = q.T @ p
+    u, singular, vt = np.linalg.svd(cross)
+    for spectrum in (singular, np.linalg.svd(p.T @ p, compute_uv=False),
+                     np.linalg.svd(q.T @ q, compute_uv=False)):
+        if spectrum[-1] < 1e-6 or spectrum[0] / spectrum[-1] > 400:
+            raise FaceError("Cranial proxies are ill-conditioned.")
+    if min(np.linalg.svd(p, compute_uv=False)[-1], np.linalg.svd(q, compute_uv=False)[-1]) < spread:
+        raise FaceError("Cranial proxies lack spatial support.")
+    sign = 1.0 if np.linalg.det(u @ vt) > 0 else -1.0
+    rotation = u @ np.diag([1.0, sign]) @ vt
+    scale = (singular[0] + sign * singular[1]) / np.sum(p * p)
+    if np.linalg.det(rotation) <= 0 or not math.isfinite(scale) or not .25 <= scale <= 4:
+        raise FaceError("Invalid cranial similarity.")
+    return rotation, scale, q_mean - scale * (rotation @ p_mean)
+
+
+def cranial_order(points, reference):
+    axis = points[1] - points[0]
+    bridge = points[3] - points[2]
+    return float((axis[0] * bridge[1] - axis[1] * bridge[0]) / reference ** 2)
+
+
 def shape_metrics(source, source_pose, target, target_pose, spread):
     source, target = np.asarray(source, dtype=np.float64), np.asarray(target, dtype=np.float64)
-    dimensions = (source_pose.ipd, target_pose.ipd, spread)
     if (source.shape != (478, 2) or target.shape != (478, 2)
             or not np.isfinite(source).all() or not np.isfinite(target).all()
             or max(np.max(np.abs(source)), np.max(np.abs(target))) > 1_000_000
-            or min(source_pose.ipd, target_pose.ipd) < 90
             or not all(math.isfinite(value) for value in (source_pose.yaw, target_pose.yaw, source_pose.pitch, target_pose.pitch))
-            or not all(math.isfinite(value) and value > 0 for value in dimensions)):
+            or not math.isfinite(spread) or spread <= 0):
         raise FaceError("Invalid geometry evidence.")
     if abs(source_pose.yaw - target_pose.yaw) > 5 or abs(source_pose.pitch - target_pose.pitch) > 5:
         raise FaceError("Candidate view diverges from the reference.")
-    before = source[list(ANCHORS)] / source_pose.ipd
-    after = target[list(ANCHORS)] / target_pose.ipd
-    before = before - before.mean(axis=0)
-    after = after - after.mean(axis=0)
-    if min(np.linalg.svd(before, compute_uv=False)[-1], np.linalg.svd(after, compute_uv=False)[-1]) < spread:
-        raise FaceError("Face anchors lack spatial support.")
-    u, values, vt = np.linalg.svd(after.T @ before)
-    sign = 1.0 if np.linalg.det(u @ vt) > 0 else -1.0
-    anchor_rotation = u @ np.diag([1., sign]) @ vt
-    scale = (values[0] + sign * values[1]) / np.sum(after * after)
-    if not math.isfinite(scale) or scale <= 0:
-        raise FaceError("Invalid geometry scale.")
-    rms = float(np.sqrt(np.mean(np.sum((before - scale * after @ anchor_rotation) ** 2, axis=1))))
-    max_ratio = max(abs(float(np.linalg.norm(source[a] - source[b])) / source_pose.ipd
-                        - float(np.linalg.norm(target[a] - target[b])) / target_pose.ipd) for a, b in RATIOS)
-    if not math.isfinite(rms) or not math.isfinite(max_ratio):
+    d_ref, d_target = reference_separation(source), reference_separation(target)
+    if min(d_ref, d_target) < 1e-3:
+        raise FaceError("Inner-canthal reference is degenerate.")
+    before, after = source[list(ANCHORS)], target[list(ANCHORS)]
+    source_order, target_order = cranial_order(before, d_ref), cranial_order(after, d_target)
+    if source_order * target_order <= 0 or min(abs(source_order), abs(target_order)) < .015:
+        raise FaceError("Cranial laterality is reversed or indeterminate.")
+    cranial_fit(before, after, d_ref, spread)
+    residuals = []
+    for held_out in range(len(ANCHORS)):
+        train = np.arange(len(ANCHORS)) != held_out
+        rotation, scale, shift = cranial_fit(before[train], after[train], d_ref, spread)
+        error = scale * (rotation @ before[held_out]) + shift - after[held_out]
+        residuals.append(float(np.linalg.norm(error)) / d_ref)
+    rms = math.hypot(*residuals) / math.sqrt(len(ANCHORS))
+    worst = max(residuals)
+    if not math.isfinite(rms) or not math.isfinite(worst):
         raise FaceError("Non-finite geometry residual.")
-    return rms, max_ratio
+    return rms, worst
 
 
 def identity_allowed(score, lower, upper):

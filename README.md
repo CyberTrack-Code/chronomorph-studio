@@ -1,17 +1,19 @@
 # ChronoMorph Studio
 
-A private portrait workspace with a verified deterministic lighting preview, browser face measurements, and evidence-gated Diffusers and Replicate adapters.
+A local Windows workstation for month-indexed appearance illustrations, portrait edits, and clothed silhouette studies. The launcher opens a private WebView2 window and an ephemeral loopback listener.
 
 ```powershell
 npm.cmd ci
+npm.cmd run provision:vision
 npm.cmd run build
+npm.cmd run build:native
 npm.cmd start
 ```
 
-Open `http://127.0.0.1:3000`. The default preview incurs no provider charges and requires no credentials. Live biometric and paid rendering require independently approved model, isolation, and billing evidence.
+The connected provisioning command stages the MediaPipe task and verifies its digest alongside the four local WASM artifacts. Workstation startup uses staged assets. The launcher looks for a bundled runtime or the installed Windows WebView2 folder at version 158.0.4370.33. Supply `CHRONOMORPH_WEBVIEW_RUNTIME` to select another local folder for commissioning.
 
-- [System blueprint and operations manual](./SYSTEM_BLUEPRINT_AND_MANUAL.md)
-- [Architecture and primary-source research](./ARCHITECTURE.md)
-- [Unedited Gemini Hydrogen debate and source audits](./DEBATE_LOG.md)
+- [Interactive production specification](./PRODUCTION_INTERACTIVE_MASTERPLAN.md)
+- [Longitudinal signal evidence](./SIGNAL_RANKING_MATRIX.md)
+- [Build audits and verification record](./DEBATE_LOG.md)
 
-The previous implementation remains in Git history. This release uses `/api/studio` and `renderer/` in place of the earlier `/api/jobs`, `/api/session`, and `engine/` contracts. Keep the earlier billing database and provider records for reconciliation. Do not copy its credentials into the new release configuration until the evidence gates in the manual have been met.
+The earlier browser preview remains available for regression work through `npm run start:preview`. The desktop window uses its own local entry point.

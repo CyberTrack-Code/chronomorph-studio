@@ -8826,3 +8826,1376 @@ Sol reviewed each Round 1 issue against the revised candidate. These are enginee
 The Round 2 provider rejected the request before inference with RESOURCE_EXHAUSTED HTTP 429. No Round 2 or Round 3 grade exists. The published blueprint includes final Sol-only source checks for SDXL's VAE scaling constant and the local-only/no-CFG adapter path, plus an explicit unapproved status. The 4.5 / 10 review refers to the earlier Round 1 candidate. The initial legacy result remains 1.5 / 10 after the conforming audit. No 10.0 / 10 or production readiness is asserted.
 
 Published blueprint SHA-256: "72b8ba120b0399f00dd04ffbc90c6821aaa598fc3bf3572139c80435f6363b08".
+
+
+## Production Full-Stack Build & 4-Model Verification
+
+#### Phase 0 council ledger
+
+Three invocations completed against the baseline checkout. Shared review packet SHA-256 was 743be48bf56d416714496b9e7e783329f55e3420685e89f7e4a12281db1cbc02. Sonnet scored 2.0 / 10 with 16 blocker groups. Neon scored 1.5 / 10 with 13 blocker groups. DeepSeek scored 1.0 / 10 with 40 blockers. The counts use the reviewers' different grouping and are recorded independently.
+
+### Phase 0 Defect & Architecture Register
+
+The audited input was the existing working tree on base commit 47a6fa6, including the operator's outstanding preview edits. The checkout had no components directory. The source, specifications and working diff were sent as the same static read-only packet to each model. Existing preview evidence passed TypeScript, 13 Node tests, 9 Python tests, the Next build and one real preview HTTP integration test. Later local inspection confirmed Windows 11 Pro 26300, a second AMD GPU, and 16,304 MiB reported for the RX 9070 XT. An isolated HIP process on gfx1201 produced the exact finite FP16 256×256 matrix product. These results establish the preview and a GPU canary.
+
+| Area | Defect and consequence | Implementation and closure evidence |
+| --- | --- | --- |
+| Timeline and source pixels | The current UI sends mixed-unit integer adult ages and always runs a changed-pixel preview. There is no month trajectory, source no-op, boundary derivative contract or shared snapshot. | Compile authored curves in month units. Use a shared Hermite tangent across month 300 and retain the authored knot values. Preserve the exact canonical frame when the target equals the named reference and all edit ticks are zero. Measure the signed derivative on both sides and compare neutral pixel bytes. Drive preview and HD from the same frozen scene. |
+| History, scale and nuisance | Intake records dates and a matched declaration. It chooses a primary image but supplies no rate, comparability, uncertainty or break-conditioned pixel path. | Use eligible comparable observations only within their supported segment, with capture uncertainty, explicit scale support and continuous rate changes. Preserve comparable observations as distinct anchors. Let ambiguous intervals remain editable using a named reference month, with no quantitative forecast claim. |
+| Stature and state-space | The current code has no SITAR, state integration, reverse smoothing or qualified reference coefficients. | Implement stature velocity in units per month, qualify derivative and age-axis speed, and isolate stature within the garment/body block. Check irregular intervals, nonidentifiable histories and event boundaries. Label authored curves as illustrations. Qualified cohorts and calibrated horizon-specific estimates remain separate release evidence. |
+| Cranial alignment | Existing Python anchor and ratio sets include mobile soft tissue. Current code uses iris distance as the fit normalization and evaluates training residuals. | The operator resolved the specification conflict in favor of the four optical proxies 133, 362, 6 and 197. Use 468 and 473 for independent gaze diagnostics. Require conditioned FP64 proper SVD fits, independent orientation and a fixed source inner-canthal scale for held-out RMS. Validate scale, rank, reflection and outlier handling. |
+| Decoder and assets | The existing sharp child validates basic media and cleans several buffers. It has no verified Windows isolation contract, byte-exact canonical handoff or accounted ownership across every call. | Share orientation, sRGB and canonical pixel rules, enforce framing, magic bytes, pixel caps and output lengths, and wipe mutable copies on failure and cancellation. Verify actual child transport, process restrictions and bounded ownership. |
+| Interactive scene | Current inspection draws 478 points on demand. The edit loop uses server-side fixed image regions, mixed-range controls and no TPS, indexed triangle rasterizer or signed material fields. | Compile detection, masks and TPS off the scrub path. Render with a shared CPU reference and WebGL2 vertex/fragment paths. Reuse the scene for 1024-square targets, region edges and captured depth only where calibrated. Measure slider isolation, mixed extrema, triangle safety, no-op and the 60-second idle and concurrent p95 gates. |
+| Scene roles and body | Current presets mix appearance edits with unsupported mass and fat labels. No garment mesh or independent body example exists. | Scope whole-body controls to an annotated clothed capture or independently authored example. Apply bounded height and width deformation with seam support. Test directional contour and outside-seam pixel equality. |
+| Native host and security | Next starts at a fixed address by default, API authorization is optional, and browser code obtains bootstrap state via an HTTP route. There is no fixed private WebView2 host or full pre-body listener. | Bind an already-owned numeric-loopback socket on an ephemeral port and validate exact host, origin, headers and framing before body admission. Use a fixed trusted WebView2 navigation and one-time message handoff of independent bearer and CSRF credentials. Test unauthorized requests and navigation, launch lifecycle, CSP and no persistent storage on the host. |
+| Session and job ownership | Optional cloud and disk billing remain coupled to the app. Current session timers expire on wall clock. Clear rejects active jobs, and completion can publish through asynchronous callbacks. | Remove cloud and persistence from the local path. Use boot and scene epochs, atomic revisions, bounded admission, late-callback fencing before cancellation, and owned mutable buffer erasure. Verify during read, decode, render, output and close. |
+| HD transport and GPU | The existing Python worker uses a fixed configured port and mTLS test topology. The present GPU probe checks ordinal zero without performing isolated discovery and remapping. The graph is unqualified on 26300. | Use an ephemeral bound worker, bootstrap over inherited private IPC, and check host and per-boot credentials before ingest. Discover the physical discrete adapter out of process, then mask before import and verify the remapped identity. Prove a real accepted render, watchdog, contention and adapter-wide VRAM measurements. |
+| HD graph and verifier | Existing dependencies, artifact IDs, relative-depth inference, conditioning, image dimensions and metrics differ from the pinned masterplan. No complete model bundle is staged in this checkout. | Use the pinned Union ProMax graph with CPU FP32 text and ViT-H, GPU FP16 denoiser and FP32 VAE latent phases. Gate on disjoint CPU SFace, held-out cranial drift, regional target adherence and visible detail contribution. Explicitly label the local parametric mode when weights are unavailable. Verify exact SHA-256 before model use. |
+| Installation and qualification | There is no signed offline install bundle or package and asset lock. Existing evidence does not exercise the final graph, 50-render performance sample, rights, verification calibration or independent appearance outcomes. | Qualify the exact native installer, driver, runtime, asset and signed manifest set. Record actual acceptance tests for each stage and keep unqualified endpoints in illustration mode. |
+
+#### Acceptance checks beyond the preview baseline
+
+- The actual CPU Face Landmarker detected one 478-point face on the bundled example. The installed MediaPipe 1.2.3 native runtime emitted initialization and feedback-manager warnings. This canary does not close the zero-warning gate or qualify the pinned 0.10.32 stack.
+- The source case for the C¹ boundary is a monotone cubic that passes through the authored illustration knots. The earlier linear example has mismatched slopes at month 300. Keep every named value and test both value and velocity through the boundary.
+- The SFace engineering checks cover canonical crop geometry, named I/O, finite descriptors and mechanically controlled comparisons. Production acceptance still needs identity and regional-detail thresholds qualified on independent data for each admitted role.
+- The public artifact endpoints resolved the specified revisions. Executed tests found no staged ONNX or safetensors files in the checkout. Provisioned file integrity, operator use terms, redistribution rights, and offline graph acceptance are separate facts.
+
+#### Cross-review decisions
+
+All three reviews independently identified preview/HD decoupling, missing source identity, mobile rigid anchors, incomplete GPU isolation, missing WebView2 and material gaps in session ownership. Sonnet also identified that the staging report conflicts with the current release manifest verifier's exclusive file list. Neon traced the pre-body and browser-state issues across both loopback services. DeepSeek enumerated separate graph, hardware, permissions and scientific-evidence gates. The transcript scores below are baseline scores. No final release score has been issued.
+
+The owner approved the four-proxy fit and gaze-only iris diagnostics after this packet was sent. Preserve the fixed inner-canthal reference scale, authored knot values and unlabeled-proxy distinction in all implementations. In the production scope, an adult operator can attest to their authorized non-intimate self-use and select a younger illustrative target. RGB-only scenes have no depth condition, blur is unipolar, and the task archive has an explicitly scoped MediaPipe loader. Visual qualification is separate from scientific validation.
+
+### Phase 0 verbatim transcript — anthropic/claude-sonnet-5.5
+
+# Independent audit: ChronoMorph Studio checkout vs. AGENTS.md and the raw specifications
+
+**Method and limits.** This is a read-only review of the supplied source, working-tree diff and three baseline outputs. I executed nothing.
+
+- **Observed:** `tsc --noEmit` is clean. `npm test` ran 13 tests, all passing. `pytest` ran 9 tests, all passing. The host has two AMD adapters, an iGPU and the RX 9070 XT.
+- **Not observed:** `npm run build`, `npm run lint`, `npm run test:integration`, any GPU or HD render, any torch import, any performance, memory or soak measurement, and any offline or egress test.
+- **Not provided:** `.env.example`, `ARCHITECTURE.md`, `DEBATE_LOG.md`, `SYSTEM_BLUEPRINT_AND_MANUAL.md`, `FINAL_10_OF_10_SYSTEM_MASTERPLAN.md`, `eslint.config.mjs`, `package-lock.json`, `cog.yaml` details and the demo images. I make no claims about them.
+
+The passing tests cover `lib/*`, `conditioning.py`, `math_core.py`, the `service.py` `Ingress` class and TLS transport. **No test imports `pipeline.py`, `release_profile.py`, `Supervisor` or the decode launcher path.** The whole HD path is unexercised in the evidence given.
+
+---
+
+## 1. Production blockers (AGENTS.md §5 criteria)
+
+### B1. Tier 1 does not exist
+- **Spec:** AGENTS §1, Masterplan §3: WebGL2/Canvas2D TPS + barycentric 478-landmark mesh warp, 60 Hz, p95 frame work <16 ms, same scene as Tier 2.
+- **Source:**
+  - `app/inspection.tsx` only draws landmark dots and CSS `background-position` pan/loupe. There is no WebGL, TPS or mesh code anywhere.
+  - Sliders feed only a debounced (150 ms) "Render aesthetic preview" button. That button POSTs to the server, which spawns `scripts/decode.mjs` and then `previewMatrix`.
+  - `scripts/preview-matrix.mjs` applies fixed-position Gaussian blobs, for example `gaussian(x,y,.50,.50,.28,.34)`. It never reads the detected landmarks, so effects land in the wrong place for any off-center face.
+  - "Age" only changes contrast (`.22*(age-.40)*skin`). There is no wrinkle, shape or gray rendering from age.
+- **Remediation/evidence:** Implement the Tier 1 renderer and frame-time reports (idle and during denoise).
+
+### B2. No exact-source-anchor no-op
+- **Spec:** AGENTS §3, Masterplan §1: neutral controls at the source age reproduce the exact canonical pixels.
+- **Source:**
+  - `previewMatrix` zoom is `[0.96,1.02,1.10,1.19][round(3*focal)]`. No value is 1.0, so no focal setting is an identity.
+  - The default focal is index 2, giving zoom 1.10.
+  - Sampling is nearest-neighbor `Math.round`, and output is JPEG q89 after a `flatten` to a gray background.
+  - The age term uses a hard-coded 0.40, while the default age normalizes to about 0.403.
+  - There is no "source age" concept in the scene, only an absolute target age.
+- **Test gap:** `tests/v2.test.ts` asserts only `notDeepEqual` of max-versus-default output. It has no null fixture, no directional or spatial check, and no no-op check.
+
+### B3. Tier 2 is not conditioned on Tier 1 and is not 1024²
+- **Spec:** AGENTS §1, Masterplan §3–4: HD conditioned on the warped Tier 1 RGB at 1024×1024, with regional Canny and depth only where measured.
+- **Source (`renderer/pipeline.py`):**
+  - `target_frame` resizes to **576×768**.
+  - The source image passed to the pipeline is the unwarped crop. Only a crude Canny remap is warped.
+  - `relative_depth()` always synthesizes a depth control image from monocular RGB via Depth-Anything. Masterplan §3 says RGB-only paths use Canny with no fabricated depth, and the old AGENTS text said "no fake depth".
+  - `grade()` applies lighting, white balance, tan, fatigue and grain as post-hoc NumPy blobs on the generated image. Tier 1 and Tier 2 therefore do not share a scene definition.
+  - A neutral edit raises `FaceError("No requested edit exceeds the minimum detectable effect.")`, which the service returns as a 422. The spec instead requires returning the canonical frame with a "no edit" status.
+
+### B4. Banned cloud and billing dependency retained
+- **Spec:** AGENTS §1 ("cloud billing dependencies strictly banned"), Masterplan §1 ("cloud… no role").
+- **Source:**
+  - `lib/adapters.ts` `predictCloud` uploads base64 biometric photos to `api.replicate.com`.
+  - `lib/budget.ts` is a $500 SQLite billing ledger. `lib/release.ts` has the cloud policy and signed receipts.
+  - `renderer/predict.py` and `cog.yaml` are the Cog cloud path.
+  - The UI has a "Cloud API" mode and a permanent "Cloud committed $x / $500.00" HUD.
+- **Remediation:** Remove or compile out the cloud path, the ledger and the HUD. This also removes a biometric-egress path.
+
+### B5. Countdown and expiry timers
+- **Spec:** AGENTS §1 bans session self-destruct countdowns. Masterplan allows only finite operation deadlines for fault recovery.
+- **Source:**
+  - `lib/jobs.ts` `TTL = 300_000`: outputs are purged after 5 minutes.
+  - `app/studio.tsx` `expiry=300_000`: history is filtered and its object URLs revoked, and the UI says "appear here for five minutes".
+  - `lib/intake-session.ts`: the intake token lifetime is 15 minutes. At expiry `issueIntakeSession` silently mints a new session id, which orphans earlier private jobs from "Clear".
+  - The owner expiry is 900 s.
+  - Signed evidence and profile `expires` (`lib/release.ts`, `release_profile.py`, `Pipeline.fresh`) disable local HD at a calendar date until an operator re-signs.
+- These are retention and lifetime timers, not operation deadlines.
+
+### B6. Local HD cannot be enabled from this checkout (solo, $0, "immediate")
+- **Spec:** AGENTS §1, Masterplan §4/§6.
+- **Source:**
+  - `localEvidence()` returns null unless `STUDIO_MEDIA_LAUNCHER` points to a native executable whose SHA-256 matches signed evidence. No launcher source or binary is in the tree.
+  - Also required: an Ed25519 signed evidence file, a signed `profile.json`, mTLS cert chains, worker and operator tokens, and `STUDIO_FINGERPRINT_KEY`. Nothing in the tree generates or signs any of these.
+  - `scripts/setup_local_models.py` stages only SDXL, Union and Depth. It does not stage `faceid/adapter.safetensors`, `faceid/lora.safetensors`, the `insightface/models/*` packs, `fidelity.onnx`, `skin.onnx` or `face_landmarker.task` into the model root. `release_profile.py` requires all of them.
+  - `stage()` writes `staged-assets.json` into the model root. `load_profile`'s `rglob` equality check will then fail with "Unpinned model asset" if that folder is used as `CHRONOMORPH_MODELS`.
+  - `fidelity.onnx` and `skin.onnx` have no provenance, calibration source or rights statement anywhere.
+- **Classification:** Provisioning, signing and calibration data are partly deployment prerequisites. The missing launcher, missing staging and signing tooling and the self-breaking staging report are implementation defects.
+
+### B7. Model and runtime graph diverges from the allowlist
+- **Spec:** AGENTS §2–3, Masterplan §4 table.
+- **Divergences:**
+  - Identity and conditioning use InsightFace packs and FaceID with a 512-d `unit()` embedding. The spec requires OpenCLIP ViT-H, IP-Adapter Plus Face and SFace `fc1` 128-d on a 112×112 aligned crop.
+  - The ControlNet staged is `xinsir …/diffusion_pytorch_model.safetensors` (non-ProMax). The allowlist is the `_promax` file plus the OzzyGT config.
+  - The VAE staged is the `.fp16` variant, while the allowlist hash is the FP32 `diffusion_pytorch_model.safetensors`. `variant="fp16"` followed by `.to(float32)` is not the pinned FP32 VAE.
+  - The scheduler is `DDIMScheduler`. The spec requires DPMSolver++ order 2.
+  - `diffusers==0.43.0` is enforced. The spec pins 0.36.0. mediapipe is 1.2.3 against 0.10.32.
+  - Strength (0.48+), guidance (6.3 vs 5), Union scale (0.68/0.44−…) and guidance windows (0.64/1.0 vs [0,0.75]) all differ.
+  - The VAE image path is the standard RGB path. The spec's FP32-VAE latent path with `output_type="latent"`, a phased GPU lifetime and the tagged-call assertions are not implemented.
+  - `runtime.dtype` may be bfloat16 and `offload` may be `model`. The spec says FP16 UNet and no silent CPU movement.
+  - `requirements.txt` has no hashes, no wheelhouse and no torch pin. There is no signed lock or ONNX external-data/custom-op rejection.
+- **Rights:** InsightFace pack licensing is unstated. The spec itself says rights are unestablished.
+
+### B8. Mobile soft-tissue landmarks in rigid gates
+- **Spec:** AGENTS §3 and Masterplan §3 prohibit 98/327 and mouth corners in rigid gates.
+- **Source (`renderer/math_core.py`):**
+  - `ANCHORS = (33,133,362,263,168,98,327,2)` includes nostril wings 98/327 and nose tip 2.
+  - `RATIOS` includes (98,327), (33,98) and (263,327).
+  - Nasion is represented by 168, not 6/197.
+  - Normalization uses IPD from iris 468/473, not the fixed inner-canthal `d_ref`. No leave-one-out folds are used.
+  - `maxAnchorRms` comes from the signed profile, not a 0.035 engineering maximum.
+- `app/inspection.tsx` `stable` colors 98, 327, 2, 10, 234 and 454 as cyan "anchors" in the UI.
+- The tests assert none of this.
+
+### B9. Apparent-age classifier rejects renders
+- **Spec:** AGENTS §3 and Masterplan §1/§4 ("No coarse apparent-age classifier rejects a render"; "no apparent-age authorization").
+- **Source:**
+  - `Pipeline.measures` rejects on `age − ageUncertainty < 18`.
+  - `edit_gate` treats `age` as a gated field.
+  - `preflight`, the "Estimate apparent age" button and `baselineAge` use the estimator as a baseline.
+  - It is also used as an adult gate (see I3).
+
+### B10. GPU isolation and memory invariants unimplemented
+- **Spec:** AGENTS §2, Masterplan §4.
+- **Source:**
+  - There is no `HIP_VISIBLE_DEVICES` anywhere in the repo. There is no disposable discovery child, no PCI/DXGI correlation and no remapped-ordinal check.
+  - `gpu_health()` inspects ordinal 0. On this dual-adapter host that is enumeration-dependent: it fails closed at best, or depends on out-of-band operator settings that nothing documents.
+  - The VRAM check is `max_memory_reserved() > 14500 MiB`, post-hoc, against a 13,500 MiB ceiling. There is no DXGI or ETW measurement.
+  - The watchdog is 210 s in `service.py` and 360 s in `adapters.ts`, against a 150 s spec watchdog. Cold start allows 100 s for the entire model load.
+- The worker is placed in a Job object only after the child starts. The job has KILL_ON_JOB_CLOSE only, with no network denial, memory or process limits and no restricted token.
+
+### B11. Local trust boundary not as specified
+- **Spec:** Masterplan §5, AGENTS §4.
+- **Source:**
+  - There is no WebView2 launcher or InPrivate profile. The UI runs in an ordinary browser (README) on **fixed port 3000** (`proxy.ts` default, `npm start`).
+  - Authentication is optional: `STUDIO_OPERATOR_TOKEN` is unset by default, and `sameOrigin` skips auth entirely. `GET /api/studio` then hands the process-lifetime `boot` proof to any local client that sends the intent and fetch-site headers. Those are client-asserted and are not an authentication factor, so other local accounts are inside the stated threat model. The per-boot proof is not per-session, and there is no separate CSRF token.
+  - Where a token is set, it is Basic/Bearer from process env, not a bootstrap-channel secret. The browser caches Basic credentials.
+  - There is no `Content-Security-Policy` in `next.config.ts`. A nonce-free `script-src 'self'` is incompatible with Next's inline bootstrap, so the spec and framework are inconsistent (see §2).
+  - `Ingress` rejects nothing on `Transfer-Encoding`, `Expect` or `Upgrade`. Non-`http` scopes are passed through (`if scope["type"] != "http": return await self.app(...)`).
+  - Image decode runs in `node --permission --allow-addons`. `--max-old-space-size=96` does not bound libvips memory, and I cannot confirm network denial from this source. The spec requires a restricted token plus Job limits.
+- **Good:** the host/origin/proof check precedes body reads, `boundedBody` zeroes its chunks, and mTLS is tested.
+
+### B12. Cancel and Clear Session don't meet spec
+- **Spec:** Masterplan §1/§5, AGENTS §4.
+- **Source:**
+  - There is no cancel API or epoch revocation.
+  - `clearIntake` returns while `lock.current`. The server `clearSession` throws 409 while a private job is active.
+  - The controls fieldset is disabled during a render. The spec requires Clear Session, reset and the numeric controls to remain available during synthesis.
+  - Clear affects only private (intake-token) jobs. Non-private artifacts remain until TTL, and the UI no longer calls `DELETE /api/studio/:id` (removed in the diff).
+  - `removePhoto` and the Clear button revoke no server output and do not drop the retained `File` or mesh state.
+  - There is no `pagehide` or window-close handler.
+  - `new Uint8Array(current.photo(...))` in `app/api/studio/[id]/route.ts` copies the JPEG into an unzeroed array on every fetch. Base64 strings in `localCall` and Python request copies are immutable and unzeroable. Spec §5 requires these limits to be tracked and documented.
+
+### B13. Session metadata persisted to disk
+- **Spec:** "Store no session… on disk"; "zero app-owned media persistence".
+- **Source:** For non-intake runs, `.studio/ledger.sqlite` (WAL, `synchronous=FULL`) records principal, request key, mode, timestamps and an image-content HMAC fingerprint. Local and demo runs need none of it.
+
+### B14. Disconnected controls and signals
+- **Spec:** AGENTS §1 (zero disconnected controls), Masterplan §2.
+- **Source:**
+  - Recorded mass (`describeMass`) produces only a text label and reaches no pixel in either tier.
+  - Capture ages and history only choose a reference index and a baseline readout. `summarizeIntake` performs no longitudinal inference.
+  - Extra references are used only for identity agreement.
+  - `Estimate apparent age` is the sole path that feeds ages into the system.
+- The intake token requires `STUDIO_OPERATOR_TOKEN`. Without it the timeline entries are collected and silently not sent. The UI states the condition only in passing.
+
+### B15. Control basis and scope far from the specification
+- **Spec:** Masterplan §3 and AGENTS §1.
+  - Signed ticks are −1000..+1000.
+  - The edit basis is cheek/periorbital/jaw/lip, texture/wrinkle/pigment/sheen, gray/hairline/style, stature/waist/hip and blur/roll/framing/light/WB/exposure.
+  - Timeline is 144–1020 months.
+- **Source:**
+  - The implementation has 16 different controls in natural units.
+  - There is no body pipeline, no stature/waist/hip control and no native side views.
+  - There are no lip, wrinkle, pigment or sheen channels.
+  - Age is 18–85 (`lib/controls.ts`; intake 216–1440 months).
+  - None of the 36 signals is implemented beyond a minimal C001/C020 subset.
+- **Note:** The UI does not claim forecasting ("do not forecast future changes"). That is supported.
+
+### B16. Evidence required by Masterplan §6 is absent
+- There are no results for: the 26H2 pipeline and trace, frame-time p95/p99, 13,500 MiB peaks, 50+ HD renders, soak and recovery.
+- There are no results for: offline-with-egress-blocked runs, denial-before-body tests, decoder-bomb tests at the HTTP layer, or zero-persistence checks.
+- There are no calibration results for identity thresholds or blind preference.
+- Build, lint and integration results are not in the supplied baseline.
+- Two baselines (`tsc`, unit tests) are real but irrelevant to these claims.
+
+**Blocker count under AGENTS.md: 16.** Under §5, any one of B1, B3, B4, B8, B10, B11 or B14 independently requires a score below 5.0.
+
+---
+
+## 2. Internally inconsistent requirements (owner decision needed)
+
+1. **Iris 468/473:** AGENTS §3 lists them as rigid Procrustes anchors. Masterplan §3 limits them to gaze-sensitive diagnostics and lists 6/197 plus 133/362 as the candidates. The prior AGENTS text agreed with the Masterplan.
+2. **`d_ref`:** the Masterplan uses inner-canthal separation. Code uses IPD, and AGENTS is silent.
+3. **Age range and adult gate:**
+   - AGENTS and the Masterplan span 12–85 years, including "a younger target".
+   - The Masterplan also requires an adult operator confirming self-use, with no apparent-age authorization.
+   - AGENTS forbids classifier-based rejection, yet the code enforces an 18-year floor with a classifier.
+   - The owner must state the intended consent and attestation mechanism, which is non-classifier and visible provenance per §1. The implementation currently contradicts every statement.
+4. **Depth:** AGENTS says Tier 2 uses "warped Canny/Depth maps". The Masterplan says depth only where measured, with no fabricated depth.
+5. **Control scale:** AGENTS says all controls are ±1000 ticks. The Masterplan says blur is unipolar.
+6. **Review authority:** the Masterplan records Opus Round 1 at 4.5/10 and "unapproved". The working-tree AGENTS.md replaces the agy/Opus process with a three-model OpenRouter council requiring 10/10 from all three. The same diff deletes the "sanitized architecture only, no credentials, images or biometric payloads" rule and the independent pre-read audit step.
+7. **CSP vs framework:** a nonce-free `script-src 'self'` in Masterplan §5 conflicts with a Next.js app shell unless inline scripts are eliminated.
+8. **Landmarker:** MediaPipe runs both in the browser (JS 0.10.32) and in the Python worker. The Masterplan does not say which is authoritative. Pose gates in the two could disagree.
+9. **Latency:** the Masterplan sets warm p95 ≤100 s and a 150 s watchdog, but the supervisor and adapter timeouts differ (B10).
+10. **Provenance:** AGENTS and the Masterplan describe different models and tools. Four other planning documents exist (`FINAL_10_OF_10…`, `SYSTEM_BLUEPRINT…`, `ARCHITECTURE.md`, `DEBATE_LOG.md`), but only two are declared canonical. Conflicts with the unreviewed ones can't be assessed.
+
+---
+
+## 3. Deployment prerequisites vs. implementation defects
+
+**Deployment prerequisites (operator or release-engineering work, still unevidenced):**
+- Vendor driver, ROCm torch wheel and Python 3.12 on the actual 26H2 host.
+- Model downloads, SHA verification and a rights review.
+- Signing keys, release evidence and profile issuance.
+- TLS certs, the pagefile, hibernation and dump policy, and ≥32 GiB RAM confirmation.
+- The WebView2 fixed runtime and an offline wheelhouse.
+
+**Implementation defects (this repo):** B1–B3, B4 (remove the cloud path), B5, B7–B9, B10 (binding, discovery, memory), B11 (launcher, CSP, default auth, Ingress), B12–B15, the missing staging/signing tooling in B6, and the self-breaking `staged-assets.json`.
+
+---
+
+## 4. Unsupported or misleading claims
+
+- UI "**EXIF stripped**" is set to `true` for all photos after any successful POST. It is not per-photo evidence.
+- UI "**100% conditioning**" is a hardcoded label.
+- "**Identity Lock xx%**" shows a raw cosine as a percentage. There is no calibration, and the Masterplan says similarity is not identity proof.
+- "**Verified projection**" and "**Anchor RMS · px**" are shown without calibrated thresholds, and the RMS includes mobile points.
+- README: "verified deterministic lighting preview" and "browser face measurements" are stale or unsupported. The preview is a landmark-independent blob effect.
+- The file name `FINAL_10_OF_10_SYSTEM_MASTERPLAN.md` asserts a score the Masterplan itself says was never reached. The Masterplan is also marked unapproved.
+- The Masterplan's component-canary and hash-verification statements are in the spec, not demonstrated by the supplied output.
+- Test counts (13/9) do not support any HD, performance, security-boundary or GPU claim.
+
+---
+
+## 5. Lesser findings (non-blocking)
+
+- `lib/adapters.ts` and `scripts/council.mjs` build the OpenRouter host from an array join (`["openrouter","ai"].join(".")`). This obscures the egress destination from simple offline audits.
+- `setup_local_models.py` runs a GPU check even for `--stage`, so connected staging needs the GPU.
+- Intake validation errors are generic (`Timeline metadata is invalid`). Fractional uncertainty, or an age minus uncertainty below 216 months, fails without explanation.
+- `npm` dependencies use caret ranges (the lockfile was not provided). `pywin32` is unpinned.
+- The AGENTS.md diff adds a BOM and rewrites the constitution in the same working tree as the code under review. The review regime changed alongside the code, and I cannot verify the named models or evidence.
+
+---
+
+## 6. Score
+
+**Independent production score: 2.0 / 10.**
+
+The security plumbing is real in places: multipart parsing, bounded bodies, the pre-body origin check, mTLS to the worker, the memory-only private ledger and EXIF stripping with a 16M-pixel cap. The static checks and unit tests are clean. The core product is not implemented: Tier 1, the exact no-op, the Tier 1/Tier 2 coupling, the body and signal model, the GPU isolation and the launcher boundary. Banned features (cloud billing, timers, a classifier gate) are present, and none of the required evidence exists.
+
+**Blocker count: 16.** Required score under AGENTS §5 is below 5.0.
+
+
+### Phase 0 verbatim transcript — google/gemini-4-neon
+
+# Independent Production Audit — ChronoMorph Studio
+
+**Audit Basis:** Read-only defensive review of the provided repository file tree, source files, working-tree diff, baseline outputs (`tsc --noEmit`, `npm test` [13/13], `pytest` [9/9], Windows adapter inventory), and binding specifications (`AGENTS.md`, `PRODUCTION_INTERACTIVE_MASTERPLAN.md`, `SIGNAL_RANKING_MATRIX.md`).
+
+## Executive Summary
+
+The checked-out codebase is a legacy "v2" Next.js + Replicate cloud + SQLite billing-ledger + server-side JPEG preview prototype, **not** an implementation of the canonical interactive workstation specified in `PRODUCTION_INTERACTIVE_MASTERPLAN.md`, `SIGNAL_RANKING_MATRIX.md`, and `AGENTS.md`. Although TypeScript type-checking and 22 unit tests pass on the existing legacy contracts, the checkout fails multiple mandatory `< 5.0 / 10` gating invariants under `AGENTS.md` §5: zero Tier 1 WebGL2/Canvas2D engine, mobile soft-tissue landmarks (`98`, `327`) in rigid alignment gates, missing discrete `gfx1201` isolation on a dual-AMD-GPU host, prohibited cloud/billing/timer/bureaucracy dependencies, prohibited fabricated depth and apparent-age rejection, and major local-security/packaging gaps.
+
+---
+
+## 1. Independently Identified Production Blockers (Implementation Defects)
+
+### PB-01 — Missing Tier 1 60 FPS WebGL2 / Canvas2D Parametric Engine, Shared Immutable Scene, and Exact Source-Anchor No-Op
+- **Evidence & References:** `app/studio.tsx` (lines 165–195, 250–256), `app/inspection.tsx`, `scripts/preview-matrix.mjs` (lines 15–46), `scripts/decode.mjs` (lines 51–55); `AGENTS.md` §1, §3; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1, §3.
+- **Defect:**
+  - No client-side WebGL2 indexed-VAO mesh/shader renderer, no Canvas2D fallback, no pre-factored regularized TPS (`U(r)=r²log r`), no 478-landmark barycentric UV warping, and no linear-RGB skin/wrinkle/pigment/sheen/hair/relighting shader layers exist.
+  - "Preview" (`mode="demo"`) uploads photos via `POST /api/studio`, spawns a Node child running a synchronous CPU pixel loop (`scripts/preview-matrix.mjs`) over hardcoded centered Gaussians (completely ignoring face landmarks), re-encodes JPEG at quality 89, and polls `GET /api/studio/[id]` every 850 ms.
+  - Neutral controls do **not** reproduce exact canonical source pixels: at defaults (`focal=2`, `temperature=5600`), `preview-matrix.mjs` applies `zoom = 1.10` (10% crop), adds a nonzero horizontal gradient `key = (0.55 - x) * 24`, and applies lossy JPEG compression.
+  - On Tier 2, `renderer/pipeline.py` (lines 284–285) rejects neutral HD comparison (`FaceError("No requested edit exceeds the minimum detectable effect.")`) instead of returning the canonical frame with a visible `"no edit"` status (`PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1).
+- **Remediation / Required Evidence:** Implement the shared immutable scene revision and WebGL2 2D indexed-VAO renderer (plus explicitly labeled Canvas2D CPU fallback) with pre-factored regularized TPS, linear-RGB compositing, and exact source-anchor pixel equality at neutral sliders. Verify 60 Hz frame budgets (`p95 < 16 ms` work, `p95 <= 33.4 ms` input-to-present) over 60 s scrubs idle and during concurrent denoising, plus GPU/CPU golden parity tests.
+
+### PB-02 — Mobile Soft-Tissue Landmarks (`98`, `327`) in Rigid Procrustes & Ratio Rejection Gates
+- **Evidence & References:** `renderer/math_core.py` (lines 7–8, 56–84), `app/inspection.tsx` (line 9); `AGENTS.md` §3, §5; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3.
+- **Defect:**
+  - `renderer/math_core.py` defines `ANCHORS = (33, 133, 362, 263, 168, 98, 327, 2)` and `RATIOS = ((133, 362), (98, 327), (168, 2), (33, 263), (33, 98), (263, 327))`, directly embedding mobile nostril wings (`98`, `327`) and nose tip (`2`) in rigid Procrustes SVD alignment and ratio rejection while omitting dorsum anchors `6` and `197`.
+  - `app/inspection.tsx` (`stable = new Set([33,133,362,263,168,98,327,2,468,473,234,454,10])`) similarly renders mobile soft-tissue landmarks as cyan rigid anchors.
+  - `shape_metrics()` computes an in-sample full-set RMS normalized by gaze-sensitive `ipd` (`468–473`) rather than deterministic leave-one-out held-out RMS over the four frontal proxies (`133`, `362`, `6`, `197`) normalized by fixed source inner-canthal separation `d_ref`, and omits upper/lower scale bounds, condition bounds, and laterality/orientation checks.
+- **Remediation / Required Evidence:** Restrict frontal rigid similarity alignment to deterministic leave-one-out over inner canthi (`133`, `362`) and dorsum (`6`, `197`) with Umeyama FP64 `det(R) > 0`, bounded scale/condition/rank, laterality checks, and held-out RMS `<= 0.035` normalized by `d_ref = ||p_133 - p_362||` (reconciling `468`/`473` to gaze-sensitive diagnostics only per `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3). Add unit tests asserting rejection of mobile-landmark inclusion, reflection, rank collapse, and out-of-bounds scale.
+
+### PB-03 — Missing Discrete GPU (`gfx1201`) Isolation via `HIP_VISIBLE_DEVICES` on a Dual-AMD-GPU Workstation
+- **Evidence & References:** `renderer/pipeline.py` (`gpu_health`, lines 76–88), `renderer/service.py` (`child_main`, `Supervisor.exchange`), `scripts/setup_local_models.py` (`device_check`); baseline Windows adapter inventory (`AMD Radeon(TM) Graphics` + `AMD Radeon RX 9070 XT`); `AGENTS.md` §2, §5; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §4.
+- **Defect:** `HIP_VISIBLE_DEVICES` is never discovered or set before importing `torch`. `gpu_health()` blindly inspects ordinal `0` (`torch.cuda.get_device_properties(0)`). On this dual-AMD-GPU machine, if the Ryzen iGPU enumerates as ordinal 0, preflight fails unconditionally. There is also no disposable HIP discovery child correlating PCI bus / Windows adapter / DXGI LUID.
+- **Remediation / Required Evidence:** Run a disposable discovery child before spawning the render worker to enumerate HIP devices, match `gfx1201` (`RX 9070 XT`, PCI/DXGI LUID, ~16,304 MiB), and launch the fresh render child with `HIP_VISIBLE_DEVICES` set prior to any Torch/HIP import. Verify remapped ordinal 0 identity and finite FP16 matmul canary on the target host.
+
+### PB-04 — Non-Compliant Tier 2 Diffusion Graph, Prohibited Fabricated Depth, and Unallowlisted Models/Versions
+- **Evidence & References:** `renderer/pipeline.py` (lines 43–73, 100–167, 233–336), `renderer/conditioning.py`, `renderer/release_profile.py` (lines 28–60), `renderer/requirements.txt`, `scripts/setup_local_models.py` (lines 11–26); `AGENTS.md` §1, §2, §4; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §2, §3, §4.
+- **Defect:**
+  - **Fabricated Depth:** `renderer/pipeline.py` unconditionally runs `depth-anything/Depth-Anything-V2-Small-hf` on single RGB images and passes it to ControlNet Union mode 1, directly violating the prohibition against fake depth on RGB-only inputs.
+  - **Wrong Graph & Parameters:** Renders `576×768` (`target_frame`) instead of `1024×1024`; uses `DDIMScheduler` and `guidance_scale=6.3` instead of `DPMSolverMultistepScheduler` (dpmsolver++ order 2) and `guidance_scale=5`; applies naive sRGB `grade()` instead of linear-light high-frequency compositing (`H = G_0.8 - G_2.4`, `ε = 0.035`, protected-region mask `M`).
+  - **Wrong Conditioning & Split Architecture:** Runs `InsightFace` + `faceid/lora.safetensors` (`[2, 1, 512]`) instead of `IP-Adapter Plus Face` (`ip-adapter-plus-face_sdxl_vit-h.safetensors`) with CPU FP32 `OpenCLIP ViT-H` penultimate hidden states (`[2, 1, 257, 1280]`), and runs SDXL text encoders inside the Diffusers pipeline rather than generating CPU FP32 text/pooled embeddings (`0 MiB` GPU VRAM).
+  - **Allowlist & Version Mismatches:** `scripts/setup_local_models.py` stages FP16 VAE (`vae/diffusion_pytorch_model.fp16.safetensors`), base Union (`diffusion_pytorch_model.safetensors`), and `Depth-Anything-V2` instead of the allowlisted FP32 VAE (`1598f3d2...`), `ControlNet Union ProMax` (`9fae2e50...`) + OzzyGT 8-mode `config.json` (`f4c3071b...`), `IP-Adapter Plus Face` (`677ad886...`), `ViT-H` (`6ca9667d...`), `MediaPipe` (`64184e22...`), and `SFace` (`0ba9fbfa...`), and trusts remote HuggingFace metadata instead of checking hardcoded local SHA-256 allowlist digests. `renderer/release_profile.py` and `renderer/requirements.txt` pin `diffusers==0.43.0` / `mediapipe==1.2.3` instead of the masterplan's `diffusers 0.36.0` / `mediapipe 0.10.32`.
+- **Remediation / Required Evidence:** Rebuild `renderer/pipeline.py` and provisioning scripts strictly to the §4 candidate allowlist and Diffusers `0.36.0` API: CPU FP32 SDXL text encoders + `OpenCLIP ViT-H`, GPU FP16 UNet + ControlNet Union ProMax (Canny mode 3 only for RGB; Depth mode 1 only for measured sensor depth) + `IP-Adapter Plus Face`, `1024×1024`, `DPMSolverMultistepScheduler`, linear-light high-frequency compositing, and hardcoded SHA-256 verification of all local bytes.
+
+### PB-05 — Missing Explicit FP32 VAE Latent Lifecycle, `<= 13,500 MiB` VRAM Enforcement, DXGI Headroom Check, and `150 s` Watchdog
+- **Evidence & References:** `renderer/pipeline.py` (lines 160–167, 290–305), `renderer/service.py` (line 100), `lib/adapters.ts` (line 53); `AGENTS.md` §2; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §4.
+- **Defect:**
+  - `renderer/pipeline.py` passes an RGB `PIL.Image` into `StableDiffusionXLControlNetUnionImg2ImgPipeline` without `force_upcast=True` and without explicit FP32 VAE encode (`mode() * 0.13025`, `output_type="latent"`) / phased GPU residency (denoiser/Union off GPU during VAE encode/decode; VAE off GPU during denoise).
+  - Peak VRAM check allows `14,500 MiB` (`14500 * 1024**2`) instead of enforcing the `<= 13,500 MiB` adapter ceiling, and never queries DXGI `IDXGIAdapter3::QueryVideoMemoryInfo` for `>= 1,024 MiB` WDDM budget headroom at admission.
+  - Job timeouts are `210 s` (`renderer/service.py`) and `360 s` (`lib/adapters.ts`) instead of the specified `150 s` watchdog.
+- **Remediation / Required Evidence:** Implement phased FP32 VAE encode/decode via `output_type="latent"` with `0.13025` scaling and explicit device/dtype assertions, enforce `<= 13,500 MiB` adapter ceiling + `>= 1,024 MiB` DXGI WDDM headroom, and align worker/client watchdogs to `150 s`. Record Torch + DXGI/ETW peak traces over 50+ production-size runs.
+
+### PB-06 — Missing Disjoint CPU `SFace` ONNX Verification & Prohibited Apparent-Age Classifier Rejection
+- **Evidence & References:** `renderer/pipeline.py` (lines 139–144, 173–179, 216, 227, 282–322), `renderer/math_core.py` (lines 44–53), `app/studio.tsx` (lines 329–331), `app/api/studio/route.ts` (line 64); `AGENTS.md` §3; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1, §4; `SIGNAL_RANKING_MATRIX.md` (C110).
+- **Defect:**
+  - Disjoint CPU `SFace` ONNX verification (`112×112` 5-point aligned crop, FP32 NCHW RGB `[0, 255]`, input `data`, output `fc1` `[1, 128]`) and regional ROI morph delta verification against Tier 1 target are completely absent. Instead, `pipeline.py` uses `InsightFace` 512-d embeddings.
+  - `measures()` runs an unallowlisted `fidelity.onnx` apparent-age regressor that hard-rejects inputs/outputs (`metrics["age"] - ageUncertainty < 18`, `edit_gate` age deltas), and `app/studio.tsx` exposes an `"Estimate apparent age"` button (`?inspect=1`). Both `AGENTS.md` §3, `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1/§4, and `SIGNAL_RANKING_MATRIX.md` (C110, 0 / Eliminated) strictly prohibit apparent-age classifier rejection/authorization.
+- **Remediation / Required Evidence:** Remove `InsightFace`, `fidelity.onnx`, `skin.onnx`, and `?inspect=1` apparent-age estimation. Implement CPU `SFace` ONNX verification with explicit tensor name/shape assertions (`data` `[1,3,112,112]` -> `fc1` `[1,128]`), FP64 norms/cosine, and regional ROI contour/frequency/color/material delta gates against Tier 1 targets.
+
+### PB-07 — Prohibited Solo-Workstation Blockers: Cloud Billing Dependencies, External Signed-Evidence Bureaucracy, and Self-Destruct Timers
+- **Evidence & References:** `lib/budget.ts`, `lib/release.ts`, `lib/adapters.ts` (lines 24–40, 81–116), `lib/intake-session.ts` (line 7), `lib/jobs.ts` (lines 12, 148), `app/studio.tsx` (lines 16, 111–113, 240–244, 294, 316, 340–343), `renderer/release_profile.py`, `renderer/cog.yaml`, `renderer/predict.py`; `AGENTS.md` §1, §5; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1.
+- **Defect:**
+  - **Cloud & Billing Dependencies:** Replicate cloud adapter (`https://api.replicate.com/v1/predictions`), `cog.yaml`/`predict.py`, `$500` SQLite billing ledger, and UI `"Cloud committed $0.00 / $500.00"` HUD remain wired into the primary application.
+  - **Bureaucratic Gatekeeping:** `localEvidence()` (`lib/release.ts`), `localConfig()` (`lib/adapters.ts`), and `load_profile()` (`renderer/release_profile.py`) block local execution with HTTP 503 unless externally signed Ed25519 evidence/soak/calibration/license manifests, `STUDIO_OPERATOR_TOKEN`, `STUDIO_FINGERPRINT_KEY`, `STUDIO_MEDIA_LAUNCHER`, and mTLS certs are manually provisioned.
+  - **Session/Artifact Self-Destruct Timers & Quotas:** `lib/intake-session.ts` enforces a 15-minute session expiry (`15 * 60_000`); `lib/jobs.ts` and `app/studio.tsx` enforce 5-minute artifact auto-destruction (`TTL = 300_000` / `expiry = 300_000`); `lib/budget.ts` enforces a 10/min render rate cap.
+- **Remediation / Required Evidence:** Remove cloud API, Replicate Cog, `$500` billing ledger/HUD, rate quotas, and elapsed-time session/render self-destruct timers. Keep finite per-operation fault watchdogs only, and make the offline verified workstation immediately operable for a single operator at `$0`.
+
+### PB-08 — Incompatible Control Matrix, Restricted Age Range (`18–85` vs `144–1020` Months), Missing Longitudinal/Body Models, and Disconnected Signals
+- **Evidence & References:** `lib/controls.ts`, `lib/trajectory.ts`, `renderer/conditioning.py`, `app/studio.tsx` (lines 286–339); `AGENTS.md` §1, §3, §5; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1, §2, §3; `SIGNAL_RANKING_MATRIX.md`.
+- **Defect:**
+  - `lib/controls.ts` and `lib/trajectory.ts` enforce `age >= 18` years (`ageMonths >= 216`) and integer years, excluding the required continuous month-indexed `144–1020` month (`12–85` year) timeline and `C¹` continuity across the 300-month (25-year) boundary.
+  - The 16-control v2 schema lacks the specified `[-1000, +1000]` (unipolar blur) controls (lip fullness, periorbital fullness, wrinkle appearance, pigment spot contrast, sheen, background blur, roll, framing, lighting azimuth, exposure, stature, waist, hip).
+  - `lib/controls.ts` lines 84–85 ship `"Lean Athlete −15% BF"` and `"Bulk +15% Mass"` presets for face-only photos, violating `AGENTS.md` §3 and `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §2 ("Never infer body fat, hidden anatomy, or mass from a face-only photo").
+  - Zero implementation of clothed-body 2D triangle mesh silhouette deformation (`C008`, `C023`, `C024`, `C028`), SITAR stature curves, link-transformed integrated OU SDE transitions, forward-conditioned Gaussian bridge reverse smoothing, historical breaks (`C046`), multi-view profile registration (`C002`), optical scale/QC weighting (`C010`, `C011`, `C106`), or skin/expression/hair/grooming channels (`C006`, `C007`, `C016`, `C100`).
+  - `mass` and `comparable` in `lib/trajectory.ts` / `app/studio.tsx` are disconnected from both rendering tiers (only rendered as static status text).
+- **Remediation / Required Evidence:** Implement the canonical `144–1020` month timeline with `C¹` 300-month transition, forward SDE/OU + reverse Gaussian bridge smoothing, SITAR/break logic, canonical `[-1000, +1000]` controls + clothed-body 2D triangle mesh, and remove face-only body-fat/mass presets. Add automated informative + null fixture tests verifying pixel-level effects in both tiers for every active control and admitted signal.
+
+### PB-09 — Missing Native Win32 / Fixed-Version WebView2 Launcher, Bootstrap Channel, and Media Foundation Camera Capture
+- **Evidence & References:** `package.json`, `README.md`, `app/api/studio/route.ts` (lines 13–19), `app/studio.tsx` (line 95); `AGENTS.md` §1, §4; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1, §5, §6.
+- **Defect:** No unelevated Win32 launcher, no pinned fixed-version x64 Microsoft Edge WebView2 InPrivate host, no ephemeral `127.0.0.1` port binding (`package.json` runs `next start` on fixed port 3000), no `bootstrap-ready` -> `PostWebMessageAsJson` token exchange, no native Windows Media Foundation single-frame camera capture, and no Ed25519 offline bundle verifier/installer exist.
+- **Remediation / Required Evidence:** Implement the unelevated Win32 launcher embedding pinned Fixed-Version x64 WebView2 (InPrivate, disabled external navigation/devtools/downloads/autofill/background network), bind ephemeral `127.0.0.1`, deliver independent 32-byte CSPRNG bearer + CSRF tokens exclusively via `PostWebMessageAsJson` after `WebMessageReceived.Source` and navigation-ID validation, add native Media Foundation camera capture, and add offline Ed25519 manifest verification.
+
+### PB-10 — Local HTTP Zero-Trust Security Gaps: Missing CSP, Unauthenticated Biometric `GET`, Basic Auth, and Missing Pre-Body Framing Checks
+- **Evidence & References:** `next.config.ts`, `proxy.ts`, `app/api/studio/route.ts`, `app/api/studio/[id]/route.ts`, `lib/http.ts` (lines 50–78); `AGENTS.md` §4, §5; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §5.
+- **Defect:**
+  - `next.config.ts` sets **no `Content-Security-Policy` header** (spec requires nonce-free `script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`).
+  - Biometric output retrieval uses `GET /api/studio/[id]?photo` (`app/api/studio/[id]/route.ts`) rather than same-origin `POST` with bearer + CSRF headers (`PRODUCTION_INTERACTIVE_MASTERPLAN.md` §5). Because `sameOrigin()` (`lib/http.ts` lines 53–67) only requires `X-Studio-Proof` and `Origin` on non-`GET`/`HEAD` requests, and `STUDIO_OPERATOR_TOKEN` is unset by default, `GET /api/studio/[id]?photo` requires neither bearer auth, CSRF proof, nor `Origin`.
+  - When `STUDIO_OPERATOR_TOKEN` is set, `lib/http.ts` accepts HTTP Basic Auth and emits `WWW-Authenticate: Basic`, encouraging browser credential storage instead of ephemeral document-memory bearer/CSRF tokens.
+  - `GET /api/studio` dispenses the global `boot` proof over HTTP to any caller setting `X-Studio-Intent: boot` and `Sec-Fetch-Site: same-origin` instead of restricting proof issuance to the WebView2 host channel.
+  - `proxy.ts` and `app/api/studio/route.ts` lack pre-body rejection of `Expect: 100-continue`, `Upgrade`, `Transfer-Encoding` framing conflicts, and duplicate security headers (`Host`, `Origin`, `Content-Length`, `Authorization`).
+- **Remediation / Required Evidence:** Enforce strict nonce-free CSP; convert biometric reads/writes to same-origin `POST` requiring exact `Host`/`Origin` plus constant-time verified independent bearer and CSRF tokens from the native bootstrap channel; remove HTTP Basic Auth; enforce pre-body method, framing, `Expect`, `Upgrade`, and duplicate-header checks with automated negative tests proving rejection before body reads.
+
+### PB-11 — Volatile Memory Hygiene, Disk Persistence, Broken Cancellation / Epoch Fencing, and Blocked UI During Synthesis
+- **Evidence & References:** `lib/budget.ts` (line 19), `lib/jobs.ts` (lines 102–117, 134–198), `lib/adapters.ts` (line 45), `renderer/service.py` (lines 121, 144–151), `app/studio.tsx` (lines 197–207, 333); `AGENTS.md` §4; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1, §5.
+- **Defect:**
+  - **Disk Persistence:** `lib/budget.ts` creates and writes `.studio/ledger.sqlite` on disk by default; `renderer/service.py` creates `.studio/gpu.lock` on disk.
+  - **Unzeroed Biometric Copies:** `lib/adapters.ts` (`JSON.stringify({ images: ... base64 })`) and `renderer/service.py` (`envelope = b'{"action":...' + body + b'}'`) create immutable string/`bytes` copies of biometric images that are never zeroed; `app/api/studio/[id]/route.ts` copies `new Uint8Array(current.photo(...))` without zeroing.
+  - **Broken Cancel & Clear Session:** `lib/jobs.ts` (`remove` and `clearSession`) throw HTTP 409 while a job is active; `renderer/service.py` (`await submitted` on `CancelledError`) waits for GPU completion instead of cancelling/terminating the worker; `app/studio.tsx` disables `clearIntake()` while busy (`if (lock.current) return`), leaves uploaded `photos` in React state on Clear Session, and skips server clearing when `token.current` is undefined.
+  - **Missing State Machine & Epoch Fencing:** No `CANCELLED` state, no single explicit pending slot, no boot/session epochs or monotone revision fencing, no `pagehide` best-effort cleanup, and `<fieldset disabled={Boolean(busy)}>` locks all controls during synthesis (`PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1 requires Split Wipe, loupe, ages, edits, reset, and Clear Session to remain usable during synthesis).
+- **Remediation / Required Evidence:** Remove disk SQLite persistence for session jobs; use bounded raw-frame IPC with owned mutable buffers zeroed on completion/error/cancel/clear; implement atomic epoch/revision revocation, active-job cancellation fencing before worker termination, `QUEUED→RUNNING→VERIFYING→READY` / `CANCELLED` / `FAILED` transitions with one pending slot, non-blocking UI during synthesis, and full Clear Session wiping of all photos/buffers/GPU objects.
+
+### PB-12 — Decoder Isolation / Pixel-Cap Defects and Build-Time Online Downloads
+- **Evidence & References:** `lib/photos.ts` (lines 14–48), `scripts/decode.mjs` (line 39), `scripts/vision.mjs`, `package.json` (`predev`, `prebuild`), `renderer/pipeline.py` (lines 145–146); `AGENTS.md` §4; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §4, §5, §6.
+- **Defect:**
+  - `scripts/vision.mjs` (invoked by `predev` and `prebuild`) fetches `face_landmarker.task` from `storage.googleapis.com` over the internet when absent (`public/vision/` is gitignored) and copies `@mediapipe/tasks-vision/wasm/` without verifying WASM digests, breaking offline reproducibility.
+  - `lib/photos.ts` launches `node --permission` without Windows Job Object CPU/memory/process limits or a zero-network restricted token unless an external `STUDIO_MEDIA_LAUNCHER` binary is provided (none exists in the repository).
+  - `scripts/decode.mjs` caps decoded pixels at `16_000_000` instead of the specified `16_777_216` (`4096×4096`), and does not cap EXIF/ICC metadata lengths prior to decode.
+  - ONNX Runtime sessions in `renderer/pipeline.py` do not explicitly reject external data or custom operators.
+- **Remediation / Required Evidence:** Remove implicit runtime/build downloads in favor of explicit offline-provisioned SHA-256 verified assets (including MediaPipe WASM binaries); run the `sharp`/libvips decoder child inside a restricted zero-network Windows Job Object with `16,777,216` pixel cap and pre-decode ICC/EXIF byte caps; enforce ONNX single-file / no-custom-op checks.
+
+### PB-13 — Missing Self-Use Intake Confirmation and Unlabeled Generated-Image Exports
+- **Evidence & References:** `app/studio.tsx` (lines 211–227, 270–291, 340–343); `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1.
+- **Defect:** The intake UI has no adult self-use / authorized portrait purpose confirmation workflow (only a Replicate cloud consent checkbox), and `exportFrame()` downloads raw `chronomorph.jpg` / `chronomorph.png` without any visible generated-image provenance label.
+- **Remediation / Required Evidence:** Add explicit in-window self-use and image-purpose confirmation prior to personal media intake (prohibiting third-party impersonation and intimate use), and stamp exported copies with a visible generated-image provenance label.
+
+---
+
+## 2. Internally Inconsistent Requirements
+
+1. **Iris Centers (`468`, `473`) & "Bone" Terminology (`AGENTS.md` §3 vs. `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3):**
+   - `AGENTS.md` §3 (working-tree diff) directs anchoring Procrustes similarity strictly on *"true cranial-stable bone landmarks: inner canthi (`133`, `362`), nasion (`6`), nasal bridge (`197`), and interpupillary baseline (`468`, `473`)"*.
+   - `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3 explicitly rejects treating surface landmarks as bone and excludes `468`/`473` from the Procrustes fit: *"Visible candidates are inner canthi 133/362 and near-midline dorsum 6/197. These are optical external proxies... A warp pin is a locked location, not bone. **Iris centers 468/473 support gaze-sensitive diagnostics only.** For a frontal fit use deterministic leave-one-out over the **four** eligible proxies..."* normalized by inner-canthal separation `d_ref`.
+   - **Resolution Needed:** Adopt `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3 (four external proxies `133`, `362`, `6`, `197`; `d_ref = ||p_133 - p_362||`; `468`/`473` diagnostics-only) and update `AGENTS.md` §3 accordingly.
+2. **"Immediate Operability" on Win11 Build 26300 (`26H2`) vs. Unqualified OS/Graph Status (`AGENTS.md` §1 vs. `PRODUCTION_INTERACTIVE_MASTERPLAN.md` header, §4, §6):**
+   - `AGENTS.md` §1 mandates that every feature *"MUST run immediately for one operator on Windows 11 Pro (Build 26300) with an AMD Radeon RX 9070 XT"*.
+   - `PRODUCTION_INTERACTIVE_MASTERPLAN.md` explicitly records that the revised architecture is **unapproved**, that Build 26300 (`26H2`) is outside AMD's published ROCm 10.0.0 Windows matrix (`25H2` / Adrenalin `26.8.1`), and that the installed 26H2 stack is **not certified** against the full diffusion graph.
+3. **Slider Domain (`AGENTS.md` §1 vs. `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3 vs. `lib/controls.ts`):**
+   - `AGENTS.md` §1 states *"all `[-1000, +1000]` studio controls"*, while `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3 makes background blur unipolar (`0..1000`, `σ = 6u px`), and `lib/controls.ts` implements an incompatible 16-control v2 schema.
+4. **FP32 VAE Enforcement (`AGENTS.md` §2 vs. `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §4):**
+   - `AGENTS.md` §2 calls for `force_upcast=True`, whereas `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §4 specifies bypassing the pipeline's internal RGB encode/decode altogether via manual FP32 VAE encode/decode (`output_type="latent"`, `0.13025` scaling) and phased GPU residency because the RGB path can cast the VAE back to denoiser dtype. Both should be enforced together.
+5. **Permitted Non-PyTorch Weight Formats (`AGENTS.md` §4 vs. `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §4):**
+   - `AGENTS.md` §4 restricts weights to `.safetensors` or `.onnx` with `weights_only=True`, omitting the pinned MediaPipe `face_landmarker.task` archive explicitly permitted inside MediaPipe's scoped native parser by `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §4 (and note `weights_only=True` applies to `torch.load`, not `safetensors`).
+6. **Review Governance Protocol (`AGENTS.md` §5 working-tree diff vs. `PRODUCTION_INTERACTIVE_MASTERPLAN.md`):**
+   - The uncommitted `AGENTS.md` edit replaces the `agy` / Claude Opus 4.6 Thinking + Gemini Hydrogen protocol with an OpenRouter 3-model council (`scripts/council.mjs`), while `PRODUCTION_INTERACTIVE_MASTERPLAN.md` still references the unapproved Opus Round 1/2 `agy` record.
+7. **Adult Portrait Intake vs. `12–85` Year Timeline (`PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1 vs. `SIGNAL_RANKING_MATRIX.md`):**
+   - Masterplan §1 scopes personal uploads to *"the adult operator's own authorized portrait"* while requiring an editable `144–1020` month (`12–85` year) timeline including adolescent SITAR growth (`12–25`). Implementation must explicitly separate adult self-portraits (with optional dated historical records / illustrative younger targets) and synthetic fixtures from minor enrollment.
+
+---
+
+## 3. Deployment Prerequisites vs. Implementation Defects
+
+| Category | Items | Why Distinct |
+| --- | --- | --- |
+| **Implementation Defects** | **PB-01 through PB-13** above (missing Tier 1 WebGL2/Canvas2D engine, mobile anchors `98`/`327`, missing `HIP_VISIBLE_DEVICES` isolation, non-compliant Tier 2 graph / fabricated depth / `SFace` / FP32 VAE latent lifecycle / VRAM ceiling, banned cloud/timers/bureaucracy, missing longitudinal & body models, missing Win32/WebView2 launcher & Media Foundation capture, missing CSP & `POST`-only biometric auth, disk persistence & broken cancellation, build-time download, missing export label & self-use consent). | Must be built or corrected in application/launcher/renderer source code and verified with automated tests. |
+| **Deployment & Provisioning Prerequisites** | 1. **Offline Binary & Weight Provisioning:** Provisioning upstream-rights-cleared allowlisted weights (`SDXL 1.0`, `ControlNet Union ProMax` + OzzyGT config, `IP-Adapter Plus Face` + `ViT-H`, `face_landmarker.task`, `SFace ONNX`), offline Python 3.12 wheelhouse (`pip --no-index --require-hashes`), CPython 3.12 x64 installer, and Fixed-Version x64 WebView2 runtime signed with the project Ed25519 key.<br>2. **Target Host 26H2/ROCm Qualification:** Running full-graph 50+ render soak, cold-start, concurrent 60 Hz scrub, DXGI/ETW peak (`<= 13,500 MiB`), and recovery tests on exact Win11 Build 26300 (`32.0.32029.2010`) and separately on AMD's `25H2`/`26.8.1` reference profile.<br>3. **OS Custody Verification:** Disabling app dumps, confirming Windows paging/hibernation policy, and testing with outbound network blocked.<br>4. **Scientific Forecast & Calibration Evidence (for non-illustrative forecast claims):** Consented DUA longitudinal cohorts (`C111`, `C116`, `C112`, `C108`), participant/family/site-split coefficient fitting, calibrated `SFace` genuine/impostor and RMS thresholds, and blinded panel ratings (`C109`). | External host, legal/licensing, offline-bundle, hardware-qualification, and scientific validation gates that cannot be satisfied by code edits alone. |
+
+---
+
+## 4. Unsupported Claims & Verification Gaps
+
+1. **Unobserved Build, Lint, and Integration Execution:** Baseline evidence only ran `tsc --noEmit`, `npm test` (13 unit tests), and `pytest` (9 unit tests). `npm run build`, `npm run lint`, and `npm run test:integration` (`tests/integration.mjs`) were **not** executed in the provided baseline outputs.
+2. **Zero Execution Coverage of `renderer/pipeline.py`, `renderer/release_profile.py`, `scripts/setup_local_models.py`, or GPU/ROCm Code:** The 9 passing `pytest` tests cover only `conditioning.py` (3), `Ingress` (2), `math_core.py` (3), and mTLS transport (`test_transport.py`, 1 — which explicitly unsets `CHRONOMORPH_MODELS` and never initializes `Pipeline` or Torch/HIP). The hardware canary cited in `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §4 is not evidenced in this checkout's baseline outputs.
+3. **Unverified / Potentially Invalid Python Package Pins:** `renderer/requirements.txt` and `renderer/release_profile.py` pin `diffusers==0.43.0`, `transformers==5.24.1`, `mediapipe==1.2.3`, `opencv-python-headless==5.1.0.95`, `onnxruntime==1.32.0`, `insightface==2.1`, `fastapi==0.165.0`, `pydantic==2.14.4`, `uvicorn==0.54.0`, `cryptography==50.0.2` with no wheelhouse lockfile or installation evidence, contradicting the masterplan's `Diffusers 0.36.0` / `MediaPipe 0.10.32` pins.
+4. **Misleading UI Claims (`app/studio.tsx`, `app/inspection.tsx`):**
+   - Sets `photo.stripped = true` (`"EXIF stripped"`) on browser thumbnail state after `POST /api/studio`, even though the browser's `photo.file` / object URL remains the original unstripped file.
+   - Displays mobile landmarks (`98`, `327`, `2`, etc.) as `"cyan anchors"`.
+   - Presents `"Identity Lock"` percentage and `"Anchor RMS · px"` without provenance/non-proof disclaimers while computing RMS over mobile landmarks.
+   - Presents `"Lean Athlete −15% BF"` / `"Bulk +15% Mass"` presets on face-only photos and `"Local RX 9070 XT"` mode without a working compliant local pipeline.
+5. **Outdated `README.md`:** Describes a *"verified deterministic lighting preview"* and Replicate/Diffusers v2 workflow via `npm start`, omitting `PRODUCTION_INTERACTIVE_MASTERPLAN.md` and misstating what `preview-matrix.mjs` actually does.
+
+---
+
+## 5. Independent Production Score & Blocker Count (Under `AGENTS.md`)
+
+- **Independent Production Score:** **1.5 / 10** *(Mandatory `< 5.0 / 10` enforced under `AGENTS.md` §5 due to active solo-user blockers, disconnected/missing controls, mobile soft-tissue landmarks `98`/`327` in rigid gates, missing `gfx1201` isolation, non-compliant Tier 1/Tier 2 engines, and local security violations.)*
+- **Production Blocker Count:** **13** (`PB-01` through `PB-13`)
+
+
+### Phase 0 verbatim transcript — deepseek/deepseek-v4.1-flash
+
+## Audit basis
+
+I reviewed the provided `AGENTS.md`, `PRODUCTION_INTERACTIVE_MASTERPLAN.md`, `SIGNAL_RANKING_MATRIX.md`, file tree, source, working-tree diff, and baseline outputs. I did not execute additional code or assume unobserved behavior. The baseline evidence only establishes:
+
+- `npx tsc --noEmit`: exit 0.
+- `npm test`: 13/13 pass.
+- `.venv\Scripts\python.exe -m pytest -q`: 9/9 pass.
+
+Those tests do not exercise Tier 1 WebGL2/TPS, 60 Hz scrub, ROCm HD synthesis, offline installer, WebView2, real SFace verification, body silhouette, or production calibration.
+
+---
+
+## Internally inconsistent requirements / spec conflicts
+
+1. **Cloud billing is banned by `AGENTS.md` but implemented and exposed.**  
+   `AGENTS.md §1` strictly bans cloud billing dependencies. The checkout implements Replicate cloud mode, a billing ledger, and a “Cloud API” UI: `lib/adapters.ts`, `lib/budget.ts`, `app/studio.tsx`. The masterplan also states cloud has no role in the $0 local workflow. This is a binding-constitution conflict, not merely a deployment prerequisite.
+
+2. **Session countdown timers are banned by `AGENTS.md` but implemented.**  
+   `AGENTS.md §1` bans session self-destruct countdown timers. The checkout has 15-minute intake tokens, 5-minute browser render history expiry, 15-minute ledger expiry, and 900-second owner expiry: `lib/intake-session.ts`, `app/studio.tsx`, `lib/budget.ts`, `lib/jobs.ts`. Masterplan permits finite operation deadlines for fault recovery, not session destruction.
+
+3. **Age and control ranges conflict with `AGENTS.md` and the masterplan.**  
+   `AGENTS.md §1` requires 144–1020 months / 12–85 years and all `[-1000, +1000]` controls. The implementation uses adult-only 18–85 years and mixed slider ranges: `lib/controls.ts`, `lib/trajectory.ts`.
+
+4. **Pinned runtime versions conflict with the masterplan.**  
+   Masterplan pins Diffusers 0.36.0 and MediaPipe 0.10.32. Checkout pins Diffusers 0.43.0 and MediaPipe 1.2.3: `renderer/release_profile.py`, `renderer/requirements.txt`.
+
+5. **Pinned model artifacts conflict with the masterplan allowlist.**  
+   Masterplan allowlist specifies ControlNet Union ProMax weights/config and a non-fp16 VAE artifact. Checkout stages `diffusion_pytorch_model.safetensors` and `vae/diffusion_pytorch_model.fp16.safetensors`: `scripts/setup_local_models.py`.
+
+6. **Verification model conflicts with `AGENTS.md` and masterplan.**  
+   `AGENTS.md §3` and masterplan require disjoint CPU `SFace` ONNX verification. The renderer uses InsightFace `FaceAnalysis` for both conditioning and verification: `renderer/pipeline.py`.
+
+7. **Apparent-age authorization is prohibited but used.**  
+   Masterplan says no ID capture or apparent-age authorization and no coarse apparent-age classifier rejecting renders. The UI has “Estimate apparent age,” and the renderer uses an age metric in `measures()`/`edit_gate()`: `app/studio.tsx`, `renderer/pipeline.py`, `renderer/math_core.py`.
+
+8. **Measured depth is required, but unallowlisted relative depth is used.**  
+   Masterplan allows Canny without fabricated depth for RGB-only paths and allows validated Depth 1 where measured. The checkout uses Depth-Anything relative depth as ControlNet depth and stages Depth-Anything, which is not in the allowlist: `renderer/pipeline.py`, `scripts/setup_local_models.py`.
+
+---
+
+## Production blockers
+
+I count **40 distinct production blockers** under `AGENTS.md`. Missing evidence that prevents production sign-off is counted as a blocker where the masterplan explicitly requires it.
+
+| # | Blocker | Evidence | Spec / required remediation |
+|---|---|---|---|
+| 1 | No native Win32/WebView2 launcher, private window, offline bundle, or installer. | No launcher files; `README.md` says `npm start` and open browser. | Masterplan §5–§6. Implement unelevated Win32 launcher, fixed WebView2 x64, InPrivate profile, ephemeral 127.0.0.1, offline bundle, manifest, canary. |
+| 2 | No Tier 1 WebGL2/Canvas2D TPS mesh warp or 60 Hz scrub. | `app/studio.tsx` uses server-side render; `app/inspection.tsx` only draws SVG dots. | Masterplan §3 / AGENTS §1. Implement WebGL2 VAO/TPS/shaders/rAF scrub and performance gate. |
+| 3 | No continuous 144–1020 month / 12–85 timeline. | `lib/controls.ts` age min 18 max 85; `lib/trajectory.ts` min 216 months. | Masterplan §1 / AGENTS §1. Implement month-indexed 144–1020 range with growth/adult/reverse contracts. |
+| 4 | No exact source anchor / neutral no-op. | `scripts/preview-matrix.mjs` always applies zoom/contrast/color; defaults are not neutral. | Masterplan §1/§3. At source age and neutral controls, return canonical pixels and visible no-edit HD comparison. |
+| 5 | No C¹ continuity across the 25-year boundary. | No growth/adult/reverse model; `lib/trajectory.ts` only summarizes visits. | Masterplan §1 / AGENTS §3. Implement distinct growth/adult/reverse contracts with continuity tests. |
+| 6 | Rigid anchor set includes mobile nostril wings `98/327` and excludes required `6/197/468/473`. | `renderer/math_core.py` `ANCHORS = (33,133,362,263,168,98,327,2)`. | Masterplan §3 / AGENTS §3. Use only approved cranial proxies and interpupillary baseline; exclude mobile tissues. |
+| 7 | Procrustes gate is not the specified held-out four-proxy RMS gate. | `shape_metrics()` uses eight anchors, no leave-one-out, no fixed inner-canthal `d_ref`, no 0.035 RMS gate. | Masterplan §3. Implement deterministic LOO over eligible proxies, condition guards, held-out RMS ≤ 0.035. |
+| 8 | No clothed-body silhouette/body mesh/stature/waist/hip path. | No body controls or body mesh in `lib/controls.ts` or renderer. | Masterplan §2. Implement body outline tracing, triangulation, UV, stature/waist/hip deformation, separate garment/pose masks. |
+| 9 | No measured depth path; unallowlisted Depth-Anything relative depth is used. | `renderer/pipeline.py` `relative_depth()`; `scripts/setup_local_models.py` stages `depth-anything`. | Masterplan §2/§4. Use Canny-only for RGB-only; use validated measured depth only where available. |
+| 10 | Missing 36 retained-signal pipeline and null fixtures. | Only 16 aesthetic controls; no body, history, scale, QC, hair, pigment, etc. | Masterplan §2 / SIGNAL_RANKING_MATRIX. Implement admitted live channels with informative/null fixtures. |
+| 11 | Wrong HD scheduler. | `renderer/pipeline.py` uses `DDIMScheduler`. | Masterplan §4 requires locked `DPMSolverMultistepScheduler` dpmsolver++ order 2. |
+| 12 | Wrong Diffusers version. | `renderer/release_profile.py` requires `0.43.0`; `requirements.txt` pins `0.43.0`. | Masterplan §4 pins `0.36.0`. |
+| 13 | Wrong ControlNet Union artifact/config. | `setup_local_models.py` stages xinsir `diffusion_pytorch_model.safetensors` and xinsir `config.json`. | Masterplan §4 allowlist requires ProMax weights and OzzyGT config revision. |
+| 14 | Wrong VAE artifact and missing FP32 VAE latent path. | `setup_local_models.py` stages `vae/diffusion_pytorch_model.fp16.safetensors`; `pipeline.py` does not use latent mode/factor 0.13025. | Masterplan §4 requires non-fp16 allowlisted VAE, FP32 VAE, latent encode/decode path, `force_upcast=True`. |
+| 15 | No CPU FP32 SDXL text encoders or OpenCLIP ViT-H. | `pipeline.py` loads full SDXL pipeline; no explicit CPU FP32 text encoding; no ViT-H image encoder. | Masterplan §4 / AGENTS §2. Run both text encoders and ViT-H on CPU FP32; keep GPU for UNet/Union/adapter. |
+| 16 | IP-Adapter embedding interface is likely incompatible. | `pipeline.py` passes InsightFace embeddings to IP-Adapter; no ViT-H `[2,1,257,1280]` packing. | Masterplan §4 requires ViT-H penultimate hidden states and specified adapter tensor shape. |
+| 17 | Verification is not SFace ONNX and lacks required ROI/color/frequency/material gates. | `pipeline.py` uses InsightFace; `math_core.py` gates age metric and eight-anchor geometry. | Masterplan §3/§4. Implement disjoint SFace, cranial Procrustes, regional ROI morph deltas, off-target/neutral budgets. |
+| 18 | No linear-light composite `H(D)-H(T)` with masks/feather/epsilon. | `pipeline.py` only runs diffusion then `grade()`. | Masterplan §4. Implement guarded alignment, bilinear inverse-resample, Gaussian band, mask/feather, epsilon 0.035. |
+| 19 | No generated-image provenance or export label. | `app/studio.tsx` `exportFrame()` downloads JPEG/PNG/JSON without label. | Masterplan §1. Add visible provenance and generated-image label to UI/export. |
+| 20 | No self-use/eligibility/masks/uncertain-date/third-party/intimate-use enforcement. | No relevant UI/API checks in `app/studio.tsx` or routes. | Masterplan §1. Add consent/purpose/eligibility display and prohibited-use enforcement. |
+| 21 | Cloud billing/Replicate path violates AGENTS ban. | `lib/adapters.ts`, `lib/budget.ts`, `app/studio.tsx` expose cloud mode. | AGENTS §1 bans cloud billing dependencies; masterplan gives cloud no role. Remove/disable or amend constitution with explicit approval. |
+| 22 | Session self-destruct countdowns violate AGENTS ban. | `lib/intake-session.ts` 15 min; `app/studio.tsx` 5 min history; `lib/jobs.ts` 900 s owner. | AGENTS §1 bans session countdown timers. Use operation deadlines only. |
+| 23 | No Windows Job CPU/time/process/memory constraints or worker network denial. | `lib/photos.ts` spawns Node; `renderer/service.py` job only has kill-on-close. | Masterplan §5. Add restricted token, zero-network, Windows Job resource limits, handle/job ownership. |
+| 24 | No `HIP_VISIBLE_DEVICES` binding before Torch/HIP import. | `renderer/pipeline.py` `gpu_health()` checks device 0 but does not bind visibility. | AGENTS §2 / masterplan §4. Bind resolved HIP visibility before import and verify physical identity. |
+| 25 | VRAM ceiling and soak evidence mismatch. | `pipeline.py` checks `max_memory_reserved() > 14500 MiB`; no WDDM/DXGI/ETW or 50+ soak. | Masterplan §4 requires 13,500 MiB ceiling, ≥1,024 MiB headroom, measured soak. |
+| 26 | Job watchdog mismatch. | `renderer/service.py` predict budget 210 s; `lib/adapters.ts` timeout 360 s. | Masterplan §4 requires 150 s job watchdog. |
+| 27 | No CSP and not a fixed static GET server. | `next.config.ts` has no CSP; Next dynamic server is used. | Masterplan §5 requires strict nonce-free CSP and fixed static GETs. |
+| 28 | Decoder child lacks required isolation and pre-body checks. | `lib/photos.ts` uses `--permission` but no restricted token, Windows Job, early `Expect`, duplicate-header checks. | Masterplan §5. Harden decoder child and pre-body validation. |
+| 29 | Offline model provisioning is incomplete and includes unallowlisted artifacts. | `setup_local_models.py` lacks IP-Adapter, FaceID adapter/LoRA, InsightFace/SFace, OpenCLIP; stages Depth-Anything. | Masterplan §4/§6. Provision only allowlisted, hashed assets and include all required components. |
+| 30 | No Windows Media Foundation camera capture. | No camera implementation in tree. | Masterplan §5. Implement native capture under launcher with consent/cancel handling. |
+| 31 | UI lacks linked loupe/landmark/validity views, numeric edits, revision freeze, stage display. | `app/studio.tsx` has wipe/dual/mesh and basic busy text. | Masterplan §1. Add required views, numeric editing, freeze displayed revision, show preparation/denoise/decode/verify. |
+| 32 | No immutable scene/revision/consent/epoch artifact ownership. | `lib/jobs.ts` uses mutable job/artifact maps; no revision model. | Masterplan §3/§5. Implement immutable scene and revision-aware artifacts. |
+| 33 | Clear Session does not revoke epoch, cancel workers, or wipe all copies. | `lib/jobs.ts` `clearSession()` only clears private memory ledger/artifacts. | Masterplan §5. Revoke epoch, fence publication, cancel workers, wipe all owned copies. |
+| 34 | No 1024×1024 target and no matched RGB/regional Canny/masks/crop/seed. | `pipeline.py` `target_frame()` resizes to 576×768. | Masterplan §1/§3/§4. Generate and verify 1024×1024 target with matched conditions. |
+| 35 | Canny is not linear-light/warped/fixed edge range. | `pipeline.py` uses `cv2.Canny` on grayscale. | Masterplan §3. Convert warped linear-light luminance to fixed graph edge input. |
+| 36 | No installer Ed25519 manifest before media intake, read-only root, wheelhouse, or offline canary. | `release_profile.py` verifies at renderer runtime; no installer. | Masterplan §6. Implement installer with signed manifest, trusted root, `pip --no-index --require-hashes`, canary. |
+| 37 | No exact ROCm/CPython/torch/driver/26H2 graph qualification. | `requirements.txt` says install vendor PyTorch separately; no lock. | Masterplan §4/§6. Pin and record exact interpreter, wheels, driver, adapter, graph acceptance. |
+| 38 | No calibrated forecast/identity/rights/install-lock evidence. | Masterplan §6 says these are open; checkout contains no such evidence. | Masterplan §6. Provide independent validation, rights review, install lock, calibration. |
+| 39 | No performance, soak, cancellation, recovery, or memory-persistence evidence. | Baseline tests do not measure 60 Hz, HD p95, VRAM, clear/cancel/crash. | Masterplan §3–§6. Add production-size soak, cancellation, recovery, and memory evidence. |
+| 40 | README/tests contain unsupported production claims. | `README.md` claims verified deterministic preview and evidence-gated adapters; tests only cover demo/unit HTTP. | Masterplan §6. Label claims as demo-only until local/ROCm/HD/offline/security evidence exists. |
+
+---
+
+## Deployment prerequisites vs implementation defects
+
+**Deployment prerequisites / external evidence gaps:**
+
+- Exact Windows 11 26H2 + RX 9070 XT + Adrenalin + CPython 3.12 + vendor torch/ROCm qualification.
+- Signed model/install manifest, pinned public key, wheelhouse, offline WebView2 runtime.
+- Rights clearance for model artifacts and fixtures.
+- Real paired longitudinal data, calibrated forecast intervals, independent identity validation.
+- 50+ production-size HD runs with WDDM/DXGI/ETW memory and latency traces.
+- Independent photorealism and body-outline commissioning.
+
+**Implementation defects:**
+
+- Missing Tier 1 WebGL2/TPS/60 Hz scrub.
+- Wrong rigid anchors, Procrustes gate, and verification model.
+- Wrong HD scheduler, Diffusers version, ControlNet artifact, VAE path, text encoder placement, and IP-Adapter embedding path.
+- Missing body silhouette, measured depth path, revision/epoch ownership, Clear Session semantics, native launcher/WebView2, camera, and installer.
+- Cloud billing and session countdowns despite binding AGENTS bans.
+
+---
+
+## Unsupported claims
+
+- “Verified deterministic lighting preview” is supported only for the demo HTTP path, not for local ROCm, HD, or identity verification.
+- “Evidence-gated Diffusers and Replicate adapters” are not exercised by the provided baseline tests.
+- “Identity-preserving” is not established; no SFace/calibration evidence and no matched identity validation.
+- “Local RX 9070 XT” is a UI label; the provided pytest run does not instantiate the GPU pipeline.
+- Passing `tsc`, `npm test`, and `pytest` is not evidence of Tier 1/Tier 2 production readiness.
+
+---
+
+## Independent production score
+
+**1.0 / 10.**
+
+Under `AGENTS.md`, this must score below 5.0 because multiple forced conditions exist: mobile soft-tissue anchors (`98/327`), disconnected controls / missing Tier 1, solo-user blockers (no launcher/offline/ROCm qualification), and `gfx1201`/security violations (no HIP binding, no WebView2/CSP, incomplete isolation).
+
+**Blocker count under `AGENTS.md`: 40.**
+
+
+
+### Sprint 1 council gate
+
+The three reviewers scored the Sprint 1 snapshot 3.5 / 10 (Sonnet, 9 blocker groups), 4.0 / 10 (Neon, 8 blocker groups) and 3.0 / 10 (DeepSeek, 14 blockers). Their reports include portions of the scheduled later-sprint work. The operator confirmed that the four sprint boundaries stay in place and Sprint 1 gates on Sprint 1 scope. No reviewer signed off the full product.
+
+After the review, the core gained live HTTP source-byte equality and active source-age edit coverage, canonical RGB intake, bounded JPEG metadata, explicit Display P3 conversion, maturity-dependent damping, a factored Gaussian bridge, dated-interval integration, conditional SITAR covariance and off-grid optimization, and separate canthal versus gaze checks. Executed verification passed TypeScript, 23 Node tests, 10 Python tests, lint, the Next build, and one real preview loopback suite. The earlier preview still uses a JPEG wire format and lacks native decoder isolation. The native scene, shared control contract, HD graph, and hardware commissioning remain future sprint work.
+
+Sprint 1 packet SHA-256 was e47b2f05442fdd4b94f60b8718418d49267ce67fc398005b28f9822e63d48a9a. The total council usage is six invocations.
+
+#### Sprint 1 verbatim transcript — anthropic/claude-sonnet-5.5
+
+# Independent audit: ChronoMorph Studio, Phase 1 Sprint 1 gate
+
+**Method.** This was a read-only static review of the source, diff and the executed outputs you pasted. I did not re-run anything. I re-derived the math by hand and cross-read the TypeScript, Python and spec layers. No exploit or reproduction content is included.
+
+**Scope assumption.** No Sprint 1 charter was supplied. I treated Sprint 1 as what the tests and diff claim to cover:
+- the age timeline and SITAR
+- the damped-rate transition
+- the cranial alignment gate
+- the canonical decoder
+- the 16-control contract
+- intake and conflict logic
+- the ingress and session layer
+
+Items that are plainly later work are listed separately in section 4.
+
+## Verdict
+
+- **Independent Sprint 1 score: 3.5 / 10.**
+- **Sprint 1 blockers: 9.**
+
+The numerical core is good. The gate fails because the shipped product contradicts hard bans in `AGENTS.md`, and several green tests certify the implementation's own definitions rather than the spec.
+
+## 1. What I could actually verify
+
+**Re-derived by hand and found correct:**
+- `monotoneCurve` in `lib/age-trajectory.ts`:
+  - The Hermite value and derivative formulas match the standard form, including the `a(1-u)(1-3u)+b·u(2-3u)` terms.
+  - The non-uniform Fritsch–Butland tangent weights are right.
+  - Tangents are shared across a knot, so the curve is C¹ at 300 months.
+- The edit saturation in `evaluate` is C¹ at its onset, and values stay within [−1, 1] by construction.
+- `sitarStature` and `sitarPeakMonth` match the spec: `α+H((a−β)e^γ)`, velocity `e^γ H'`, peak `β+e^{−γ}z*`.
+- `fit` in `lib/cranial-alignment.ts`:
+  - The 2×2 closed form is correct: `cosθ=(a+d)/|·|`, `sinθ=(c−b)/|·|`, scale `=hypot/Σ|p|²`.
+  - The translation, held-out leave-one-out, canthal normalization and RMS match masterplan §3.
+  - The iris and nostril exclusion is real, and the test proves it.
+- `renderer/math_core.py::cranial_fit` is the same estimator.
+- The pose Euler extraction in `lib/pose.ts` and `native_pose` is the same convention on both sides.
+- `dampedRateTransition`:
+  - The kernel `Φ(b,s)G` is built correctly.
+  - The Gauss–Legendre 8-point nodes and weights are correct.
+  - Panels split at multiples of τ, and the covariance is a positive-weight sum of outer products, so it is PSD by construction.
+- `normalize` and `resolveConditioning` match `conditioning.resolve` term for term.
+- The multipart cap of 7 parts matches mode, consent, controls, intake plus 3 photos.
+- The test counts (20 npm, 10 pytest) match the files.
+
+**Not verified** (no evidence supplied):
+- `npm run lint`, `next build`, `npm run test:integration` and any browser run.
+- Any Windows, ROCm or GPU behavior.
+- Frame time.
+- `.env.example`, `ARCHITECTURE.md`, `SYSTEM_BLUEPRINT_AND_MANUAL.md`, `FINAL_10_OF_10_SYSTEM_MASTERPLAN.md` and `DEBATE_LOG.md` were listed but not provided.
+- ICC conversion behavior of the decoder, because no ICC-tagged fixture exists.
+
+## 2. Sprint 1 blockers
+
+**B1. Banned cloud billing dependency is retained and extended.**
+- References: `lib/budget.ts` (the $500 ledger), `lib/adapters.ts::predictCloud`, `lib/release.ts` (`cloud` schema), `lib/jobs.ts` (cloud branch), and `app/studio.tsx` ("Cloud API" mode plus the "Cloud committed $/500" HUD).
+- `AGENTS.md` §1 bans cloud billing dependencies, and the masterplan says "cloud … have no role".
+- Correction: delete the cloud mode, `predictCloud`, the cloud policy and receipt code, `STUDIO_BILLING_*`, `cog.yaml`, `predict.py` and the HUD. Reduce `Budget` to a memory-only job-state table, or remove it.
+
+**B2. A default solo install cannot use the private timeline or HD tier.**
+- References: `lib/intake-session.ts` and `lib/release.ts::localEvidence`.
+- `issueIntakeSession` returns `undefined` unless `STUDIO_OPERATOR_TOKEN` is set. `localEvidence` additionally needs a signed evidence file, a fingerprint key and a decoder launcher hash.
+- In `app/studio.tsx::render`, the `intake` field is sent only when `token.current` exists. Without the env tokens, the timeline inputs are silently ignored apart from the Δ-age display. `README` and the UI both admit this.
+- Correction:
+  - Replace the env tokens with the per-boot proof delivered by the launcher bootstrap, with no accounts or Basic auth.
+  - Make the private path the only path.
+  - Add a test that runs the timeline end to end with zero env configuration.
+
+**B3. Elapsed-time session destruction is present.**
+- References: `lib/intake-session.ts` (`lifetime = 15*60_000`), `lib/jobs.ts` (`TTL = 300_000` and owner expiry `900_000`), and the 3.5 s history purge in `app/studio.tsx`.
+- `AGENTS.md` and the masterplan §1 reject "session countdowns". Only per-operation fault deadlines are allowed.
+- The session token also never extends, so after 15 minutes `issueIntakeSession` issues a new session id and orphans the user's private results.
+- Correction: key lifetime to boot, epoch and Clear Session, plus bounded memory eviction (LRU by bytes). Keep only per-job watchdogs.
+
+**B4. The control contract is not the spec's, and the tests certify the wrong thing.**
+- References: `lib/controls.ts::matrix`, `lib/trajectory.ts::intakeSchema` (`min(216)`), and `tests/v2.test.ts` ("all 16 controls validate exact ranges").
+- The spec calls for a 144–1020 month timeline (12–85 y) and signed ticks of −1000..1000 except blur. The code has age 18–85 and natural-unit ranges such as −50..50 or 2800..7000 K.
+- The sliders also differ from the spec's edit table:
+  - Missing: stature, waist, hip, blur, roll, framing, exposure, pigment, sheen, lip and periorbital fullness, and wrinkle and fine-texture as separate controls.
+  - Present but not in the spec: neck, brow, focal choices and facial-hair steps.
+- The test only validates the implementation against itself. `age-trajectory.ts` does use 144–1020 and ±1000, so the repo has two incompatible control systems.
+- Correction: make one tick basis (the spec's) the only wire and UI contract. Derive the Python `Controls` from it. Add contract tests that assert the spec table, including ±250/500/1000 and the 144/1020 bounds.
+
+**B5. The exact-canonical-pixel invariant is untested on the real path, and the real preview violates it.**
+- References: `scripts/preview-matrix.mjs`, `lib/jobs.ts` (demo branch), and `tests/production-core.test.ts` (first test).
+- The first test calls a helper, `renderAgeFrame`, with a stub `render` lambda. It is tautological. The shipped path is never compared with the canonical frame.
+- The shipped path does violate the invariant:
+  - The default `focal` selects `zoom = 1.10`, so the default frame is zoomed 10%.
+  - The output is re-encoded as JPEG q89.
+  - The frame always goes through `previewMatrix`, with no neutral shortcut.
+- Correction:
+  - Route through a real identity short-circuit.
+  - Make neutral focal and zoom equal to 1.
+  - Add a byte-equality test on the actual product function with all controls neutral.
+  - Add a test that an active edit at the source age changes pixels.
+
+**B6. The timeline model reaches no pixels.**
+- References: `compileAgeTrajectory`, `renderAgeFrame`, `summarizeIntake` and `fitSitar`.
+- Nothing outside the tests imports these.
+- `Visit` carries only age and a capture flag. It has no measurements, scale id, quality or breaks, so C003, C010, C011, C020 and C046 cannot reach `compileAgeTrajectory`.
+- Masterplan §6 requires an informative fixture and a null fixture for every admitted live channel at the product level.
+- Correction: either wire the age trajectory into the scene and preview, or list C003/C010/C020/C046 as not admitted in this sprint and remove claims that depend on them. Add product-level informative and null fixtures.
+
+**B7. Mobile soft tissue is rendered as "cranial anchors".**
+- Reference: `app/inspection.tsx`, `const stable = new Set([33,133,362,263,168,98,327,2,468,473,234,454,10])`. The UI caption reads "cyan anchors".
+- This includes nostril wings 98/327, iris 468/473, the nose tip and the cheek edges.
+- `AGENTS.md` and masterplan §3 permit only 133, 362, 6 and 197 as rigid proxies. Iris is a gaze diagnostic, and 98/327 are excluded.
+- Correction: the anchor set is exactly `cranialProxies`, imported from `lib/cranial-alignment.ts`. Style iris separately as "gaze diagnostic". Do not use the `stable` set for anything else.
+
+**B8. Apparent-age gating and fabricated depth in the Tier 2 gate path.**
+- References: `renderer/pipeline.py::measures`, `relative_depth`, `run`, and the "Estimate apparent age" UI.
+- `measures` rejects a render when `age − ageUncertainty < 18`, which is a hard rejector on a coarse age estimator. The spec explicitly bans this ("No coarse apparent-age classifier rejects a render").
+- `relative_depth` feeds a monocular Depth-Anything map as the ControlNet depth condition. Masterplan §3 and §4 say an RGB-only path uses Canny alone, without a fabricated depth condition. `AGENTS` says "no fake depth".
+- The depth model is also outside the SHA allowlist.
+- Correction: remove the age gate and the estimator-based "baseline age". Use only the declared age. Remove the depth branch and the `depth/` assets, and use Canny only unless a measured depth stream exists.
+
+**B9. Clear Session and cancel do not meet the contract.**
+- References: `app/studio.tsx::clearIntake`, `lib/jobs.ts::clearSession`, and `app/api/studio/route.ts::DELETE`.
+- `clearIntake` returns while a render is running (`if(lock.current)return`).
+- The server answers 409 "Wait for the active private render" instead of cancelling.
+- There is no cancel control, and the abort only fires on unmount.
+- `DELETE /api/studio` requires the intake session, so it is unavailable in the default configuration.
+- The UI "clear" resets only the timeline fields. It leaves the photos, `File` objects and mesh analyses in browser memory.
+- It never calls `DELETE /api/studio/[id]`. The diff removed the old `clearResult` that did. Server artifacts therefore persist until the 5-minute TTL.
+- Correction:
+  - Add an epoch counter. Clear bumps it, fences publication, aborts the controller, kills the worker, zeroes artifacts, and then drops photos, analyses and URLs.
+  - This must work while synthesis is running and with no env token.
+  - Test: start a job, call Clear, and assert there are no artifacts, a 404 on read, and zeroed buffers.
+
+## 3. Non-blocking defects and missing verification
+
+**Math and tests**
+- **Interpolation.** The masterplan says "Linearly interpolate" the authored knots. The code uses monotone cubic, which is correct for the C¹ requirement but differs from the text. Record this as a deliberate, documented deviation. The test only checks knot values, so it cannot detect the difference.
+- **Rate-transition test.** It checks semigroup composition against the same quadrature, so a common quadrature error would cancel. Add a closed-form scalar OU variance and the stationary `exp(−|Δ|/τ)` correlation. Add an eigenvalue PSD check. The PSD test currently uses 3 vectors.
+- **Rate-transition scope.** Only constant λ and constant G are implemented. There is no `μ` mean integral, no logistic maturity `w(a,m)`, and no per-interval joint innovation. That is future work, but the test titles overstate coverage.
+- **SITAR boundary.** `fitSitar` can return a boundary-clamped optimum (timing ±36, logSpeed ±0.25) as if it were a fit. Return null when a parameter sits on the bound. It also has no uncertainty, random-effect prior or reliability, so it is a single-subject least-squares fit and not the spec's joint random-effects fit.
+- **Support edge case in `compileAgeTrajectory`.** If `earliest == left`, there is no zero knot. The correction then jumps to 0 below `first`, which is a C⁰ break. Add a knot or a test.
+- **Cranial TS gate.**
+  - `alignCranial` is orphaned. No app code calls it.
+  - It expects isotropic pixel coordinates. The browser `Analysis.points` are normalized per axis, so feeding them in unscaled would break the fit.
+  - The Python version works in pixels.
+  - There are no shared golden vectors between TypeScript and Python.
+  - There is no test for the 0.035 boundary, collinear or ill-conditioned input, or the pose-divergence rule that Python has and TypeScript lacks.
+- **Python gate semantics.** `shape_metrics` now returns the worst held-out residual, but `pipeline.py` still compares it with `maxRatioDelta` and reports it as `geometryDrift`. Any signed profile calibrated on the old meaning is invalid. Rename the field and recalibrate.
+- **Slider test.** The "each slider changes output" test:
+  - checks only the max direction with `notDeepEqual`, so a single-byte change passes;
+  - has no null fixture, no spatial or off-target check and no tolerance;
+  - exercises Gaussian blobs at fixed image fractions, not landmark-bound regions.
+- **IPD gate.** `ipd` uses iris centers (468/473) as a size gate. It is gaze-sensitive, so use the canthal distance.
+
+**Decoder and security (all except the last item are unverified for Sprint 1)**
+- **Decoder tests.** The decoder test suite has no ICC-tagged input, so sRGB conversion and metadata stripping of ICC are unverified.
+- **Alpha handling.** Alpha is flattened onto a fixed `#292638`, which silently changes canonical pixels. Document it.
+- **Resize color space.** Resize happens in gamma-encoded sRGB, not linear light as masterplan §3 requires.
+- **Decoder sandbox.** The Node `--permission` plus `--allow-addons` child does not restrict native code or the network. "Restricted decoder" is not a sandbox claim you can make yet. Correct the documentation, and add the Job and zero-network token in the launcher sprint.
+- **Pre-body denial.** It is unverified under Next's proxy. Check whether Next 16 buffers or truncates request bodies when `proxy.ts` exists. `MAX_REQUEST` is about 24 MB, and I believe the default proxy body limit is 10 MB. The integration test uses one small file and is not in `npm test`.
+- **Proof endpoint.** The proof is issued to any HTTP client that sets `X-Studio-Intent: boot` and `Sec-Fetch-Site: same-origin`. That stops hostile web pages but not another local account. The masterplan names that account as in-scope. The launcher-delivered proof fixes this.
+- **Persistence.** The non-private path still writes job rows and an HMAC of the image bytes to `.studio/ledger.sqlite`. When `STUDIO_FINGERPRINT_KEY` is set, the HMAC is stable across restarts. This conflicts with "store no session on disk". Make the ledger memory-only.
+- **Hygiene.**
+  - `scripts/council.mjs` builds the host with `["openrouter","ai"].join(".")`. That defeats egress review, so use a plain constant and keep it out of the product runtime.
+  - `AGENTS.md` now starts with a BOM and carries a local user path.
+  - `README.md` still describes paid rendering.
+  - The legacy planning documents conflict with the declared canonical specs.
+
+**Pinning and renderer drift.** These are mostly Tier 2 but sit in the diff:
+- `renderer/requirements.txt` pins diffusers 0.43.0, transformers 5.24.1 and mediapipe 1.2.3, against the spec's 0.36.0 and 0.10.32.
+- `DDIMScheduler` is used where the spec says DPM-Solver++.
+- InsightFace is used where the spec says SFace.
+- IP-Adapter FaceID is used where the spec says Plus Face.
+- Model CPU offload is permitted by `runtime.offload`.
+- The setup script stages the fp16 VAE and the unnamed ControlNet file, not the spec's FP32 VAE and `_promax` weights.
+- There is no `HIP_VISIBLE_DEVICES` binding before the torch import. The check fails closed, but it does not bind.
+
+## 4. Future-sprint work (not Sprint 1 blockers)
+
+- WebGL2 TPS and barycentric mesh, material shaders, the Canvas2D fallback and the 60 Hz p95 gates.
+- The shared immutable scene, so the Tier 1 warp and the HD `control_image` come from one path. Today the preview, the Python `canny` radial remap and `grade()` are three independent implementations.
+- Clothed-body mesh, stature, waist and hip.
+- Gaussian bridge smoothing for reverse reconstruction, time-varying λ(a,m), maturity integration and break-date integration.
+- Measurement extraction for C003/C007/C016, and any empirical forecast claim and calibration.
+- The WebView2 launcher with bootstrap messaging, an ephemeral port, strict CSP (none is set in `next.config.ts`), a Job or restricted token, and no network for decoder and worker.
+- Installer with Ed25519 manifest, a wheelhouse, read-only trusted root and an offline first-run canary.
+- SFace verification, the Union Img2Img graph with the FP32 VAE phase split and VRAM instrumentation, and the 50-run qualification.
+- Generated-image labeling on export. Today `exportFrame` writes unlabeled JPEG, PNG and JSON.
+- Camera capture.
+
+## 5. Required to re-gate
+
+1. Close B1–B9.
+2. Replace the self-referential tests (B4, B5) with spec-table and real-path tests.
+3. Provide the outputs of lint, build and the integration run.
+4. Provide a written Sprint 1 charter, so scope is not inferred.
+
+With B1–B9 fixed and the math-verification gaps in section 3 closed, I would expect 8+/10. The math core is the strongest part of the sprint.
+
+
+#### Sprint 1 verbatim transcript — google/gemini-4-neon
+
+### Independent Audit Verdict — Phase 1 Sprint 1 Gate
+
+* **Sprint 1 Score:** **4.0 / 10**
+* **Sprint 1 Blocker Count:** **8**
+* **Gate Decision:** **FAIL** (`AGENTS.md` §5 mandates `< 5.0 / 10` whenever any solo-user blocker, disconnected control/module, mobile soft-tissue anchor, or `gfx1201`/security invariant violation remains active in the working tree.)
+
+The newly written isolated core modules (`lib/age-trajectory.ts`, `lib/rate-transition.ts`, `lib/cranial-alignment.ts`, `renderer/math_core.py`, and `canonicalizePhoto` in `lib/photos.ts`) show strong mathematical craftsmanship. However, they remain completely unwired from the application, miss several Sprint 1 mathematical and canonical-intake invariants (ICC-to-sRGB conversion, reverse smoothing bridge, maturity-blended damping, SITAR uncertainty propagation), and coexist in the working tree diff with active legacy V2 violations (mobile soft-tissue anchors, 5/15-minute session expiry timers, cloud billing/external-approval lockouts, apparent-age hard rejection, missing CSP, and conflicting ROCm/model pins).
+
+---
+
+### Aspects Directly Verified
+
+1. **Typecheck & Unit Test Evidence (Executed):**
+   * `npx tsc --noEmit` exited `0`.
+   * `npm test` (`node --import tsx --test tests/*.test.ts`) passed `20/20` tests across `tests/production-core.test.ts` (7), `tests/studio.test.ts` (9), and `tests/v2.test.ts` (4).
+   * `.venv\Scripts\python.exe -m pytest -q` passed `10/10` tests covering `renderer/test_conditioning.py` (3), `renderer/test_ingress.py` (2), `renderer/test_math_core.py` (4), and `renderer/test_transport.py` (1).
+2. **First-Principles Mathematical Verification (Source Inspection):**
+   * **`lib/cranial-alignment.ts` & `renderer/math_core.py`:** Confirmed exact 2D proper Umeyama similarity (`det(R) = +1`), closed-form equivalence `hypot(a+d, c-b) == σ₁ + det(UVᵀ)σ₂`, approved 4-proxy set `[133, 362, 6, 197]`, leave-one-out residuals normalized by source inner-canthal distance `dRef`, `0.035` RMS cap, laterality/reflection rejection, and iris centers `[468, 473]` isolated to `diagnoseGaze`.
+   * **`lib/age-trajectory.ts`:** Confirmed Fritsch–Carlson monotone cubic Hermite hits exact authored knots `[144, 300, 540, 780, 1020]`, maintains `C¹` continuity across month `300` (including the `tanh` soft-saturation bound at `|amount| > 0.8` and `flatEnds = true` history residual spline), returns exact canonical identity via `renderAgeFrame`, enforces SITAR sign convention `H((a - β) exp(γ))` / velocity `exp(γ) H'` / peak `β + exp(-γ) z*`, and projects out `α` via the weighted Schur complement in `fitSitar`.
+   * **`lib/rate-transition.ts`:** Confirmed exact `expm1` formulation for constant `τ`, accurate 8-point Gauss–Legendre nodes/weights (`∑w = 1` per half-interval), `τ`-scaled quadrature breakpoints, and outer-product accumulation guaranteeing PSD covariance and semigroup composition.
+   * **`lib/photos.ts` & `scripts/decode.mjs`:** Confirmed magic-byte check, `4096×4096` pixel limit, `256 KiB` PNG/WebP metadata pre-check, single-frame/animation chunk checks, `AbortSignal` child termination, output byte cap, and owned-buffer zeroing on exit/error.
+3. **Not Verified (Not Executed in Provided Outputs):**
+   * `npm run lint`, `npm run build`, `npm run test:integration`, real Windows 11 Build 26300 / RX 9070 XT (`gfx1201`) execution, and browser runtime behavior.
+
+---
+
+### Sprint 1 Blocking Defects
+
+#### Blocker 1 — Mobile soft-tissue landmarks remain active as rigid anchors in UI and renderer
+* **References:**
+  * `app/inspection.tsx:9` (`const stable = new Set([33,133,362,263,168,98,327,2,468,473,234,454,10]);`) paired with `app/studio.tsx:222` (`"478 points · cyan anchors / amber tissue"`).
+  * `renderer/pipeline.py:266` (`for index in ANCHORS + (468,473,234,454):`).
+* **Violation:** `AGENTS.md` §3 & §5; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3. Nostril wings (`98, 327`), nose tip (`2`), outer canthi (`33, 263`), facial perimeter (`234, 454, 10`), and gaze-sensitive iris centers (`468, 473`) are still labeled or pinned as rigid anchors.
+* **Defensive Correction:** Import/mirror `cranialProxies` (`[133, 362, 6, 197]`) and `irisDiagnostics` (`[468, 473]`) from `lib/cranial-alignment.ts` in `app/inspection.tsx` with distinct diagnostic styling for iris centers and no mobile landmarks in the anchor set; remove `(468, 473, 234, 454)` from the rigid pin mask in `renderer/pipeline.py`.
+
+#### Blocker 2 — Banned solo-workstation blockers, session expiry countdowns, cloud billing, and apparent-age rejection remain active in the working tree
+* **References:**
+  * **Session self-destruct timers:** `app/studio.tsx:16,91-94,277` (`expiry = 300_000`, 5-minute auto-deletion); `lib/jobs.ts:12,44-52` (`TTL = 300_000`); `lib/intake-session.ts:7` (`lifetime = 15 * 60_000`).
+  * **Cloud billing & external-approval lockouts:** `app/studio.tsx:196,204-207,297-300` (Cloud API switcher, `$500.00` Replicate budget HUD); `app/api/studio/route.ts:51`, `lib/release.ts:36-44`, `lib/jobs.ts:143` (local mode blocked without external signed `STUDIO_RELEASE_EVIDENCE` + `STUDIO_OPERATOR_TOKEN`); `lib/intake-session.ts:9,18` (private intake blocked without `STUDIO_OPERATOR_TOKEN`); `lib/budget.ts`, `lib/adapters.ts` (`api.replicate.com`).
+  * **Apparent-age hard rejector (`C110` eliminated):** `renderer/pipeline.py:179` (`if metrics["age"] - self.profile["ageUncertainty"] < 18`); `app/studio.tsx:287` (`Estimate apparent age` via `/api/studio?inspect=1`).
+* **Violation:** `AGENTS.md` §1, §3, §5; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1, §4; `SIGNAL_RANKING_MATRIX.md` (`C110`: 0/100 Eliminated).
+* **Defensive Correction:** Remove elapsed-time session/history auto-destruction (retain only finite per-operation watchdogs and explicit **Clear Session** / window-close teardown), remove cloud/Replicate billing UI and external-officer lockouts from solo local execution, and remove apparent-age classifier rejection/authorization (`C110`).
+
+#### Blocker 3 — Sprint 1 core modules are completely unwired while live app/API contracts contradict the masterplan
+* **References:**
+  * `lib/age-trajectory.ts`, `lib/rate-transition.ts`, `lib/cranial-alignment.ts`, and `canonicalizePhoto` (`lib/photos.ts:77`) have **zero** imports outside `tests/production-core.test.ts`.
+  * `lib/controls.ts:13-29` enforces integer years `18..85` and heterogeneous slider ranges instead of continuous month-indexed `144–1020` months (`12–85` years) and signed `[-1000, +1000]` ticks (unipolar blur).
+  * `lib/trajectory.ts:6,12` rejects ages `< 216` months (`18` years), blocking the `144–1020` month illustrative timeline.
+  * `app/api/studio/route.ts:61` still calls JPEG-re-encoding `sanitizePhoto` instead of canonical RGB `canonicalizePhoto`.
+* **Violation:** `AGENTS.md` §1 & §3; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1, §2, §3.
+* **Defensive Correction:** Replace the legacy V2 control/intake schema with the unified `144–1020` month scene/control contract (`[-1000, +1000]` ticks) and wire `canonicalizePhoto`, `compileAgeTrajectory`, `renderAgeFrame`, and `alignCranial` into the active intake and scene compilation path.
+
+#### Blocker 4 — Canonical decoder lacks ICC-to-sRGB color conversion, JPEG container pre-validation, and OS-level process/network containment
+* **References:**
+  * `scripts/decode.mjs:58-59`: `.toColourspace("srgb")` only sets band interpretation; for 3-channel RGB images carrying wide-gamut ICC profiles (e.g., smartphone Display P3 or Adobe RGB), `sharp`/libvips does not run LittleCMS ICC conversion, so stripping metadata silently misinterprets wide-gamut primaries as sRGB.
+  * `scripts/decode.mjs:28-47`: Pre-parse metadata size (`MAX_METADATA`) and trailing-data checks run only for PNG and WebP, not JPEG.
+  * `lib/photos.ts:21-28`: Node `--permission` does not block network sockets or native `sharp`/libvips syscalls, and no Windows Job Object (CPU/memory/process/time limits) or zero-network restricted token wraps the decoder child.
+* **Violation:** `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3 & §5; `AGENTS.md` §4.
+* **Defensive Correction:** Perform explicit ICC-to-sRGB colorimetric conversion in `scripts/decode.mjs` (converting embedded ICC profiles to sRGB pixel values before stripping all metadata and outputting canonical RGB), add bounded JPEG marker/APP-segment/EOI pre-validation prior to `sharp(input)`, and wrap the decoder child in a Windows Job Object with zero-network isolation (or enforce the restricted native launcher unconditionally).
+
+#### Blocker 5 — Missing Sprint 1 longitudinal math primitives (time-varying `λ(a,m)`, reverse Gaussian smoothing bridge, source-age uncertainty integration, and SITAR uncertainty propagation)
+* **References:**
+  * `lib/rate-transition.ts:5`: `dampedRateTransition` supports only constant `τ` and constant `G`; it omits the maturity-blended damping `w(a,m) = logistic((m+c-a)/d)`, `λ(a,m) = w/τ_G + (1-w)/τ_A` and the forward-conditioned Gaussian smoothing bridge for reverse targets (`b < a`: `m_b + P_ba P_aa⁻¹(x_a - m_a)`, covariance `P_bb - P_ba P_aa⁻¹ P_ab`) with factored solves.
+  * `lib/age-trajectory.ts:106-116,194-243`: `compileAgeTrajectory` collapses uncertain source age intervals to their midpoint instead of integrating uncertain source ages; `fitSitar` returns only `{ parameters, weightedRmsCm }` without parameter covariance/uncertainty propagation or boundary-saturation rejection at `|timingMonths| = 36` / `|logSpeed| = 0.25`.
+* **Violation:** `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §2; `AGENTS.md` §3.
+* **Defensive Correction:** Implement maturity-blended `λ(a,m)` integration and a factored (Cholesky/LDLᵀ) forward-conditioned reverse smoothing bridge in `lib/rate-transition.ts`; compute and return the Gauss–Newton/profile parameter covariance in `fitSitar` (rejecting or flagging boundary-clamped fits); integrate over uncertain source-age intervals in `compileAgeTrajectory` when interval width is nonzero.
+
+#### Blocker 6 — Active local HTTP boundary, CSP, and offline supply-chain gaps
+* **References:**
+  * `next.config.ts:6-13`: Missing strict CSP (`script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`).
+  * `app/api/studio/[id]/route.ts:8-19`: Biometric photo retrieval uses `GET` without CSRF/proof validation rather than same-origin `POST` with bearer + CSRF tokens.
+  * `lib/http.ts:46-66` & `app/api/studio/route.ts:14-18`: Boot proof is dispensed via HTTP `GET` (not a native host bootstrap channel), uses a single proof rather than independent 32-byte bearer + CSRF tokens, accepts legacy HTTP `Basic` auth, and does not explicitly reject duplicate security headers or `Expect: 100-continue` pre-body.
+  * `renderer/service.py:173-187`: `Ingress` defaults to fixed port `8123` and does not explicitly reject `transfer-encoding`, `expect`, or `upgrade` headers before body read.
+  * `scripts/vision.mjs:10`: Performs an implicit network `fetch()` from `storage.googleapis.com` during `predev`/`prebuild` if `face_landmarker.task` is missing.
+* **Violation:** `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §5 & §6; `AGENTS.md` §4.
+* **Defensive Correction:** Add strict nonce-free CSP in `next.config.ts`; move biometric artifact reads to `POST` requiring exact `Host`/`Origin` + bearer + CSRF proof; reject `Expect`, `Transfer-Encoding`, `Upgrade`, and duplicate framing/security headers pre-body in both Node and Python ingress; remove implicit network downloads from `scripts/vision.mjs` (fail closed unless staged offline with verified SHA-256).
+
+#### Blocker 7 — Working tree diff retains conflicting ROCm / model-stack / VRAM invariants in `renderer/` and `scripts/setup_local_models.py`
+* **References:**
+  * `renderer/pipeline.py:85-98`: `gpu_health()` probes `cuda:0` directly with no disposable discovery child and no `HIP_VISIBLE_DEVICES` isolation for `gfx1201` over a Ryzen iGPU.
+  * `renderer/pipeline.py:109,150-168,234-246,305`: Uses `14,500 MiB` VRAM ceiling (spec: `<= 13,500 MiB`), `576×768` output (spec: `1024×1024`), `DDIMScheduler` (spec: `DPMSolverMultistepScheduler` dpmsolver++ order 2), fabricated monocular RGB depth via `Depth-Anything-V2` (explicitly banned by Masterplan §2 & §3), GPU-resident text encoders, PIL RGB `pipe()` path instead of explicit FP32 GPU VAE encode/decode (`force_upcast=True`, `0.13025` factor), and `InsightFace`/`fidelity.onnx`/`skin.onnx` instead of CPU FP32 `OpenCLIP ViT-H` + `IP-Adapter Plus Face` + `SFace ONNX`.
+  * `renderer/release_profile.py:31` & `renderer/requirements.txt:4-9`: Pin `diffusers==0.43.0`, `mediapipe==1.2.3`, `insightface==2.1` instead of Masterplan §4 (`Diffusers 0.36.0`, `MediaPipe 0.10.32`, `SFace ONNX`).
+  * `scripts/setup_local_models.py:19,21-24`: Stages `vae/diffusion_pytorch_model.fp16.safetensors` (FP16 VAE instead of FP32 `vae/diffusion_pytorch_model.safetensors`), non-ProMax `controlnet-union`, and `Depth-Anything-V2-Small-hf`.
+* **Violation:** `AGENTS.md` §2 & §5; `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §2, §3, §4.
+* **Defensive Correction:** Align `renderer/requirements.txt`, `renderer/release_profile.py`, `scripts/setup_local_models.py`, and `renderer/pipeline.py` constants/allowlists to the pinned Masterplan §4 artifacts (removing `Depth-Anything-V2`, FP16 VAE, and `InsightFace`/`fidelity.onnx` requirements), enforce the `13,500 MiB` ceiling, and add disposable GPU discovery + `HIP_VISIBLE_DEVICES` binding before any Torch/HIP import.
+
+#### Blocker 8 — Missing Sprint 1 verification runs and core regression test coverage
+* **References:** Executed evidence omits `npm run lint`, `npm run build`, and `npm run test:integration`; `tests/production-core.test.ts` omits key invariant tests.
+* **Missing Verification Required for Sprint 1 Sign-Off:**
+  1. Execute and record passing outputs for `npm run lint`, `npm run build`, and `npm run test:integration`.
+  2. Add cross-language parity tests verifying `lib/cranial-alignment.ts:alignCranial` and `renderer/math_core.py:shape_metrics` match on identical 478-point meshes, plus tests for `metric = true` (`s = 1`), ill-conditioned 3-point LOO folds, and degenerate `dRef`.
+  3. Add `canonicalizePhoto` tests covering Display P3 ICC-to-sRGB pixel conversion, animated PNG/WebP rejection, aspect ratio `> 8:1`, metadata `> 256 KiB`, invalid EXIF orientation, and malformed/truncated JPEG.
+  4. Add `compileAgeTrajectory` optical scale-invariance tests and `fitSitar` noisy-data, boundary-saturation, and uncertainty-propagation tests.
+  5. Add tests for the maturity-blended `λ(a,m)` transition and reverse Gaussian smoothing bridge (`b < a`).
+
+---
+
+### Future-Sprint Work (Not Blocking Sprint 1)
+
+Record and track the following for Sprints 2–4:
+
+* **Sprint 2 — Tier 1 Real-Time 60 Hz Parametric Preview & Clothed-Body Mesh:**
+  * WebGL2 2D indexed VAO mesh warp (`vec2` UV, base position, dynamic displacement buffer), pre-factored regularized TPS (`U(r) = r² log r`), linear-RGB material/wrinkle/pigment/sheen/hair/proxy-normal relighting fragment shader, `<= 4` draw calls, `<= 40 MiB` texture budget, honest Canvas2D CPU fallback, and golden GPU/CPU parity tests.
+  * 60 Hz performance qualification (`p95 < 16 ms` app frame work, `p95 <= 33.4 ms` input-to-present over 60 s scrubs idle and during denoising).
+  * 2D constrained triangle mesh over operator-traced clothed-body silhouettes (floor-anchored stature, smoothstepped waist/hip tents, frozen background outside seam) and full UI wiring of Split Wipe, linked loupe, validity overlays, revision-aware comparison, and non-blocking scrub during synthesis.
+* **Sprint 3 — Tier 2 Local ROCm HD Graph & Linear-Light Verification:**
+  * Phased GPU lifetime (`<= 13,500 MiB` peak, `<= 4,000 MiB` isolated FP32 VAE encode/decode with `0.13025` scaling factor, `>= 1,024 MiB` WDDM headroom via DXGI `QueryVideoMemoryInfo`, CPU FP32 text encoders & `OpenCLIP ViT-H`, GPU FP16 UNet + `ControlNet Union ProMax` + `IP-Adapter Plus Face` unloaded for faceless body jobs).
+  * Linear-light high-frequency detail compositing (`H = G_0.8 - G_2.4`, `ε = 0.035`, protected-edge dilation/feathering) and disjoint CPU `SFace` ONNX (`112×112`, `data` -> `fc1`) + regional ROI morph-delta verification.
+  * Coupled per-signal and per-slider informative + null fixture tests (`±250/500/1000` ticks) proving every admitted live channel reaches pixels in both tiers.
+* **Sprint 4 — Native Win32 Launcher, Offline Provisioning & Hardware Soak:**
+  * Unelevated Win32 launcher embedding pinned Fixed-Version x64 WebView2 InPrivate profile, ephemeral `127.0.0.1` listener, `bootstrap-ready` / `PostWebMessageAsJson` one-time credential handoff, and native Windows Media Foundation single-frame camera capture.
+  * Offline Ed25519-signed installer/manifest verification, isolated CPython 3.12 wheelhouse (`pip --no-index --require-hashes`), read-only trusted model root with reparse-point guards, crash/late-callback/device-loss recovery, and 50+ render soak qualification on Windows 11 Build 26300 + RX 9070 XT (`gfx1201`).
+
+
+#### Sprint 1 verbatim transcript — deepseek/deepseek-v4.1-flash
+
+## Audit result
+
+**Sprint 1 score: 3 / 10**  
+**Sprint 1 blocking defects: 14**
+
+Per `AGENTS.md` §1 and §5, this is below 5.0 because there are multiple solo-user, Tier 1/Tier 2, security-boundary, and release-evidence blockers. The sprint cannot be signed off.
+
+## What I could verify
+
+- `npx tsc --noEmit` exits 0.
+- `npm test` runs 20/20 passing tests.
+- `python -m pytest -q` runs 10/10 passing tests.
+- Read-only review covered the file tree, diff, core math, controls, intake/session, multipart, budget, photo decode, renderer conditioning/math/pipeline, release profile, setup scripts, API routes, and UI.
+- The passing tests give real coverage for: monotone age curves and C¹ boundary checks, SITAR stature fitting, damped-rate PSD/composition, proper cranial Umeyama/laterality/held-out residuals, browser pose unpacking, multipart bounds, budget idempotency/accounting, photo MIME/EXIF stripping, control quantization/conflict resolution, and TLS client-cert worker ingress.
+- I could **not** verify runtime Tier 1 WebGL2/Canvas2D 60 Hz behavior, local ROCm Tier 2 generation, real model loading, WebView2 bootstrap, CSP enforcement, signed release provisioning, `npm run build`, `npm run lint`, or `npm run test:integration`.
+
+## Blocking defects
+
+1. **Tier 1 real-time editable mesh is not implemented.**  
+   `app/studio.tsx` and `app/inspection.tsx` render `<img>` wipe/dual views plus an SVG landmark overlay. There is no WebGL2/Canvas2D TPS mesh warp, no dynamic displacement buffer, no shader material path, and no 60 Hz performance harness. The only slider-pixel test is server-side `mediaProcess` through `scripts/preview-matrix.mjs`, not Tier 1.  
+   **Correction:** implement the WebGL2 contract in `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3 and add p95/p99 frame-time tests over 60 s scrubs.
+
+2. **Tier 2 HD graph does not match the masterplan.**  
+   `renderer/pipeline.py` uses `DDIMScheduler`, RGB `image=primary` img2img, 576×768 `target_frame`, `guidance_scale=6.3`, and variable `strength`. The masterplan requires `DPMSolverMultistepScheduler`, FP32 VAE latent encode/decode with SDXL factor `0.13025`, 1024×1024, and pinned strength/CFG envelopes.  
+   **Correction:** replace the scheduler and pipeline path, then trace and assert realized steps, VAE precision, latent shape, and output size.
+
+3. **IP-Adapter conditioning is not the specified CLIP ViT-H path.**  
+   `renderer/pipeline.py` uses `insightface.app.FaceAnalysis` embeddings and passes a 512-d `unit(adapted[0].embedding)` as `ip_adapter_image_embeds`. The masterplan requires CPU FP32 CLIP ViT-H penultimate hidden states and packed `[2,1,257,1280]` or `[1,1,257,1280]`.  
+   **Correction:** implement the pinned CLIP/five-point reference crop path, validate exact tensor shape/dtype/device, and reject any fallback embedding source.
+
+4. **Post-render verification is non-compliant.**  
+   `renderer/pipeline.py` uses `fidelity.onnx` to estimate 16 control values plus age/quality, then uses `edit_gate` and an apparent-age minimum to accept/reject. The masterplan prohibits a coarse apparent-age classifier as a render rejector and requires regional ROI morph-delta verification against the Tier 1 target. Identity verification also uses InsightFace, not disjoint OpenCV SFace ONNX `data`/`fc1`.  
+   **Correction:** remove age-estimator rejection, implement independent SFace `112×112` verification, and add regional contour/frequency/color/material ROI gates.
+
+5. **Release evidence and renderer profile digest do not align.**  
+   `renderer/release_profile.py` returns `profile["digest"]` as the SHA-256 of `profile.json`. `lib/adapters.ts` `validatePrediction` compares that value to `localEvidence()?.modelBundle` or cloud `config.profile`. `lib/jobs.ts` `inspect` compares it to `localConfig()?.release.modelBundle`. These are different artifacts, so local/cloud validation can fail even with a valid signed profile unless the operator manually forces a non-obvious digest match.  
+   **Correction:** define one signed release profile digest, verify the renderer profile against the same trust root, and test a real signed end-to-end local/cloud preflight.
+
+6. **Local security boundary and bootstrap are not implemented.**  
+   `app/api/studio/route.ts` returns `proof` and `intakeSession` from a generic GET gated only by `X-Studio-Intent: boot` and `Sec-Fetch-Site: same-origin`. The masterplan requires a WebView2 bootstrap-ready message, source/URL/navigation-id validation, `PostWebMessageAsJson`, and one-time bootstrap state. `next.config.ts` also lacks the required strict CSP.  
+   **Correction:** add the trusted WebView2 launcher/bootstrap, CSP, and pre-body Host/Origin/token checks; do not expose the boot proof over generic HTTP.
+
+7. **Model provisioning is incomplete and wrong.**  
+   `scripts/setup_local_models.py` stages `xinsir/controlnet-union-sdxl-1.0` `diffusion_pytorch_model.safetensors`, not the pinned ProMax `diffusion_pytorch_model_promax.safetensors` plus OzzyGT config. It does not stage IP-Adapter, MediaPipe, or SFace assets. `renderer/release_profile.py` requires many of those files but no provisioning path creates or signs the full bundle.  
+   **Correction:** stage every pinned allowlist artifact by exact revision and SHA-256, including ProMax, IP-Adapter, MediaPipe, SFace, depth, and all configs/tokenizers; then sign and test the resulting profile.
+
+8. **Dependency pins conflict with the masterplan.**  
+   `renderer/release_profile.py` requires `runtime["diffusers"] == "0.43.0"`, while `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §4 pins Diffusers 0.36.0. `renderer/requirements.txt` pins `mediapipe==1.2.3`, while the masterplan pins MediaPipe 0.10.32.  
+   **Correction:** align all pins to the masterplan or formally amend the masterplan with validated evidence.
+
+9. **Canonical RGB intake is not wired into production.**  
+   `app/api/studio/route.ts` calls `sanitizePhoto` only. `canonicalizePhoto` exists in `lib/photos.ts` and is tested in `tests/production-core.test.ts`, but production intake never uses it. The masterplan requires canonical orientation/color normalization and bounded RGB frames before downstream rendering.  
+   **Correction:** wire `canonicalizePhoto` into the intake path and verify exact canonical pixels, orientation, color space, and disposal.
+
+10. **Demo mode decodes personal photos without the signed media launcher.**  
+   `app/api/studio/route.ts` sets `const launcher = mode.data === "demo" ? undefined : process.env.STUDIO_MEDIA_LAUNCHER;`. So demo uploads run through the default Node/sharp child rather than the signed restricted launcher.  
+    **Correction:** require the pinned launcher for all personal media intake, including demo mode, or restrict demo mode to the synthetic fixture only.
+
+11. **Age range is restricted to adults, not the specified 12–85 timeline.**  
+   `lib/controls.ts` has `age: { min: 18, max: 85 }`. `lib/trajectory.ts` `intakeSchema` enforces `.min(216)` months (18 years). The masterplan requires 144–1020 months (12–85 years) and explicitly allows younger synthetic/authorized non-intimate self-image illustrations.  
+   **Correction:** extend the timeline and intake validation to 144 months with the required labels, consent, and provenance boundaries.
+
+12. **Control matrix is not the specified full signed-tick matrix.**  
+   `lib/controls.ts` exposes 16 controls with ranges like `-50..50`, `-30..30`, etc., and omits body stature/waist/hip plus background blur, roll, framing, light, white balance, and exposure. The masterplan says signed ticks span `-1000..1000` except blur and requires scoped zero-disconnected controls.  
+   **Correction:** implement the full control basis and pixel-path mappings, including body and presentation transforms, with per-control informative/null fixtures.
+
+13. **Required gate evidence is missing.**  
+   The provided outputs show `tsc`, `npm test`, and `pytest`, but not `npm run build`, `npm run lint`, `npm run test:integration`, local GPU/ROCm qualification, WebGL2 performance, WebView2 bootstrap, signed release provisioning, or end-to-end local/cloud verification.  
+   **Correction:** run and attach those gates before Sprint 1 sign-off.
+
+14. **Cloud mode conflicts with the binding constitution.**  
+   `AGENTS.md` §1 says “Strictly banned: ... cloud billing dependencies.” The code contains a `cloud` mode, Replicate adapter, cloud budget/accounting, and cloud consent UI. It is gated, but still present in the Sprint 1 surface.  
+   **Correction:** remove cloud mode from the binding local-only scope or formally amend the constitution with an approved exception and separate evidence.
+
+## Future-sprint work, not Sprint 1 blockers
+
+- Full body silhouette/girth/stature controls and garment-mask verification.
+- Full maturity-weighted SITAR/cross-outcome state-space with breaks, bridges, and future-path uncertainty.
+- Native Windows Media Foundation camera capture.
+- Complete WebView2 fixed-version offline installer and trust-fingerprint workflow.
+- Independent photorealism commissioning and paired longitudinal calibration.
+- Revision-aware HD freeze, output provenance label, and bounded intentional export history.
+- Full independent validation of forecast horizons and identity thresholds by pose/age/edit domain.
+
+## Bottom line
+
+The codebase has solid unit-level math and defensive pieces, and the provided tests pass. But the Sprint 1 gate as specified requires Tier 1 editable real-time preview, the pinned Tier 2 HD graph, correct CLIP/SFace/ROI verification, a real local security bootstrap, complete model provisioning, and the full age/control matrix. Those are not present or not wired. **3/10, 14 blockers.**
+
+
+
+### Sprint 2 council ledger
+
+The first three calls used the runner's small-prompt mode. It truncated the supplied source and limited output. The available returned text is preserved below as incomplete transport evidence. Neon returned no visible review in that attempt. An explicit full-review mode preserved the small default and removed those limits when requested. Its three calls returned the exact requested model IDs and reported stop finish reasons. Including both attempts, the build used twelve council invocations.
+
+The full audit snapshot received 4.5 / 10 from Sonnet (6 blockers), 4.5 / 10 from Neon (7 blockers), and 4.0 / 10 from DeepSeek (10 blockers). These are recorded snapshot scores. The native no-output mode and browser-headless stress numbers earlier in the sprint do not qualify physical input-to-present latency. No complete product sign-off exists.
+
+Full Sprint 2 reviewer packet SHA-256 was d70bc0a312a02b1e4e072e5ad520f0c7c7be6d0d52b31e70383ce2ba8eaa5be1.
+
+#### Sprint 2 limited-packet response fragment — anthropic/claude-sonnet-5.5
+
+# Sprint 2 independent audit: provisional, evidence-limited
+
+**Score: 7.0 / 10. Sprint 2 blockers: 1, an evidentiary blocker rather than a confirmed code defect.**
+
+## Why I cannot give a clean score
+
+The submission was truncated. I could see only:
+- the file tree
+- the test evidence
+- `AGENTS.md`
+- the first lines of the masterplan
+- the diffs for `scripts/decode.mjs`, `scripts/vision.mjs`, `tests/integration.mjs` and `tests/studio.test.ts`
+
+I did not see:
+- the Sprint 2 scope definition, or the sprint table in the masterplan or `SIGNAL_RANKING_MATRIX.md`
+- any `lib/*.ts`, `renderer/*.py`, `components/*`, `proxy.ts`, the API routes or the launcher source
+- the Tier 1 shaders and renderer
+
+A 10/10 would require me to assert conformance with code I did not read, so I will not award one.
+
+## Blocker B1: Sprint 2 acceptance cannot be traced
+
+I cannot map the scheduled Sprint 2 deliverables to the evidence, so I cannot confirm that any sprint-scoped control, invariant or gate is covered. The remedy is to resubmit with the Sprint 2 scope text and the full source for the files it touches.
+
+## What the visible evidence supports
+
+- **Build and test results:** `tsc`, lint, the production build, the native build, 23 unit tests, 10 pytest, 4 integration tests, the native WebView2 canary and the stress run all passed, with none skipped.
+- **Upload hardening in `decode.mjs`:**
+  - It adds magic-byte checks and a mandatory signature.
+  - It checks the JPEG trailer.
+  - It caps metadata size and pixel count (the test moved to 4097×4096, consistent with a 4096² cap).
+  - It rejects animation chunks.
+  - It strips ICC and EXIF.
+  - It zeroes buffers in `finally`.
+- **Supply chain in `vision.mjs`:** The four MediaPipe runtime files and the model are SHA-256 pinned. Downloading requires an explicit `--
+
+
+#### Sprint 2 limited-packet response fragment — deepseek/deepseek-v4.1-flash
+
+## Independent Sprint 2 Audit — ChronoMorph Studio
+
+**Audit stance:** read-only, first-principles, against `AGENTS.md` and the provided canonical-spec excerpts, file tree, source diff, and test evidence.  
+**Operator-confirmed rule applied:** gate defects are counted only for the scheduled Sprint 2 scope; work clearly scheduled for later sprints is recorded as such, not counted as a Sprint 2 blocker unless Sprint 2 was explicitly gated on it.
+
+**Independent Sprint 2 score: 6.5 / 10**  
+**Sprint 2 blocker count: 4**
+
+The submitted evidence is strong on build hygiene, deterministic unit coverage, auth gating in the integration path, private-session separation, exact neutral source-anchor reproduction in the tested demo path, and Edge/WebGL2 scrub stability. It is not sufficient to certify the Sprint 2 gate at 10/10 because several canonical invariants are either untested, only partially verified, or contradicted by the evidence shown.
+
+---
+
+## Blocking defects / missing verifications
+
+### 1. Per-boot CSPRNG bootstrap credential is not verified by the evidence
+
+**Canonical requirement:** `AGENTS.md` §4 requires binding to numeric `127.0.0.1` on an ephemeral port, pre-body `Host`/`Origin` checks, bootstrap-channel per-boot CSPRNG bearer/CSRF credentials compared via `crypto.timingSafeEqual`, never passed in `argv`, URLs, browser storage, or logs.
+
+**Evidence shown:**  
+`tests/integration.mjs` sets:
+
+```js
+const operator = "integration-test-credential-is-not-a-secret";
+environment.STUDIO_OPERATOR_TOKEN = operator;
+const auth = { Authorization: "Bearer " + operator };
+```
+
+The previous test explicitly deleted `STUDIO_OPERATOR_TOKEN`; the diff now makes the production Next server test depend on a static environment bearer token.
+
+**Audit finding:**  
+This does not prove the production path uses a per-boot CSPRNG bootstrap credential. A static `STUDIO_OPERATOR_TOKEN` environment bearer is not the same as a bootstrap-channel per-boot credential. It may be a test-only override, but the evidence does not show that, nor does it verify `timingSafeEqual`, pre-body `Host`/`Origin`
+
+
+#### Sprint 2 full verbatim transcript — anthropic/claude-sonnet-5.5
+
+# ChronoMorph Studio: Independent Phase 1 Sprint 2 Audit
+
+**Sprint 2 score: 4.5 / 10. Blocker count: 6.**
+
+The score is capped below 5.0 under AGENTS.md §5. Blocker 1 is a disconnected-control violation, and blockers 3 and 4 are missing verification of stated gate requirements.
+
+The scheduled commands are green: `tsc`, 23 unit tests, build, lint, 4 integration tests and the native canary. That only shows the code compiles and the tests that exist pass. None of the 23 `npm test` cases imports `thin-plate.ts`, `workstation-mesh.ts`, `workstation-renderer.ts`, `clothed-silhouette.ts` or `workstation-controls.ts`.
+
+## What holds up
+
+- **Bootstrap channel.**
+  - The host binds `127.0.0.1:0` with `exclusive`.
+  - The launcher reads the credentials from the child's stdout pipe. They are not in argv, the environment, URLs, storage or logs.
+  - They are posted only after a `bootstrap-ready` message whose `Source` matches the page URL, and delivery is one-shot.
+  - Credentials are compared with `timingSafeEqual`.
+  - Host, Origin, header uniqueness, `Expect`, `Transfer-Encoding`, content type and length are rejected before any body read.
+- **Cancellation.** The server uses an epoch plus an `AbortController`, and the client uses a generation counter. The "Clear Session fences an unfinished intake" test exercises this.
+- **Clear Session.** It zeroes ImageData, mesh bases, positions, garment frames and drafts, resizes canvases, deletes GL objects and closes the detector.
+- **Geometry safety.** The warp checks per-triangle area ratio with a fixed boundary frame and protects the cranial and iris landmarks. The scanline silhouette painter uses a single inverse map for the whole figure.
+
+## Blockers
+
+**B1. The Canvas2D fallback silently drops most controls and has no evidence.**
+- `createCanvasPortraitRenderer.paint` ignores `_age` and every skin, hair and studio field.
+- Texture, wrinkles, pigment, sheen, gray, density, blur, light azimuth and white balance are all dead when WebGL2 is unavailable. The sliders stay live and the status text only says "geometry fallback".
+- This violates "zero disconnected controls" and the spec's "same CPU target" fallback.
+- It also draws the full source image once per clipped triangle (about 900 times per frame). No test forces this path, and no timing exists for the "<16 ms WebGL2 / Canvas2D" requirement.
+
+**B2. WebGL roll is wrong for non-square images.**
+- The vertex shader rotates in clip space (`mat2(cos,sin,-sin,cos) * p`) on a canvas sized to the image.
+- For W≠H that is a shear in pixel space, not a rotation by 10u°. The Canvas2D path rotates in pixel space, so the two renderers disagree.
+- The test only asserts that the screenshot changed, so it cannot see this.
+
+**B3. The <16 ms and 60 Hz evidence does not measure the stated gate.**
+- `studio-frame-work` times only the JS span of `paint()`, which is draw submission. It has no `gl.finish`, sync or readback, and it excludes React's re-render of the whole 21-slider tree. The 0.1 ms p95 therefore says nothing about frame completion.
+- "Input-to-present" is never measured. The reported 3.5 ms refresh interval (about 300 Hz) shows uncapped headless rAF, not a display refresh.
+- The GL renderer string and adapter identity are not recorded. It could be SwiftShader, and the masterplan says a fallback does not qualify.
+- The stress run is opt-in (`CHRONOMORPH_STRESS=1`), so it is outside the gate commands. It scrubs only the `cheek` slider.
+- The garment view is never timed. `paintGarment` is an O(W·H) per-pixel loop with `contains()` scans and per-row array allocation, and the only fixture is 448×560 while captures can be up to 1280².
+
+**B4. Verification does not establish control coupling, exact-source identity or the seam.**
+- Seventeen controls are tested only at +1000, with "screenshot ≠ baseline" as the pass condition. A one-pixel change passes.
+- Missing coverage:
+  - negative ticks;
+  - ±250 and ±500;
+  - directional or regional locality and off-target drift;
+  - co-edits;
+  - `waist` and `hip` (only `stature` is tested);
+  - Canvas2D.
+- The exact-canonical-pixel invariant is not byte-verified on the GPU path. The test only compares screenshot-after-reset with screenshot-before.
+- The "frozen seam" assertion checks a 25×25 patch at (12,12), nowhere near the silhouette. It cannot detect leakage at the seam.
+- There are no unit tests for TPS constraint reproduction, affine moments, bounded domains, `deformFace` fallback, the garment tent functions or the mask logic.
+
+**B5. Body silhouette: seam handling and capture path deviate from the spec and are unproven for real images.**
+- The seam is a binary mask from a hand-traced polygon with no dilation or feather.
+- On a real photo, the true garment fringe outside the polygon stays "frozen background" and ghosts when the figure moves.
+- The clean plate is a per-row linear interpolation between the two pixels beside the polygon. It smears any non-uniform background and is correct only on the synthetic fixture.
+- The spec deviations are:
+  - no ≤8 px outline sampling and no inserted extrema;
+  - no triangulated mesh;
+  - crown and floor are inferred from min/max y rather than marked;
+  - waist and hip extents are not marked per view;
+  - no check that the arms are clear of the waist and hip.
+- Resampling is nearest-neighbour, so edges alias.
+
+**B6. The multi-layer shader regions are procedural rather than semantic, and unsafe.**
+- All masks derive from one ellipse built from landmarks 234, 454, 10 and 152. The crease, sheen and hair positions are fixed offsets in that frame.
+- The masks do not use landmark-derived regions.
+- There is no protection mask for eyes, lips or nostrils. Fine texture, wrinkle and sheen gains apply over them.
+- The hair mask is `1 - smoothstep(.11,.45,luma)` within the upper ellipse. On darker skin tones the forehead is classified as hair, so "Gray hair" and "Hair density" recolour skin. Light, blond or gray hair is excluded.
+- "Hair styling" only displaces forehead landmarks (10, 109 and 338), which warps skin rather than hair geometry.
+- The WebGL contract is not implemented: there are no mask atlases, no proxy normals and no two-pass background blend.
+- "Light azimuth" is a linear ramp across x. "White balance" is a fixed RGB gain, not 6500+1500u K. "Blur" is a four-tap diagonal kernel, not a Gaussian of σ=6u.
+
+## Non-blocking defects
+
+- **Mesh topology.** The mesh uses Delaunay over the points rather than MediaPipe's tessellation, so it triangulates across eye and mouth openings. The spec asks for "checked topology" and none is checked.
+- **Discontinuous coupling.** `deformFace` halves the gain in powers of two until the triangles are valid, so a slider pops by 2× at the limit. At gain 1/32 it snaps to the source mesh, so geometry edits silently vanish.
+- **Keyboard entry.** Controlled number inputs reject intermediate values. The source-age field (valid only from 144) cannot be typed digit by digit. The `-` keystroke on tick fields is handled poorly. Playwright's `fill` hides this.
+- **No WebGL context-loss handler.** Partially created GL resources also leak if `createPortraitRenderer` throws midway.
+- **Stale status.** `openHistory` and `openGarmentCapture` bump the shared generation, which cancels an in-flight portrait import and leaves the status stuck on "Preparing portrait…".
+- **Bootstrap proof gaps.**
+  - There are no negative tests: wrong source, replay, post-navigation, token-free argv and log scan, duplicate or `Expect` headers, wrong Host, oversized length.
+  - The integration harness injects credentials through a fake `chrome.webview`. The native canary only proves the happy path and checks that a canvas exists, not that it has drawn non-blank pixels.
+  - The launcher does not track committed navigation ids as the spec describes.
+  - The bootstrap string is held in a managed string and cannot be zeroed.
+  - `matches(bearer) || matches(csrf)` short-circuits.
+- **Legacy Next app.** The same build ships `app/studio.tsx` with "Lean Athlete −15% BF" and "Bulk +15% Mass" presets applied to headshots. It also runs on fixed port 3000 with the proof delivered via API. This is outside the workstation bundle, but it conflicts with the body-fat rule and needs a disposition.
+- **Canvas2D exposure.** The exposure filter is `brightness()`, which is not linear light. This is moot until B1 is fixed.
+
+## Scheduled for later sprints (not counted)
+
+- Tier 2 HD synthesis and its verification.
+- The 60 Hz gate during sustained denoising.
+- GPU/CPU golden tolerances before HD capture.
+- The offline bundle with a fixed-version WebView2. `RuntimeFolder()` currently falls back to an installed evergreen path.
+- Installer manifest signing.
+- Native camera capture.
+- 26H2/ROCm qualification.
+- Forecast calibration.
+
+## Required before re-gate
+
+1. Make the Canvas2D fallback implement the same fields, or disable the dead controls with an explicit status.
+2. Fix the roll aspect correction and add a rigidity test.
+3. Time GPU-completed frames and input-to-present on a recorded real adapter. Include the garment view at 1280², and run it inside the gate.
+4. Add unit tests for TPS, mesh and silhouette. Add per-control directional and locality tests at ±250, ±500 and ±1000. Add a byte-exact neutral readback and a seam-adjacent frozen-pixel test.
+5. Redesign the silhouette seam (dilated, feathered, honest clean plate) and bring the capture annotation in line with the spec.
+6. Replace the ellipse masks with landmark-derived semantic masks that protect the eyes and lips.
+
+
+#### Sprint 2 full verbatim transcript — google/gemini-4-neon
+
+### Independent Phase 1 Sprint 2 Audit — ChronoMorph Studio
+
+- **Independent Sprint 2 Score:** **4.5 / 10**
+- **Sprint 2 Blocker Count:** **7**
+- **Gate Verdict:** **FAIL (Do not advance to Sprint 3 until Sprint 2 blockers are resolved)**
+
+---
+
+### Executive Summary
+
+Sprint 2 establishes a strong local security bootstrap and real client-side landmark/TPS plumbing: the native Win32/WebView2 launcher (`launcher/Program.cs`) and static loopback host (`scripts/workstation-host.ts`) bind exclusively to numeric `127.0.0.1` on an ephemeral port, exchange per-boot CSPRNG bearer/CSRF credentials via a one-time top-level `bootstrap-ready` WebMessage without exposing tokens in `argv`, URLs, browser storage, or logs, validate uploads via magic-byte/container checks and `sharp` metadata stripping, extract 478 MediaPipe landmarks using SHA-256-pinned offline WASM/model assets, and pass the live Edge and native WebView2 canaries.
+
+However, the Sprint 2 gate fails because **disconnected controls** and **substantive Tier 1 geometry, shader, clothed-silhouette, lifecycle, and verification defects** remain inside the scheduled Sprint 2 scope (forcing a score `< 5.0 / 10` per `AGENTS.md` §5).
+
+---
+
+### Sprint 2 Blockers (Exact Basis)
+
+#### Blocker 1 — Disconnected Controls in Canvas2D Fallback (`lib/workstation-renderer.ts`)
+- **Spec basis:** Sprint 2 requirements (`<16 ms WebGL2 / Canvas2D thin-plate-spline & barycentric mesh warping, multi-layer regional skin/wrinkle/pigment/sheen/hair/studio-relighting shaders ... full [-1000,+1000] studio slider coupling`), `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3 (*"CPU reference and Canvas2D fallback follow the same definition"*), `AGENTS.md` §1 (*"Zero Disconnected Controls"*).
+- **Defect:** `createCanvasPortraitRenderer` accepts `_age: { wrinkle: number; gray: number }` as an unused parameter and only applies triangle warping plus `roll`, `framing`, and `brightness` (`exposure`). Nine of the 18 portrait controls (`texture`, `wrinkles`, `pigment`, `sheen`, `gray`, `density`, `blur`, `light`, `whiteBalance`) and both age-driven material channels (`age.wrinkle`, `age.gray`) have **zero pixel effect** in Canvas2D fallback.
+
+#### Blocker 2 — WebGL2 Shaders Violate the Regional Mask, Proxy-Normal, Hair, Blur, and Presentation Contracts (`lib/workstation-renderer.ts`)
+- **Spec basis:** `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3 (*WebGL2 contract* and edits table: two packed RGBA8 mask atlases + RGBA8 proxy normals; second pass blending mesh against prepared background in linear RGB; protect pupils, nostrils, oral opening, and pose proxies; proxy-normal lighting azimuth `45u°`; Gaussian background blur `σ = 6u` px; rigid roll `10u°`; color temperature `6500 + 1500u K`).
+- **Defects in `vertexCode` / `fragmentCode` / `createPortraitRenderer`:**
+  1. **No mask atlases or proxy-normal map; unprotected ocular/oral pixels:** Only one `portrait` RGBA8 texture is bound. `face` is a single bounding-box ellipse (`1.0 - smoothstep(0.77, 1.05, length(local))`) that does not exclude pupils/sclera, nostrils, or mouth/teeth, allowing `texture`, `pigment`, `sheen`, and `light` edits to bleed across protected anatomy.
+  2. **Hair controls drop out on light/gray hair and bleed onto dark forehead skin:** `hairMask` (`upper * (1.0 - smoothstep(0.11, 0.45, luma)) * ...`) thresholds sRGB luminance `< 0.45` only for `local.y < -0.35`. For blonde, light-brown, red, or already-gray hair (`luma > 0.45`), `hairMask` evaluates to `0.0`, rendering `gray`, `density`, and `styling` shader terms completely disconnected; conversely, dark forehead skin (`luma < 0.45`) inside `local.y < -0.35` is falsely painted by hair controls, while side/lower hair (`local.y >= -0.35`) is ignored.
+  3. **No proxy-normal studio relighting:** `light` multiplies the face ellipse by a flat 1D horizontal ramp `1.0 + sin(45u°) * 0.28 * clamp(local.x, -1.0, 1.0) * face` rather than evaluating directional shading from precomputed proxy normals.
+  4. **Ghosting echo instead of `σ = 6u` px background blur:** `blur` averages only four diagonal taps at `(±6u, ±6u)` texels with zero center weight and no intermediate taps, creating a 4-way ghosted echo rather than a Gaussian blur. Because the foreground mask is only `max(face, hairMask)`, the neck, ears, and shoulders are also ghosted as background.
+  5. **Non-square aspect-ratio shear on `roll`:** `vertexCode` applies `mat2(cos, sin, -sin, cos)` directly in clip space `[-1, 1]^2` without compensating for canvas aspect ratio (`width / height`), shearing facial proportions whenever `roll ≠ 0` on any non-square portrait.
+
+#### Blocker 3 — Clothed-Body Deformation Omits the Constrained 2D Triangle Mesh, Distorts Arms, and Breaks Example/Capture Switching (`lib/clothed-silhouette.ts`, `components/workstation.tsx`)
+- **Spec basis:** `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §2 (*"Use a 2D triangle mesh over each clothed silhouette... Sample outline points at ≤8 canonical px, insert the annotated extrema and centerline points, and triangulate inside the constrained outline including any gaps between limbs... waist and hip move the horizontal offset from the view's local centerline... enforce tested area/visibility bounds. Use the exact same geometry for target RGB/edge outputs."*).
+- **Defects:**
+  1. **Nearest-neighbor CPU scanlines instead of a 2D triangle mesh:** `paintGarment` performs a per-pixel JS loop with `Math.floor(sourceY)` / `Math.floor(sourceX)` nearest-neighbor sampling instead of triangulating inside the constrained silhouette. This causes nearest-neighbor aliasing, provides no mesh geometry for downstream Tier 2 edge/RGB parity, and runs `O(W·H)` JS polygon-interval tests on every frame (unbenchmarked at `1280×1280`).
+  2. **Arm/limb distortion from global scanline center:** `paintGarment` scales the entire horizontal scanline around a single scalar `center`. On silhouettes with arms clear of the waist/hips (including `components/garment-example.ts`, where arms span `y = 187..290` overlapping `waist = 266`), adjusting `waist` or `hip` stretches/compresses the arms and shifts limb gaps.
+  3. **Broken UI switching (`components/workstation.tsx`, `openGarment`):** Because `openGarment` guards `garmentExample()` with `if (!body.current)`, once a user imports a clothed capture (`body.current` populated), clicking **"Open garment example"** is a no-op that leaves the user's capture displayed while falsely reporting `"Independent synthetic garment example · visual units"`. Clicking the **Garment** view tab while tracing a capture also silently wipes `draft.current`.
+
+#### Blocker 4 — Face Mesh Displacements Are Unscaled by Face Size and Vulnerable to Sliver-Triangle Collapse (`lib/workstation-mesh.ts`)
+- **Spec basis:** Sprint 2 TPS/barycentric mesh warping and `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3 (*"Protect pupils, nostrils, oral opening and pose proxies... Bound the combined shipped domains to protect anchors, triangle area, no overlap and fixed outside boundary."*).
+- **Defects:**
+  1. **Global collapse on sliver triangles:** In `deformFace`, `valid = Math.abs(original) > 1e-11 && area(output, a, b, c) / original >= .2`. If any single Delaunay triangle among the 478 landmarks + 32 border vertices has `|original| <= 1e-11` (near-collinear landmarks), every `gain` step fails and `deformFace` executes `output.set(source); return 0;`, silently disabling all six facial geometry sliders for that portrait.
+  2. **Unscaled displacements and unpinned iris rims:** Pin displacements (`±0.018`, `±0.025`, etc.) are fixed fractions of image dimensions rather than normalized to face scale (`d_ref`), making deformation strength vary wildly with crop tightness. Only iris centers (`468`, `473`) are pinned while iris boundary landmarks (`469–472`, `474–477`) remain free to deform under nearby lower-lid (`145`, `374`) or cheek edits.
+
+#### Blocker 5 — Unsynchronized `Clear Session` Cancellation Drain, Incomplete State Reset, Permanent Detector Error Cache, and Missing Context-Loss Handling (`scripts/workstation-host.ts`, `components/workstation.tsx`, `lib/workstation-renderer.ts`)
+- **Spec basis:** Sprint 2 requirements (`late-callback cancellation tokens`, `instant Clear Session volatile memory wipe`) and `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §5 (*"Clear Session revokes the epoch before synchronizing cancellation and wiping copies... Handle late callbacks, duplicate submit, device/context loss, window close and crash."*).
+- **Defects:**
+  1. **Unsynchronized host clear drain:** `POST /session/clear` in `scripts/workstation-host.ts` increments `epoch++`, calls `operation?.abort()`, and immediately responds `204` **before** the active `/intake` finishes aborting/killing its decoder child, zeroing its buffers, and clearing `operation = undefined`. A new `/intake` submitted immediately after `Clear Session` can race the draining operation and fail with `429` (masked in `tests/workstation-integration.mjs` only because the test manually awaited `stalledClosed` before retrying).
+  2. **Incomplete UI clear:** `clear()` in `components/workstation.tsx` does not reset `referenceMonth` (leaving the operator's entered source age in state) and fires `/session/clear` without awaiting synchronization.
+  3. **Permanent detector failure cache:** `openPortrait()` assigns `detector.current ??= FilesetResolver.forVisionTasks(...)` without clearing `detector.current` on rejection, permanently wedging portrait loading after any transient load failure until `Clear Session` is clicked.
+  4. **No WebGL context-loss handling:** Neither `createPortraitRenderer` nor `components/workstation.tsx` handles `webglcontextlost` / `webglcontextrestored` (e.g., recovering or transitioning to Canvas2D with visible status).
+
+#### Blocker 6 — Missing Linked Loupe and Validity/Pose Diagnostics in Darkroom Workstation UI (`components/workstation.tsx`)
+- **Spec basis:** `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §1 (*"Keep Split Wipe, linked loupe, landmark and validity views, source and target ages, numeric edits, reset, Clear Session and keyboard access available"*).
+- **Defect:** `components/workstation.tsx` only offers `Edit view`, `Split wipe`, and `Landmarks` (dots on the canonical canvas). It omits the linked loupe, validity mask view, and pose/inner-canthal telemetry readout (which existed only in the legacy `app/inspection.tsx`, not in the Sprint 2 workstation).
+
+#### Blocker 7 — Missing Sprint 2 Verification Gates (`tests/workstation-integration.mjs`, `tests/production-core.test.ts`)
+- **Spec basis:** `PRODUCTION_INTERACTIVE_MASTERPLAN.md` §3 (*"Scripts test ±250/500/1000 ticks and co-edits against declared nonzero engineering and spatial tolerances... At 1024×1024 display equivalent, the 60 Hz gate is p95 app frame work <16 ms and p95 input-to-present ≤33.4 ms across uninterrupted 60 s scrubs... Golden GPU/CPU shape and color tolerances are verified"*) and §6 (*"Test denial before body on disallowed requests"*).
+- **Missing verifications:**
+  1. **60 s scrub benchmark is not at 1024×1024 display equivalent:** `tests/workstation-integration.mjs` runs at viewport `1440×900` where `.stage` is capped at `max-height: 67vh` (~603 px), exercises only `tick-cheek` on `reference.webp`, and measures JS submission time (`performance.measure`) without verifying 1024×1024 display-equivalent rendering or garment scrub performance.
+  2. **Zero unit tests for Sprint 2 core modules:** `lib/thin-plate.ts`, `lib/workstation-mesh.ts`, `lib/workstation-controls.ts`, `lib/workstation-renderer.ts`, and `lib/clothed-silhouette.ts` have no direct unit tests (no TPS zero-affine-moment/singularity tests, no `deformFace` area-preservation or protected-landmark invariance tests, no `garmentCapture` validation tests).
+  3. **Incomplete slider, invariance, and fallback tests:** `tests/workstation-integration.mjs` only tests `+1000` (not `±250/500/1000`, negative ticks, co-edits, directional regional deltas, or off-target drift), never checks **exact canonical RGB pixel equality** of WebGL2 neutral output against canonical source bytes, never tests Canvas2D fallback or GPU/CPU golden tolerance, never tests `Waist` or `Hip` or user `garmentCapture`, and never exercises age-timeline scrubbing or dated-history UI.
+  4. **Untested `workstation-host.ts` framing guards:** No tests verify rejection of duplicate headers, `Expect: 100-continue` (`417`), `Transfer-Encoding`, `Upgrade`, wrong `Host`, or `>8 MiB` (`413`) pre-body denials on `workstation-host.ts`.
+
+---
+
+### Non-Blocking Sprint 2 Observations
+
+- **Legacy Next.js UI & README drift (`app/studio.tsx`, `README.md`, `package.json`):** `npm start` and `README.md` still launch and document the older v2 Next.js UI containing cloud/Replicate billing UI (`$500.00` ledger HUD), a 5-minute session render expiry timer (`expiry = 300_000`), an apparent-age estimator button, and a `"Lean Athlete −15% BF"` preset, while the Sprint 2 workstation is launched separately via `npm run start:workstation`. Plan to retire or replace `app/` so there is one unambiguous solo-operator workstation surface.
+- **Decoder child OS hardening (`lib/photos.ts`):** `mediaProcess` uses Node `--permission` (`--allow-addons`, `--allow-fs-read`, `--max-old-space-size=96`, 8 s timeout), which is solid for Sprint 2, but does not yet enforce Windows Job Object CPU/memory/process limits or a zero-network restricted token as specified in Masterplan §5 (track for Sprint 4 native packaging/hardening).
+
+---
+
+### Work Properly Scheduled for Subsequent Sprints (Not Counted as Sprint 2 Blockers)
+
+- **Tier 2 Local HD Synthesis (`renderer/` — Sprint 3):** Discrete RX 9070 XT (`gfx1201`) discovery child & `HIP_VISIBLE_DEVICES` isolation, SDXL 1.0 FP16 UNet + ControlNet Union ProMax + IP-Adapter Plus Face + forced FP32 VAE (`<= 13,500 MiB` VRAM ceiling, `DPMSolverMultistepScheduler`), CPU FP32 text encoders + OpenCLIP ViT-H + disjoint CPU `SFace` ONNX (`112×112`, `data`/`fc1`) verification, linear-light detail compositing (`H = G_0.8 - G_2.4`), and replacing the legacy v2 `renderer/pipeline.py` (InsightFace / Depth-Anything-V2 / `diffusers==0.43.0` / 576×768).
+- **Concurrent Tier 1 + Tier 2 Contention & 50+ Run Soak (Sprint 3 / 4):** 60 s WebGL2 scrub while RX 9070 XT denoising is active, DXGI/ETW adapter-wide memory peak telemetry, and worker crash/recovery join verification.
+- **Native Media Foundation Camera Capture & Offline Signed Installer (Sprint 4):** Native Windows Media Foundation single-frame capture, Ed25519-signed offline bundle manifest, bundled fixed-version WebView2 runtime + offline CPython 3.12 wheelhouse (`pip --no-index --require-hashes`), and Windows Job/restricted-token OS sandboxing for decoder/GPU children.
+- **Longitudinal Model Fitting & Perceptual/Scientific Calibration (Post-engineering / Paired-Cohort Phase):** Held-out cohort validation, empirical 90% interval coverage, and calibrated SFace/perceptual thresholds.
+
+
+#### Sprint 2 full verbatim transcript — deepseek/deepseek-v4.1-flash
+
+## Independent Sprint 2 Audit — ChronoMorph Studio
+
+### Score: **4 / 10**
+
+The automated Sprint 2 gate commands (`npx tsc --noEmit`, `npm test`, `npm run build`, plus native/integration tests) all pass. However, the independent review against the raw canonical specifications finds multiple architectural deviations and critical missing verifications. Under the AGENTS.md constitution, any solo‑user blocker, security violation, or disconnected control forces a score below 5.0. The implementation does not satisfy the canonical WebGL2 contract, the clothed‑body silhouette specification, or several mandatory security and memory‑wipe verification requirements.
+
+### Sprint 2 Blocker Count: **10**
+
+---
+
+### Exact Basis for Each Blocker
+
+1. **Clothed‑body silhouette deformation does not use the specified 2D triangle mesh.**
+   - **Specification:** PRODUCTION_INTERACTIVE_MASTERPLAN.md §2 requires a 2D triangle mesh over each clothed silhouette, sampling outline points at ≤8 canonical px, inserting annotated extrema/centerline points, triangulating inside the constrained outline (including gaps between limbs), and using the exact same geometry for target RGB/edge outputs. Pose‑specific silhouette, landmark height, and lateral widths must be computed independently at check time.
+   - **Implementation:** `lib/clothed-silhouette.ts` uses a scanline row‑interval warp with a clean‑plate interpolation. It does not triangulate, does not use a mesh, does not compute pose‑specific measurements, and provides no shared geometry for HD outputs.
+   - **Impact:** Fundamental architectural deviation; cannot meet the body‑shape specification or downstream HD compositing.
+
+2. **WebGL2 contract deviations.**
+   - **Specification:** MASTERPLAN §3 WebGL2 contract requires two packed RGBA8 mask atlases, RGBA8 proxy normals, one mip level, two RGBA8 work surfaces ≤1024 each side, and a second pass blending the mesh against a prepared background in linear RGB. Precomputed proxy‑normal lighting and ordered masked material gains are specified.
+   - **Implementation:** `lib/workstation-renderer.ts` uses a single portrait texture, no mask atlases, no proxy normals, no mipmaps, no offscreen work surfaces, a single pass, and allows textures up to 1280 px. Lighting is a simple azimuth term, not proxy‑normal based. Procedural masks replace atlases.
+   - **Impact:** The Tier 1 renderer does not conform to the canonical WebGL2 architecture, risking performance, regional accuracy, and future HD integration.
+
+3. **Missing verification of zero tokens in argv, URLs, browser storage, or logs.**
+   - **Specification:** Sprint 2 requirement: “zero tokens in argv, URLs, browser storage, or logs”.
+   - **Evidence:** Tests verify that the landing page does not contain the bearer token and that the host rejects invalid credentials. However, no test inspects the native launcher’s process arguments, the WebView2 profile’s browser storage, or the host/launcher log files for the bearer/CSRF tokens.
+   - **Impact:** A critical security claim is unverified.
+
+4. **Missing verification of instant Clear Session volatile memory wipe.**
+   - **Specification:** Sprint 2 requirement: “instant Clear Session volatile memory wipe”.
+   - **Evidence:** `tests/workstation-integration.mjs` verifies that Clear Session fences an unfinished intake and that subsequent requests cannot publish. It does **not** verify that image buffers, mesh arrays, embeddings, or other owned memory are zeroed after the click. The implementation zeroes several buffers, but no test confirms memory wipe.
+   - **Impact:** Core privacy/security requirement is unverified.
+
+5. **Missing verification of full [-1000,+1000] slider coupling.**
+   - **Specification:** MASTERPLAN §3: “Scripts test ±250/500/1000 ticks and co-edits against declared nonzero engineering and spatial tolerances”.
+   - **Evidence:** `tests/workstation-integration.mjs` tests each control at +1000 only. `tests/v2.test.ts` tests flagship sliders at their maximum. No tests exercise -1000 or intermediate values (±250, ±500) for all signed controls, nor do they verify co‑edit interactions.
+   - **Impact:** Slider coupling across the full specified range is not proven.
+
+6. **Missing verification of regional multi‑layer shader effects.**
+   - **Specification:** MASTERPLAN §3 requires separate regional masks for skin, wrinkle, pigment, sheen, hair, etc. (e.g., malar silhouette, periorbital, lower‑lid, vermilion).
+   - **Evidence:** `lib/workstation-renderer.ts` applies a single `face` mask and a single `hairMask` for all effects. Tests only check that the entire framebuffer changes when a slider moves; they do not verify that effects are confined to the intended facial regions.
+   - **Impact:** The “multi‑layer regional” requirement is not verified and likely not met.
+
+7. **Performance qualification not on target hardware and not under load.**
+   - **Specification:** MASTERPLAN §3: “At 1024×1024 display equivalent, the 60 Hz gate is p95 app frame work <16 ms and p95 input‑to‑present ≤33.4 ms across uninterrupted 60 s scrubs. Report p99 and dropped refresh runs. Test both idle and during sustained denoising on the same board.”
+   - **Evidence:** The 60‑second stress test (`CHRONOMORPH_STRESS=1`) runs in Edge headless via Playwright, not in the native WebView2 environment on Windows 11 with the RX 9070 XT. It tests idle scrubbing only; there is no test during sustained denoising (Tier 2 HD synthesis). The native canary performs only a quick launch check.
+   - **Impact:** The performance gate is not qualified on the target configuration or under the required concurrent load.
+
+8. **Missing verification of frozen background for portrait edits.**
+   - **Specification:** MASTERPLAN §3: “keeping background pixels outside the compositing seam completely frozen.”
+   - **Evidence:** The garment test verifies a background patch remains unchanged. There is no equivalent test for portrait edits. The portrait renderer warps the entire image through a single mesh, which may introduce subtle background movement under extreme face edits.
+   - **Impact:** The frozen‑background guarantee is unverified for the primary face‑editing workflow.
+
+9. **Missing verification of mesh validity under extreme edits.**
+   - **Specification:** MASTERPLAN §3: “Bound the combined shipped domains to protect anchors, triangle area, no overlap and fixed outside boundary.”
+   - **Evidence:** `lib/workstation-mesh.ts` includes a gain‑reduction loop that checks area ratio ≥0.2 and vertex bounds [0,1]. No test exercises this under ±1000 ticks for all face edits, nor does it verify no triangle overlap or boundary integrity.
+   - **Impact:** The robustness of the TPS/barycentric mesh under extreme slider values is unproven.
+
+10. **Missing verification of decoder child security.**
+    - **Specification:** MASTERPLAN §5: “Pin launcher and DLL paths, use minimal inherited handles, zero‑network restricted token and Windows Job CPU/time/process/memory constraints.”
+    - **Evidence:** `lib/photos.ts` spawns a Node child with `--permission` and file‑system restrictions, but no Windows Job object, restricted token, or network denial. No test verifies these constraints.
+    - **Impact:** The decoder child does not meet the specified isolation guarantees, and their absence is unverified.
+
+---
+
+### Work Scheduled for Subsequent Sprints (Not Sprint 2 Blockers)
+
+- **Tier 2 HD synthesis integration** (local ROCm worker, ControlNet Union, IP‑Adapter, SFace verification, full 1024×1024 target, Canny/Depth conditioning, regional ROI morph delta verification). The native host currently implements Tier 1 only.
+- **Linked loupe and validity views** in the workstation UI.
+- **Keyboard access during synthesis** and full accessibility audit.
+- **Final full‑product gate** across all sprints, including 20‑round adversarial council review.
+
+---
+
+### Summary
+
+The Phase 1 Sprint 2 automated gate passes, but the independent review against the raw canonical specifications identifies 10 blockers. The most severe are the non‑compliant clothed‑body silhouette implementation, deviations from the mandated WebGL2 contract, and missing verifications for critical security and memory‑wipe requirements. The score is **4 / 10**.
+
+
+
+#### Sprint 2 follow-up evidence
+
+The desktop entry point uses the portable native launcher. The revised synthetic portrait canary ran the actual Windows WebView2 handoff and canonical intake through a capability-free AppContainer assigned to a resource-limited Job before resume. The browser suite exercised direct GPU readback equality at the neutral source anchor, signed controls at ±250, ±500 and ±1000 on the synthetic portrait, material changes in a forced Canvas2D viewport, owned mutable buffer clearing, rejection of unauthorized loopback requests, cancellation of a partially submitted upload, and independent cloth controls. Updated garment contours are subdivided and triangulated before sampling. The WebGL2 path uses regional atlases, proxy normals and a two-pass seam blend. Source-derived body-fat estimates are absent from the desktop path.
+
+Actual executed checks passed TypeScript, 26 Node unit tests, 10 Python tests, the native build with 0 warnings, the Next and workstation builds, five loopback and browser tests, and the native synthetic canary. The headless Edge 60-second scrub reported ANGLE AMD Radeon RX 9070 XT D3D11, 17,531 measured frames, 0.2 ms p95 and p99 synchronized render work, 3.5 ms p95 headless cadence and zero intervals above 33.4 ms. A physical-display trace and simultaneous denoising remain for full-product qualification. Prior scores still describe their submitted snapshots. The repository's more recent council instructions cap every later packet below 11,000 characters.
+
+
+### Sprint 1 and Sprint 2 checkpoint for the quota reset
+
+The operator paused feature work at the end of the Sprint 2 engineering checkpoint. The desktop path includes the month-indexed trajectory and source anchor, four-proxy cranial fit with separate gaze diagnostics, canonical RGB intake, native WebView2 bootstrap, AppContainer and Job-contained decoder, WebGL2 and Canvas2D portrait rendering, linked loupe, and separate clothed-garment rendering. The legacy Next preview and its regression tests are included for continuity. No Sprint 3 production implementation began. The older renderer, controller and setup_local_models.py do not implement the new Tier 2 workstation contract.
+
+The checkpoint tree passed npx tsc --noEmit, npm test (26 passed, 0 skipped), .venv\Scripts\python.exe -m pytest -q (10 passed), npm run lint, npm run build, npm run build:native (0 warnings, 0 errors), npm run test:integration (5 passed, 0 skipped), and npm run test:native. The earlier synchronized headless RX 9070 XT trace is an engineering result. Physical-display input-to-present latency, concurrent denoising, final offline packaging, and the final three-model sign-off remain open. The independent Sprint 2 scores above apply to the submitted pre-fix snapshot. No post-fix numerical score was solicited.
+
+Council ledger at the pause is 12 of 20 invocations used, with 8 remaining under the original build cap. The quota reset does not erase the count. The live repository instructions require packets below 11,000 characters through scripts/council.mjs with exact named reviewers. Use concise raw specification excerpts, focused diffs and executed test logs. Preserve the zero-hint protocol. The full available Phase 0, Sprint 1 and Sprint 2 response text is already retained in this section. The paused checkpoint uses no further council calls.
+
+#### Resume Sprint 3
+
+1. Add scripts/setup_models.py and the trusted SHA-256 allowlist for the exact SDXL base, ControlNet Union ProMax, IP-Adapter Plus Face, ViT-H, MediaPipe and SFace artifacts in the masterplan. The upstream revision metadata matched all seven core tensor digests, totaling about 12.10 GiB before smaller assets. No full Tensor bundle was downloaded or staged. Verify actual local files and dependency pins before loading. Keep model files outside Git.
+2. Add the production Python worker and raw binary transport for a frozen Tier 1 revision over authenticated ephemeral numeric loopback. Use an inherited bootstrap channel, join cancelled generations before publishing, and retain a clearly labeled local parametric HD fallback when model files are unavailable. Scope acceptance evidence to the exact path executed.
+3. Discover the adapter in a fresh probe and set HIP_VISIBLE_DEVICES before the render process imports Torch. The real local component canary identified the RX 9070 XT as gfx1201 with 16,304 MiB and isolated it for an exact finite FP16 matrix product. Installed Python is 3.12.10 with Torch 2.13.0+rocm10.0.0. Existing Diffusers and MediaPipe versions in the development environment are 0.43.0 and 1.2.3. Commission the separately pinned production versions against the reference and actual driver profile.
+4. Wire the CPU FP32 text and ViT-H encoders, discrete-GPU FP16 denoiser and Union ProMax with IP-Adapter, and explicit GPU FP32 VAE phases. Prove the 13,500 MiB bound with real adapter-side measurements. Verify candidates through independent CPU SFace, held-out cranial drift and regional target-delta checks. Run pytest and live worker IPC before the Sprint 3 council gate. Follow with the Sprint 4 full-stack and commissioning gates before any production sign-off or push.

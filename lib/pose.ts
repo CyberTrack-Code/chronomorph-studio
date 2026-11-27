@@ -1,5 +1,5 @@
 type MeshPoint = { x: number; y: number };
-export const limits = { yaw: 15, pitch: 12, roll: 10, ipd: 90 };
+export const limits = { yaw: 15, pitch: 12, roll: 10, innerCanthal: 55 };
 
 export function analyzePose(data: readonly number[], points: readonly MeshPoint[], width: number, height: number) {
   if (data.length !== 16 || !data.every(Number.isFinite) || points.length !== 478 ||
@@ -24,11 +24,12 @@ export function analyzePose(data: readonly number[], points: readonly MeshPoint[
   const roll = Math.atan2(x[1], x[0]) * deg;
   const scale = Math.min(1, 1280 / Math.max(width, height));
   const ipd = Math.hypot((points[468].x - points[473].x) * width * scale, (points[468].y - points[473].y) * height * scale);
+  const innerCanthal = Math.hypot((points[133].x - points[362].x) * width * scale, (points[133].y - points[362].y) * height * scale);
   const warnings = [
     Math.abs(yaw) > limits.yaw && "Turn toward the camera",
     Math.abs(pitch) > limits.pitch && "Look directly at the camera",
     Math.abs(roll) > limits.roll && "Keep your head level",
-    ipd < limits.ipd && "Move closer to the camera"
+    innerCanthal < limits.innerCanthal && "Move closer to the camera"
   ].filter(Boolean) as string[];
-  return { pitch, yaw, roll, ipd, warnings };
+  return { pitch, yaw, roll, ipd, innerCanthal, warnings };
 }

@@ -5,12 +5,12 @@ import { z } from "zod";
 const artifact = z.string().regex(/^[0-9a-f]{64}$/);
 const timestamp = z.number().int().positive().safe();
 const evidence = z.object({
-  version: z.literal(1), issued: timestamp, expires: timestamp,
+  version: z.literal(1), matrixVersion: z.literal(2), issued: timestamp, expires: timestamp,
   sandboxEvidence: artifact, calibrationEvidence: artifact, licenseEvidence: artifact,
   hipSoakEvidence: artifact, modelBundle: artifact, decoderSha256: artifact
 }).strict();
 const cloud = z.object({
-  version: z.literal(1), issued: timestamp, expires: timestamp, provider: z.literal("replicate"),
+  version: z.literal(1), matrixVersion: z.literal(2), issued: timestamp, expires: timestamp, provider: z.literal("replicate"),
   model: artifact, profile: artifact, ceiling: z.number().int().min(1).max(500_000_000),
   bound: z.number().int().min(1).max(500_000_000),
   estimate: z.number().int().min(1), seconds: z.number().int().min(10).max(600),

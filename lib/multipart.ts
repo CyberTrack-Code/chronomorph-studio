@@ -22,7 +22,7 @@ export function multipart(data: Buffer, boundary: string) {
   const invalid = () => new StudioError("Multipart upload is malformed.", 400, "MULTIPART");
   if (!same(0, first)) throw invalid();
   let at = first.length;
-  for (let part = 0; part < 6; part++) {
+  for (let part = 0; part < 7; part++) {
     if (!same(at, CRLF)) throw invalid();
     const headersAt = at + CRLF.length;
     const separator = data.subarray(headersAt, headersAt + 4096 + DIVIDER.length).indexOf(DIVIDER);
@@ -33,8 +33,8 @@ export function multipart(data: Buffer, boundary: string) {
     const disposition = headers.filter(line => /^content-disposition:/i.test(line));
     const types = headers.filter(line => /^content-type:/i.test(line));
     if (disposition.length !== 1 || types.length > 1 || headers.length !== disposition.length + types.length) throw invalid();
-    const parsed = /^content-disposition: *form-data; *name="(mode|consent|controls|photos)"(?:; *filename="([^"]*)")?$/i.exec(disposition[0]);
-    if (!parsed || !["mode", "consent", "controls", "photos"].includes(parsed[1])) throw invalid();
+    const parsed = /^content-disposition: *form-data; *name="(mode|consent|controls|intake|photos)"(?:; *filename="([^"]*)")?$/i.exec(disposition[0]);
+    if (!parsed || !["mode", "consent", "controls", "intake", "photos"].includes(parsed[1])) throw invalid();
     const [, name, filename] = parsed;
     const beginning = end + DIVIDER.length;
     let next = data.indexOf(marker, beginning);

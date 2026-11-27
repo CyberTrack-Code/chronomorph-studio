@@ -11,12 +11,16 @@ class VerificationTests(unittest.TestCase):
         c, s = math.cos(yaw), math.sin(yaw)
         pose = np.array([[c, 0, s, 0], [0, 1, 0, 0], [-s, 0, c, -20], [0, 0, 0, 1.]])
         points = np.zeros((478, 2))
+        points[362, 0] = 55
         points[473, 0] = 90
         self.assertAlmostEqual(native_pose(pose, points).yaw, 10)
+        points[473, 0] = 0
+        self.assertAlmostEqual(native_pose(pose, points).yaw, 10)
+        points[362, 0] = 54
         points[473, 0] = 89
         with self.assertRaises(FaceError):
             native_pose(pose, points)
-        points[473, 0] = 100
+        points[362, 0] = 55
         pose[1, 1] = -1
         with self.assertRaises(FaceError):
             native_pose(pose, points)
@@ -43,3 +47,21 @@ class VerificationTests(unittest.TestCase):
         with self.assertRaises(FaceError):
             shape_metrics(landmarks, pose, landmarks, pose, float("nan"))
         self.assertAlmostEqual(cosine(np.full(512, 1e250), np.full(512, 1e-250)), 1, places=6)
+
+    def test_held_out_cranial_error_ignores_gaze_and_mobile_soft_tissue(self):
+        pose = Pose(0, 0, 0, 100)
+        source = np.zeros((478, 2))
+        source[[133, 362, 6, 197]] = [[20, 30], [60, 30], [40, 25], [42, 47]]
+        angle = .32
+        rotation = np.array([[math.cos(angle), -math.sin(angle)], [math.sin(angle), math.cos(angle)]])
+        target = 1.4 * (source @ rotation.T) + [7, -11]
+        target[327] += 300
+        target[468] += 200
+        rms, worst = shape_metrics(source, pose, target, pose, .01)
+        self.assertAlmostEqual(rms, 0)
+        self.assertAlmostEqual(worst, 0)
+        target[197, 0] += 5
+        self.assertGreater(shape_metrics(source, pose, target, pose, .01)[0], .035)
+        target[:, 0] *= -1
+        with self.assertRaises(FaceError):
+            shape_metrics(source, pose, target, pose, .01)

@@ -9,6 +9,8 @@ export const resultSchema = z.object({
   jpeg: z.string().min(20).max(3_400_000).regex(/^[A-Za-z0-9+/]+={0,2}$/),
   cosine: z.number().min(-1).max(1),
   geometryDrift: z.number().nonnegative().max(10),
+  geometryRmsPx: z.number().nonnegative().max(1000), baselineAge: z.number().min(18).max(120),
+  referenceIndex: z.number().int().min(0).max(2),
   geometryPassed: z.literal(true), fidelityPassed: z.literal(true), profile: z.string().regex(/^[0-9a-f]{64}$/)
 }).strict();
 
@@ -37,10 +39,10 @@ export function cloudConfig() {
   return policy && token && localConfig() ? { ...policy, token } : null;
 }
 
-export async function localCall(path: "/preflight" | "/predict", images: Buffer[], controls: Conditioning) {
+export async function localCall(path: "/preflight" | "/predict", images: Buffer[], controls: Conditioning, primaryIndex?: number) {
   const config = localConfig();
   if (!config) throw new StudioError("The approved local renderer is unconfigured.", 503, "LOCAL_DISABLED");
-  const body = JSON.stringify({ images: images.map(image => image.toString("base64")), controls });
+  const body = JSON.stringify({ images: images.map(image => image.toString("base64")), controls, primaryIndex });
   return new Promise<unknown>((resolve, reject) => {
     const failure = () => reject(new StudioError("The authenticated local renderer is unavailable.", 502, "LOCAL_WORKER"));
     let count = 0;

@@ -91,7 +91,7 @@ test("photos reject spoofed MIME and pixel bombs and strip EXIF GPS", async () =
   const meta = await sharp(clean).metadata();
   assert.equal(meta.exif, undefined);
   assert.equal(meta.icc, undefined);
-  const oversized = await sharp({ create: { width: 4100, height: 4000, channels: 3, background: "#fff" } })
+  const oversized = await sharp({ create: { width: 4097, height: 4096, channels: 3, background: "#fff" } })
     .png().toBuffer();
   await assert.rejects(sanitizePhoto(oversized, "image/png"), /dimensions/);
   await assert.rejects(sanitizePhoto(gps.subarray(0, 30), "image/jpeg"), /valid still/);
@@ -141,10 +141,13 @@ test("browser pose unpacks column-major yaw and excludes reflected and tiny face
   const c = Math.cos(a), s = Math.sin(a);
   const matrix = [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,-10,1];
   const points = Array.from({ length: 478 }, () => ({ x: 0, y: 0 }));
+  points[362].x = .15;
   points[473].x = .2;
   const pose = analyzePose(matrix, points, 800, 900);
   assert.ok(Math.abs(pose.yaw - 10) < 1e-8);
   assert.deepEqual(pose.warnings, []);
+  points[473].x = 0;
+  assert.deepEqual(analyzePose(matrix, points, 800, 900).warnings, []);
   assert.match(analyzePose(matrix, points, 200, 900).warnings.join(), /closer/);
   const reflected = [...matrix]; reflected[5] = -1;
   assert.throws(() => analyzePose(reflected, points, 800, 900), /reflected/);
@@ -152,7 +155,8 @@ test("browser pose unpacks column-major yaw and excludes reflected and tiny face
 
 test("render protocol refuses missing, foreign or failed verification", () => {
   const profile = "a".repeat(64);
-  const result = { jpeg: "a".repeat(30), cosine: .8, geometryDrift: .02, geometryPassed: true, fidelityPassed: true, profile };
+  const result = { jpeg: "a".repeat(30), cosine: .8, geometryDrift: .02, geometryRmsPx: 1.2, baselineAge: 44,
+    referenceIndex: 0, geometryPassed: true, fidelityPassed: true, profile };
   assert.equal(validatePrediction(result, profile).cosine, .8);
   assert.throws(() => validatePrediction(result, "b".repeat(64)), /accepted/);
   assert.throws(() => validatePrediction({ ...result, geometryPassed: false }, profile), /accepted/);

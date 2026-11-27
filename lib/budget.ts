@@ -15,10 +15,13 @@ type JobRow = {
 
 export class Budget {
   private db: DatabaseSync;
+  private memoryOnly: boolean;
   constructor(path = process.env.STUDIO_DB || resolve(".studio", "ledger.sqlite")) {
+    this.memoryOnly = path === ":memory:";
     if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path, { timeout: 5000 });
     this.db.exec(`
+      PRAGMA temp_store=MEMORY;
       PRAGMA busy_timeout=5000;
       PRAGMA journal_mode=WAL;
       PRAGMA synchronous=FULL;
@@ -165,4 +168,18 @@ export class Budget {
     });
   }
   close() { this.db.close(); }
+
+  clearPrivate(principal: string, now: number, onlyId?: string) {
+    if (!this.memoryOnly) throw new Error("Private clearing requires a memory-only ledger.");
+    return this.tx(() => {
+      const matches = this.db.prepare(`SELECT id FROM studio_jobs
+        WHERE principal=? AND phase='FINAL' AND created<=? AND (? IS NULL OR id=?)`)
+        .all(principal,now,onlyId??null,onlyId??null) as unknown as {id:string}[];
+      for (const {id} of matches) {
+        this.db.prepare("DELETE FROM studio_events WHERE job_id=?").run(id);
+        this.db.prepare("DELETE FROM studio_jobs WHERE id=?").run(id);
+      }
+      return matches.map(row => row.id);
+    });
+  }
 }
