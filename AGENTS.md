@@ -1,21 +1,35 @@
-﻿# Adaptive Sol + Hydrogen Engineering Protocol
+# AGENTS.md — ChronoMorph Studio engineering constitution
 
-Scale reasoning depth dynamically to match the exact complexity of the current step—never waste heavy reasoning tokens on boilerplate, and never under-think critical architecture or security.
+[Production Interactive Masterplan](PRODUCTION_INTERACTIVE_MASTERPLAN.md) governs implementation. [Signal Ranking Matrix](SIGNAL_RANKING_MATRIX.md) governs signal meaning and research scope. The earlier masterplan and debate scores are historical.
 
-### Critical Windows PowerShell Rule for Calling Gemini (`agy -p`)
-NEVER pass multi-line or quoted strings directly to `agy -p "..."` or `agy -p '...'` (Windows PowerShell truncates/breaks long quoted arguments). Always write your prompt to a temporary `.txt` file first and pipe it via stdin:
-`Get-Content -Raw -LiteralPath .tmp_agy_prompt.txt | agy -p`
-(Delete `.tmp_agy_prompt.txt` after the debate completes.)
+## Product contract
 
-### Task-Matched Intelligence Scaling
-- **Boilerplate, Config & Styling (`low`/`medium` effort):** File scaffolding, package installation, UI layout tweaks, and routine CRUD routes.
-- **Core Business Logic & Integration (`high` effort):** Multi-file state flows, API integrations, database queries, and debugging test failures.
-- **Architecture & Security Audits (`xhigh` max effort):** Reserved strictly for Step 1 (System Blueprint) and Step 5 (Final Security & Bug Audit).
+- One operator, one Windows 11 workstation, an AMD RX 9070 XT (RDNA 4, gfx1201, 16 GB) and no paid-service dependency. Provide one reproducible local install and launch, offline operation after provisioning, and repeated edits/renders during the same session. Require no custody or billing service, other person, desktop switch, per-enrollment quota, or elapsed-time session destruction. Timeout individual operations.
+- Tier 1 targets a 60 Hz WebGL2 mesh and appearance preview, with the measured sub-16 ms budget and an honestly labeled Canvas2D fallback. Tier 2 uses the discrete Radeon for HD diffusion from the same immutable scene revision, including warped RGB, regional contours, qualified depth where available and a source-aligned reference crop. Verify real output during coupled end-to-end tests.
+- Every shipped appearance edit and accepted product signal must affect the appropriate pixels in both tiers on informative, supported test fixtures. QC, timeline and calibration change admissible observations, geometry, weighting or rendering support. Research and evaluation entries keep the purposes in the matrix. Missing evidence, absent modalities and local zero derivatives must be explicit. No dead controls, fake depth, invented biological coefficients, or fallback presented as a passed HD render.
+- Separate growth, adult aging and reverse reconstruction. Preserve the editable 12–85 timeline in the illustrative workflow. State consent and source constraints and show supported prediction intervals only with paired, held-out evidence. Use age neither as a hidden classifier authorization nor as a hard rejector via an apparent-age regressor.
 
-### Execution Workflow
-1. **Architecture & Contract Lock-In (Sol -> Hydrogen `xhigh`):** Expand the user's idea into a clean architecture, database schema, and typed API contract. Write the blueprint to `.tmp_agy_prompt.txt` and pipe it to `agy -p` (`gemini-4-hydrogen`) for a strict, zero-trust adversarial review. Hydrogen MUST identify at least 3 concrete security flaws, race conditions, or edge cases before signing off.
-2. **10/10 Consensus Sign-Off (Max 2 Rounds):** Incorporate Hydrogen's feedback, write Round 2 to `.tmp_agy_prompt.txt`, and pipe to `agy -p` until both agree it is 10/10 (strictly cap at 2 review rounds).
-3. **Exclusive Builder Rule:** Only Codex (`gpt-6.2-sol`) may write or edit files. Never allow Gemini to edit files directly.
-4. **Adaptive Production Build & Verification:** Build the app cleanly, install dependencies, and run linters, type-checks, and tests until everything passes.
-5. **Final Targeted Audit & Mandatory GitHub Delivery:** Pipe critical code diffs and test results to `agy -p` via `.tmp_agy_prompt.txt` for a final bug hunt, patch any real issues, remove `.tmp_agy_prompt.txt`, and use `gh` (GitHub CLI) to create/push to a private GitHub repository under the active account and output the live clickable URL.
-6. **Transparent Debate Log:** Save the full prompt-and-critique conversation between Sol and Hydrogen (Round 1, Round 2, and Final Audit) into `DEBATE_LOG.md` in the project root.
+## Runtime, math and evidence
+
+- Pin a vendor Windows/driver/Python/wheel profile and separately qualify the exact machine. Record supported and measured facts separately. Bind HIP visibility before import, probe the actual device and adapter, assert each module/device/dtype, and measure the 13,500 MiB VRAM ceiling including reservations, external workspaces and concurrent preview. CPU FP32 for both text encoders, ViT-H, MediaPipe and SFace. GPU FP16 for UNet, Union and IP-Adapter projection, FP32 VAE encode/decode. No silent alternate backend.
+- Fit proper, guarded similarity only on approved external cranial alignment proxies. Inner canthi 133/362 and dorsum 6/197 are candidates. Iris centers 468/473 may support a separately characterized gaze-sensitive QC/readout. Exclude nostril wings, mouth corners and other mobile tissues from rigid alignment and rejection. Guard rank, laterality, pose and scale, then measure held-out external residuals. Never infer bone or metric depth from RGB landmarks. Treat 0.035 as an engineering maximum pending independent calibration. Use disjoint SFace and regional edit fidelity without equating cosine with identity proof.
+- Fit forward age transitions with link-transformed state, integrated OU velocity, SITAR stature where supported, and break-separated likelihoods. Reverse via forward-conditioned smoothing under a matched joint prior. Retain exact same-age no-op, joint session error, uncertainty and separated baselines. Use synthetic fixtures for engineering evidence only.
+- Separate confirmed metadata, downloaded byte integrity, usage rights, runtime qualification, and validated perceptual or scientific claims. Record each missing item. Keep specs under 6,500 words and link existing research.
+
+## Security and data
+
+- Numeric 127.0.0.1 only. Validate authority, request framing, Origin and per-boot/session CSPRNG proofs before application body reads. Compare canonical fixed-size tokens in constant time. Enforce decoder magic/structure, decoded-size and process quotas. Normalize orientation and color, and strip all EXIF/GPS/ICC and other identifying metadata from canonical pixels. Keep runtime offline, including logging, browser assets and model loading.
+- Keep images, derived biometric features and job artifacts in owned memory. Revoke publication and access atomically on clear/cancel/revision changes as appropriate, terminate or drain owners, zero owned mutable storage, release browser/GPU resources, and test crash/late callbacks. Document limits of managed copies, paging, dumps and GPU physical erasure.
+- PyTorch checkpoints are safetensors only. Disallow pickle, generic remote code, auto-downloads and fallback formats. Allow only independently pinned, parser-specific SFace ONNX and official MediaPipe task binaries outside the PyTorch loader. Verify SHA-256 and sizes for every allowed dependency and model/config artifact on a read-only trusted install path. Require appropriate upstream terms and locked transitive builds.
+
+## Independent critique and publication
+
+Run an independent Sol audit before reading the reviewer answer. For each review start `.tmp_agy_prompt.txt` with `Do not use tools.` and include an exact frozen candidate, end marker and explicit rubric. Keep redesign submissions below 7,500 words and record UTF-8 bytes, digest, response events, exit status and marker. Never interpolate the prompt into shell arguments. Use a fresh agy turn. Invoke the following process with Node's argument array so Windows preserves `-p=` as the explicit empty print value.
+
+```text
+agy --model claude-opus-4-6-thinking --mode plan --print-timeout 300s --input-format stream-json --output-format stream-json -p=
+```
+
+Read the file with Node as UTF-8. Call `spawn('agy.exe', args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })`. Write exactly one line with `JSON.stringify({event:'user', message:{role:'user', content:[{type:'text', text:prompt}]}}) + '\n'` and close stdin. Keep command arguments as separate array items. Capture stdout/stderr separately. Parse stdout line by line and require one successful terminal `event:"result"` with a nonempty `result.response`. Corroborate the requested model against `agy models` and stream metadata when supplied. Reject an incomplete/truncated response, failed transport, tool-use turn, model substitution or missing final marker acknowledgment. Log actual evidence and limits of provider attribution. Use sanitized architecture only, with no credentials, images or biometric payloads.
+
+Any solo-operation blocker, disconnected control or retained production signal, failed real-time/HD architecture, flawed anatomical/statistical gate, hardware conflict or blocking bureaucracy forces a score below 5.0. Design sign-off requires explicit 10.0 / 10, independent Sol agreement and zero unresolved design blockers. For this redesign the designated reviewer is Claude Opus 4.6 Thinking. Future cross-model release reviews also require the independently requested Gemini Hydrogen reviewer when applicable. Preserve failed scores, complete prompts/responses and the scope of later approval. Design sign-off never activates an unevidenced runtime. Delete sprint-owned `.tmp_*` before staging and commit only the authorized files.
