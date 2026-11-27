@@ -17,4 +17,4 @@ if (-not $studio.WaitForExit(30000)) {
     throw 'Native canary exceeded its operation deadline.'
 }
 if ($studio.ExitCode -ne 0) { throw "Native canary failed with exit $($studio.ExitCode). $($diagnostics.Result)" }
-'Native WebView2 bootstrap and synthetic portrait WebGL2 canary passed.'
+'Native WebView2 bootstrap, synthetic portrait WebGL2 and exact no-edit HD comparison passed.'

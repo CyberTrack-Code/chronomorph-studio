@@ -229,6 +229,18 @@ export function createPortraitRenderer(canvas: HTMLCanvasElement, image: ImageDa
         readback.fill(0);
       }
     },
+    capture() {
+      const rgba = new Uint8Array(image.data.length);
+      const frame = new ImageData(width, height);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+      if (gl.isContextLost()) { rgba.fill(0); throw Error("The preview graphics context was lost."); }
+      const row = 4 * width;
+      for (let y = 0; y < height; y++) {
+        frame.data.set(rgba.subarray(y * row, (y + 1) * row), (height - y - 1) * row);
+      }
+      rgba.fill(0);
+      return frame;
+    },
     syncFrame() { gl.finish(); },
     dispose() {
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -354,6 +366,7 @@ export function createCanvasPortraitRenderer(canvas: HTMLCanvasElement, image: I
       }
       context.restore();
     },
+    capture() { return context.getImageData(0, 0, width, height); },
     dispose() {
       context.clearRect(0, 0, width, height);
       source.width = 1;

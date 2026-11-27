@@ -99,6 +99,9 @@ button.clear { border-color: #746158; color: #efc9b8; }
 .loupe canvas { width: clamp(5rem, 10vw, 10rem); border: 1px solid #35443f; }
 .loupe figcaption { color: #adc1b8; font-size: .8rem; }
 .loupe label { display: flex; align-items: center; gap: .35rem; margin: .4rem 0; }
+.hd-result { margin: 0; }
+.hd-result canvas { display: block; max-width: 100%; max-height: 70vh; object-fit: contain; }
+.hd-result figcaption { margin-block: .5rem; color: #d6e4dc; }
 
 @media (max-width: 69rem) {
   .layout { grid-template-columns: minmax(14rem, 2.4fr) minmax(13rem, 1fr); }

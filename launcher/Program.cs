@@ -90,7 +90,7 @@ internal sealed partial class StudioWindow : Form
         string bundled = Path.Combine(root, ".runtime", "webview2");
         if (File.Exists(Path.Combine(bundled, "msedgewebview2.exe"))) return bundled;
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-            "Microsoft", "EdgeWebView", "Application", "158.0.4370.33");
+            "Microsoft", "EdgeWebView", "Application", "158.0.4370.45");
     }
 
     private async Task StartServer(CancellationToken cancellation)
@@ -209,12 +209,33 @@ internal sealed partial class StudioWindow : Form
             const string ready = """
                 (() => {
                     const canvas = document.querySelector("[aria-label='WebGL2 portrait illustration']");
-                    return canvas && !canvas.hidden && canvas.width >= 128 && canvas.height >= 128;
+                    const generate = [...document.querySelectorAll("button")].find(value => value.textContent === "Generate HD");
+                    if (!canvas || canvas.hidden || canvas.width < 128 || canvas.height < 128 || !generate || generate.disabled)
+                        return false;
+                    generate.click();
+                    return true;
                 })()
                 """;
             while (timer.Elapsed < TimeSpan.FromSeconds(22) && !closing)
             {
-                if (await web.ExecuteScriptAsync(ready) == "true") { Environment.ExitCode = 0; break; }
+                if (await web.ExecuteScriptAsync(ready) == "true") break;
+                await Task.Delay(100, lifetime.Token);
+            }
+            const string hd = """
+                (() => {
+                    const result = document.querySelector("[aria-label='Frozen HD comparison']");
+                    const source = document.querySelector("[aria-label='Canonical portrait']");
+                    if (!result || !source || result.width < 128 ||
+                        !result.parentElement.textContent.includes("Canonical comparison")) return false;
+                    const read = canvas => canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+                    const actual = read(result), expected = read(source);
+                    try { return actual.length === expected.length && actual.every((value, index) => value === expected[index]); }
+                    finally { actual.fill(0); expected.fill(0); }
+                })()
+                """;
+            while (timer.Elapsed < TimeSpan.FromSeconds(30) && !closing)
+            {
+                if (await web.ExecuteScriptAsync(hd) == "true") { Environment.ExitCode = 0; break; }
                 await Task.Delay(100, lifetime.Token);
             }
             if (Environment.ExitCode != 0 && !closing)

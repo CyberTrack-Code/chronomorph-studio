@@ -4,6 +4,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { resolve } from "node:path";
 import { canonicalizePhoto } from "../lib/photos";
 import { MAX_FILE, StudioError } from "../lib/http";
+import { hdFrameLimit, hdHeaderSize, validateHdFrame } from "../lib/workstation-hd";
+import { runHd, type HdStage } from "./hd-child";
 
 const assetDirectory = resolve(".next", "workstation");
 const assets = new Map(Object.entries({
@@ -24,6 +26,7 @@ const csp = [
 const bearer = randomBytes(32), csrf = randomBytes(32);
 let origin = "";
 let operation: { controller: AbortController; settled: Promise<void> } | undefined;
+let hd: { controller: AbortController; settled: Promise<void>; phase: HdStage } | undefined;
 let epoch = 0;
 let shuttingDown = false;
 const headerNames = new Set(["host", "origin", "authorization", "x-studio-csrf", "content-length", "content-type"]);
@@ -76,6 +79,71 @@ async function readImage(request: IncomingMessage, length: number, signal: Abort
   }
 }
 
+async function renderHd(request: IncomingMessage, response: ServerResponse) {
+  const length = request.headers["content-length"];
+  if (!length || !/^[1-9][0-9]{0,6}$/.test(length) || Number(length) < hdHeaderSize || Number(length) > hdFrameLimit) {
+    response.setHeader("Connection", "close");
+    respond(response, 413);
+    return;
+  }
+  if (request.headers["content-type"] !== "application/octet-stream") {
+    response.setHeader("Connection", "close");
+    respond(response, 415);
+    return;
+  }
+  if (hd) { response.setHeader("Connection", "close"); respond(response, 429); return; }
+  const controller = new AbortController();
+  const { signal } = controller;
+  const { promise: settled, resolve: release } = Promise.withResolvers<void>();
+  const job = { controller, settled, phase: "preparing" as HdStage };
+  const ownEpoch = epoch;
+  hd = job;
+  const fence = () => controller.abort();
+  const abortRead = () => request.destroy();
+  let packet: Buffer | undefined, pixels: Buffer | undefined;
+  response.once("close", fence);
+  const uploadTimeout = setTimeout(fence, 12_000);
+  try {
+    signal.addEventListener("abort", abortRead, { once: true });
+    try {
+      packet = await readImage(request, Number(length), signal);
+    } finally {
+      clearTimeout(uploadTimeout);
+      signal.removeEventListener("abort", abortRead);
+    }
+    let frame;
+    try {
+      frame = validateHdFrame(packet);
+    } catch {
+      respond(response, 400, "The frozen HD frame was invalid.");
+      return;
+    }
+    const result = await runHd(packet, frame.flags, frame.target, origin, signal, phase => { job.phase = phase; });
+    pixels = result.pixels;
+    if (signal.aborted || epoch !== ownEpoch || response.destroyed) { respond(response, 409); return; }
+    const header = Buffer.alloc(8);
+    header.writeUInt32BE(frame.width, 0);
+    header.writeUInt32BE(frame.height, 4);
+    response.writeHead(200, {
+      "Content-Type": "application/octet-stream", "Content-Length": header.length + pixels.length,
+      "Cache-Control": "no-store", "X-HD-Result": result.kind, "X-HD-Revision": String(frame.revision),
+    });
+    response.write(header);
+    await new Promise<void>(done => {
+      response.once("close", done);
+      response.end(pixels, done);
+    });
+  } catch {
+    if (!response.headersSent && !response.destroyed) respond(response, signal.aborted ? 409 : 400);
+  } finally {
+    response.removeListener("close", fence);
+    packet?.fill(0);
+    pixels?.fill(0);
+    hd = undefined;
+    release();
+  }
+}
+
 async function serve(request: IncomingMessage, response: ServerResponse) {
   response.setHeader("Content-Security-Policy", csp);
   response.setHeader("Referrer-Policy", "no-referrer");
@@ -103,7 +171,7 @@ async function serve(request: IncomingMessage, response: ServerResponse) {
     stream.pipe(response);
     return;
   }
-  if (request.method !== "POST" || !["/intake", "/session/clear"].includes(request.url)) {
+  if (request.method !== "POST" || !["/intake", "/session/clear", "/hd", "/hd/status", "/hd/cancel"].includes(request.url)) {
     response.setHeader("Connection", "close");
     respond(response, 404);
     return;
@@ -117,16 +185,27 @@ async function serve(request: IncomingMessage, response: ServerResponse) {
     respond(response, 403, "Workstation credentials were rejected.");
     return;
   }
-  if (request.url === "/session/clear") {
+  if (request.url === "/hd") { await renderHd(request, response); return; }
+  if (request.url !== "/intake") {
     if ((request.headers["content-length"] ?? "0") !== "0") {
       response.setHeader("Connection", "close");
       respond(response, 400);
       return;
     }
-    epoch++;
-    const pending = operation;
-    pending?.controller.abort();
-    await pending?.settled;
+    if (request.url === "/hd/status") {
+      response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      response.end(JSON.stringify({ phase: hd?.phase ?? "idle" }));
+      return;
+    }
+    const hdPending = hd;
+    hdPending?.controller.abort();
+    if (request.url === "/session/clear") {
+      epoch++;
+      const pending = operation;
+      pending?.controller.abort();
+      await pending?.settled;
+    }
+    await hdPending?.settled;
     respond(response, 204);
     return;
   }
@@ -213,6 +292,7 @@ function close() {
   shuttingDown = true;
   epoch++;
   operation?.controller.abort();
+  hd?.controller.abort();
   bearer.fill(0);
   csrf.fill(0);
   server.close();

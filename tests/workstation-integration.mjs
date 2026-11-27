@@ -8,9 +8,12 @@ import { test } from "node:test";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
 
-async function launchHost() {
+async function launchHost(env = {}) {
   const child = spawn(process.execPath, [".next/workstation-host.mjs"], {
-    stdio: ["pipe", "pipe", "pipe"], windowsHide: true,
+    stdio: ["pipe", "pipe", "pipe"], windowsHide: true, env: { ...process.env, ...env },
+  });
+  child.stderr.on("data", chunk => {
+    if (env.CHRONOMORPH_HD_DIAGNOSTICS === "1") process.stderr.write(chunk);
   });
   const lines = createInterface({ input: child.stdout });
   const stop = async () => {
@@ -33,6 +36,50 @@ async function launchHost() {
     throw error;
   }
 }
+
+test("HD host rejects invalid framing and joins a cancelled partial upload before reuse", async () => {
+  const host = await launchHost();
+  const { proof } = host;
+  const headers = { Origin: proof.origin, Authorization: "Bearer " + proof.bearer,
+    "X-Studio-CSRF": proof.csrf, "Content-Type": "application/octet-stream" };
+  const origin = new URL(proof.origin);
+  const post = (path, body, input = headers) => fetch(proof.origin + path, { method: "POST", headers: input, body });
+  const packet = Buffer.alloc(60 + 6 * 128 * 128);
+  packet.write("CMH1");
+  [128, 128, 420, 420].forEach((value, i) => packet.writeUInt16BE(value, 4 + i * 2));
+  packet.writeUInt32BE(1, 12);
+  packet.writeUInt16BE(1, 16);
+  packet.fill(90, 60);
+  let pending;
+  try {
+    assert.equal((await post("/hd", packet, { ...headers, Origin: "http://127.0.0.1:1" })).status, 403);
+    assert.equal((await post("/hd", Buffer.alloc(59))).status, 413);
+    assert.equal((await post("/hd", packet, { ...headers, "Content-Type": "image/png" })).status, 415);
+    assert.equal((await post("/hd", Buffer.alloc(60))).status, 400);
+    pending = request(origin + "hd", { method: "POST", headers: { ...headers, "Content-Length": packet.length } });
+    pending.on("error", () => {});
+    pending.write(packet.subarray(0, 61));
+    let phase;
+    for (let n = 0; n < 20; n++) {
+      phase = (await (await post("/hd/status")).json()).phase;
+      if (phase === "preparing") break;
+      await new Promise(done => setTimeout(done, 25));
+    }
+    assert.equal(phase, "preparing");
+    assert.equal((await post("/hd", packet)).status, 429);
+    assert.equal((await post("/session/clear")).status, 204);
+    assert.equal((await (await post("/hd/status")).json()).phase, "idle");
+    const retry = await post("/hd", packet);
+    assert.equal(retry.status, 200);
+    assert.equal(retry.headers.get("x-hd-result"), "anchor");
+    assert.equal(retry.headers.get("x-hd-revision"), "1");
+    assert.deepEqual(Buffer.from(await retry.arrayBuffer()).subarray(8), packet.subarray(60 + 3 * 128 * 128));
+  } finally {
+    pending?.destroy();
+    packet.fill(0);
+    await host.stop();
+  }
+});
 
 async function connectPage(page, proof) {
   await page.addInitScript(credentials => {
@@ -262,5 +309,48 @@ test("Canvas2D fallback paints material changes and cleans up its owned frames",
   } finally {
     await browser?.close();
     await stop();
+  }
+});
+
+test("HD comparison freezes the Tier 1 layout, retains an earlier revision and clears owned output", async () => {
+  const live = process.env.CHRONOMORPH_LIVE_HD === "1";
+  const host = await launchHost(live ? { CHRONOMORPH_HD_DIAGNOSTICS: "1" } :
+    { CHRONOMORPH_HD_PYTHON: "C:/ChronoMorph-fixture/absent-python.exe" });
+  let browser;
+  try {
+    browser = await chromium.launch({ channel: "msedge", headless: true });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await connectPage(page, host.proof);
+    await page.getByText("Portrait ready · WebGL2", { exact: true }).waitFor();
+    const generate = page.getByRole("button", { name: "Generate HD" });
+    const frozen = page.getByLabel("Frozen HD comparison");
+    await generate.click();
+    await page.getByText(/Canonical comparison · no edit · Revision/).waitFor();
+    assert.equal(await page.evaluate(() => {
+      const result = document.querySelector('[aria-label="Frozen HD comparison"]');
+      const source = document.querySelector('[aria-label="Canonical portrait"]');
+      const read = canvas => canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      const a = read(result), b = read(source);
+      return a.length === b.length && a.every((value, i) => value === b[i]);
+    }), true);
+    const anchor = await frozen.evaluate(canvas => canvas.toDataURL());
+    await page.getByRole("spinbutton", { name: "Wrinkles in ticks" }).fill("500");
+    await page.getByText(/Earlier edits/).waitFor();
+    await generate.click();
+    if (live) {
+      const outcome = page.locator(".hd-result figcaption");
+      await page.waitForFunction(() => /Local parametric HD|Generated HD illustration/.test(
+        document.querySelector(".hd-result figcaption")?.textContent ?? ""), undefined, { timeout: 160000 });
+      assert.match(await outcome.textContent(), /Generated HD illustration · local ROCm engineering checks passed/);
+    } else {
+      await page.getByText(/Local parametric HD · ROCm worker unavailable/).waitFor();
+    }
+    assert.notEqual(await frozen.evaluate(canvas => canvas.toDataURL()), anchor);
+    await page.getByRole("button", { name: "Clear Session" }).click();
+    assert.equal(await frozen.isVisible(), false);
+    assert.deepEqual(await frozen.evaluate(canvas => [canvas.width, canvas.height]), [1, 1]);
+  } finally {
+    await browser?.close();
+    await host.stop();
   }
 });

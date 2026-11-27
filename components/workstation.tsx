@@ -10,6 +10,7 @@ import { compileFaceMesh, deformFace, type MorphMesh } from "../lib/workstation-
 import { createCanvasPortraitRenderer, createPortraitRenderer } from "../lib/workstation-renderer";
 import { garmentCapture, paintGarment, type GarmentFrame } from "../lib/clothed-silhouette";
 import { garmentExample } from "./garment-example";
+import { freezeHdFrame, hdAnchor, hdGarment } from "../lib/workstation-hd";
 import "./workstation.css";
 
 type Credentials = { origin: string; bearer: string; csrf: string };
@@ -19,6 +20,21 @@ type WebView = {
   removeEventListener(name: "message", listener: (event: MessageEvent) => void): void;
 };
 type Painter = ReturnType<typeof createPortraitRenderer> | ReturnType<typeof createCanvasPortraitRenderer>;
+type HdResult = { frame: ImageData; revision: number; label: string };
+const hdLabels: Record<string, string> = {
+  anchor: "Canonical comparison · no edit",
+  garment: "Local parametric HD · garment illustration",
+  rocm: "Generated HD illustration · local ROCm engineering checks passed",
+  assets: "Local parametric HD · required local model files are missing or invalid",
+  verification: "Local parametric HD · generated detail did not pass verification",
+  memory: "Local parametric HD · GPU memory budget reached",
+  runtime: "Local parametric HD · ROCm worker unavailable",
+  watchdog: "Local parametric HD · ROCm deadline exceeded",
+};
+const phaseLabels: Record<string, string> = {
+  preparing: "Preparing local HD…", denoising: "Generating local detail…",
+  decoding: "Decoding local detail…", verifying: "Checking local detail…",
+};
 const exampleStature = monotoneCurve([[120, 140], [165, 154], [195, 172], [255, 179], [540, 179], [780, 177], [1050, 173]]);
 const exampleSitar = { sizeCm: 0, timingMonths: 0, logSpeed: 0 };
 const exampleHair = [[382,17],[459,20],[520,38],[567,62],[600,114],[630,180],[633,248],[610,295],[588,339],
@@ -127,12 +143,18 @@ function App() {
   const marks = useRef<HTMLCanvasElement>(null);
   const loupeBefore = useRef<HTMLCanvasElement>(null);
   const loupeAfter = useRef<HTMLCanvasElement>(null);
+  const hdCanvas = useRef<HTMLCanvasElement>(null);
+  const hdTask = useRef<AbortController | undefined>(undefined);
+  const hdOutput = useRef<HdResult | undefined>(undefined);
+  const revision = useRef(0);
   const raf = useRef<number>(0);
   const frameState = useRef({ targetMonth: 420, referenceMonth: 420, edits: neutralEdits, view: "portrait",
     inspect: "edit", x: 50, y: 50, renderer: "empty", useStature: false });
   const path = useRef<ReturnType<typeof compileAgeTrajectory> | undefined>(undefined);
   const [ready, setReady] = useState(false);
   const [hasPortrait, setHasPortrait] = useState(false);
+  const [portraitPose, setPortraitPose] = useState<Portrait["pose"] | undefined>(undefined);
+  const [garmentKind, setGarmentKind] = useState<"example" | "capture" | undefined>(undefined);
   const [hairAvailable, setHairAvailable] = useState(false);
   const [consent, setConsent] = useState(false);
   const [view, setView] = useState<"portrait" | "garment">("portrait");
@@ -146,6 +168,7 @@ function App() {
   const [status, setStatus] = useState("Waiting for the private workstation window.");
   const [annotation, setAnnotation] = useState<"outline" | "waist" | "hip" | null>(null);
   const [history, setHistory] = useState<PortraitObservation[]>([]);
+  const ownedHistory = useRef<PortraitObservation[]>([]);
   const [historyMonth, setHistoryMonth] = useState(360);
   const [historyRadius, setHistoryRadius] = useState(0);
   const [historyScale, setHistoryScale] = useState(1);
@@ -153,6 +176,12 @@ function App() {
   const [breakMonth, setBreakMonth] = useState<number | null>(null);
   const [ageMode, setAgeMode] = useState("");
   const [useStature, setUseStature] = useState(false);
+  const [hdStatus, setHdStatus] = useState("");
+  const [shownHd, setShownHd] = useState<{
+    revision: number; label: string; scene: string; observations: PortraitObservation[];
+  } | undefined>(undefined);
+  const [generating, setGenerating] = useState(false);
+  const sceneKey = [view, referenceMonth, targetMonth, breakMonth, useStature, ...editKeys.map(key => edits[key])].join("/");
 
   function paint() {
     raf.current = 0;
@@ -222,10 +251,101 @@ function App() {
     if (!raf.current) raf.current = requestAnimationFrame(paint);
   }, [hasPortrait, history, referenceMonth, breakMonth]);
 
+  function discardHd() {
+    hdTask.current?.abort();
+    hdTask.current = undefined;
+    hdOutput.current?.frame.data.fill(0);
+    hdOutput.current = undefined;
+    if (hdCanvas.current) { hdCanvas.current.width = 1; hdCanvas.current.height = 1; }
+  }
+
+  function replaceHdSource() {
+    revision.current++;
+    discardHd();
+    setGenerating(false);
+    setHdStatus("");
+    setShownHd(undefined);
+  }
+
+  async function generateHd() {
+    const proof = credentials.current;
+    const state = frameState.current;
+    const scene = state.view === "portrait" ? portrait.current : body.current;
+    if (!proof || !scene || hdTask.current) return;
+    const snapshot = ++revision.current;
+    const active = new AbortController();
+    hdTask.current = active;
+    setGenerating(true);
+    setHdStatus(phaseLabels.preparing);
+    let packet: Uint8Array<ArrayBuffer> | undefined;
+    let readback: ImageData | undefined;
+    let poll: ReturnType<typeof setInterval> | undefined;
+    try {
+      cancelAnimationFrame(raf.current);
+      paint();
+      const original = "painter" in scene ? scene.image : scene.frame.image;
+      const target = "painter" in scene ? (readback = scene.painter.capture()) : scene.output;
+      const equal = original.data.every((value, i) => value === target.data[i]);
+      const flags = equal ? hdAnchor : "painter" in scene ? 0 : hdGarment;
+      packet = freezeHdFrame(original, target, state.referenceMonth, state.targetMonth, snapshot, flags, state.edits);
+      readback?.data.fill(0);
+      const reply = authorized(proof, "/hd", {
+        body: packet, signal: active.signal, headers: { "Content-Type": "application/octet-stream" },
+      });
+      poll = setInterval(() => {
+        void authorized(proof, "/hd/status", { signal: active.signal }).then(async status => {
+          if (!status.ok) return;
+          const label = phaseLabels[(await status.json()).phase];
+          if (label && hdTask.current === active && !active.signal.aborted) setHdStatus(label);
+        }).catch(() => {});
+      }, 650);
+      const response = await reply;
+      if (!response.ok) throw Error("The saved HD revision could not be completed.");
+      const label = hdLabels[response.headers.get("X-HD-Result") ?? ""];
+      const frame = readFrame(await response.arrayBuffer());
+      if (active.signal.aborted || hdTask.current !== active ||
+          !label || response.headers.get("X-HD-Revision") !== String(snapshot)) {
+        frame.data.fill(0);
+        return;
+      }
+      hdOutput.current?.frame.data.fill(0);
+      hdOutput.current = { frame, revision: snapshot, label };
+      if (hdCanvas.current) usingFrame(hdCanvas.current, frame);
+      setShownHd({ revision: snapshot, label, scene: sceneKey, observations: history });
+      setHdStatus("");
+    } catch (error) {
+      if (!active.signal.aborted) setHdStatus(error instanceof Error ? error.message : "HD generation failed.");
+    } finally {
+      if (poll) clearInterval(poll);
+      packet?.fill(0);
+      readback?.data.fill(0);
+      if (hdTask.current === active) {
+        hdTask.current = undefined;
+        setGenerating(false);
+      }
+    }
+  }
+
+  async function cancelHd() {
+    const proof = credentials.current;
+    const active = hdTask.current;
+    if (!proof || !active) return;
+    const epoch = generation.current;
+    hdTask.current = undefined;
+    active.abort();
+    try { await authorized(proof, "/hd/cancel"); }
+    catch { /* The aborted generation already fences publication. */ }
+    if (!hdTask.current) setGenerating(false);
+    if (credentials.current === proof && epoch === generation.current && !hdTask.current) {
+      setHdStatus("HD generation cancelled.");
+    }
+  }
+
   function wipeLocal() {
     generation.current++;
     importTask.current?.abort();
     importTask.current = undefined;
+    discardHd();
     cancelAnimationFrame(raf.current);
     raf.current = 0;
     const oldPortrait = portrait.current;
@@ -247,6 +367,7 @@ function App() {
     const oldDetector = detector.current;
     detector.current = undefined;
     void oldDetector?.then(value => value.close()).catch(() => {});
+    clearHistory();
     if ((window as Window & { studioFrameProbe?: boolean }).studioFrameProbe) {
       const zeroed = (data: ArrayLike<number> & { every(test: (value: number) => boolean): boolean }) =>
         data.every(value => value === 0);
@@ -257,6 +378,15 @@ function App() {
           zeroed(oldBody.frame.triangles) && zeroed(oldBody.output.data),
       } }));
     }
+  }
+
+  function clearHistory() {
+    for (const visit of ownedHistory.current) {
+      visit.measurements.jaw = 0;
+      visit.measurements.gray = 0;
+      visit.measurements.wrinkle = 0;
+    }
+    ownedHistory.current = [];
   }
 
   useEffect(() => {
@@ -346,6 +476,7 @@ function App() {
       const pose = analyzePose(matrix.data, points, frame.width, frame.height);
       if (pose.warnings.length) throw Error(pose.warnings.join(". ") + ".");
       const mesh = compileFaceMesh(points, frame.width, frame.height);
+      replaceHdSource();
       wipePortrait(portrait.current);
       portrait.current = undefined;
       let painter: Painter;
@@ -374,8 +505,10 @@ function App() {
       portrait.current = { image: frame, mesh, positions: new Float32Array(mesh.source.length), points, painter, hair, pose };
       frame = undefined;
       setHasPortrait(true);
+      setPortraitPose(pose);
       setHairAvailable(!!hair);
       if (!hair) setEdits(previous => ({ ...previous, styling: 0, gray: 0, density: 0 }));
+      clearHistory();
       setHistory([]);
       setView("portrait");
       setMode(rendering);
@@ -431,7 +564,8 @@ function App() {
         scale: { id: "matched", ratio: historyScale },
         quality, measurements: measured,
       };
-      setHistory(previous => [...previous, observation]);
+      ownedHistory.current = [...ownedHistory.current, observation];
+      setHistory(ownedHistory.current);
       setStatus(quality > 0 ? "Dated optical observation added." : "Dated observation has insufficient geometry for conditioning.");
     } catch (error) {
       if (generation.current === current) setStatus(error instanceof Error ? error.message : "The dated observation could not be added.");
@@ -446,12 +580,14 @@ function App() {
     draft.current = undefined;
     setAnnotation(null);
     if (!body.current?.example) {
+      replaceHdSource();
       body.current?.frame.image.data.fill(0);
       body.current?.frame.cleanPlate.data.fill(0);
       body.current?.frame.triangles.fill(0);
       body.current?.output.data.fill(0);
       const frame = garmentExample();
       body.current = { frame, output: new ImageData(frame.image.width, frame.image.height), example: true };
+      setGarmentKind("example");
       usingFrame(garment.current!, frame.image);
     }
     setView("garment");
@@ -475,6 +611,8 @@ function App() {
       body.current?.output.data.fill(0);
       body.current?.frame.triangles.fill(0);
       body.current = undefined;
+      setGarmentKind(undefined);
+      replaceHdSource();
       draft.current?.frame.data.fill(0);
       draft.current = { frame: image, outline: [] };
       usingFrame(garment.current!, image);
@@ -522,6 +660,7 @@ function App() {
     try {
       const frame = garmentCapture(pending.frame, pending.outline, pending.waist!, y);
       body.current = { frame, output: new ImageData(frame.image.width, frame.image.height), example: false };
+      setGarmentKind("capture");
       draft.current = undefined;
       setAnnotation(null);
       setStatus("Clothed capture ready · visual units");
@@ -533,14 +672,18 @@ function App() {
 
   function clear() {
     wipeLocal();
+    setGenerating(false);
+    setHdStatus("");
+    setShownHd(undefined);
     setHasPortrait(false);
+    setPortraitPose(undefined);
+    setGarmentKind(undefined);
     setHairAvailable(false);
     setView("portrait");
     setMode("empty");
     setAnnotation(null);
     setConsent(false);
     setEdits(neutralEdits);
-    for (const visit of history) { visit.measurements.jaw = 0; visit.measurements.gray = 0; visit.measurements.wrinkle = 0; }
     setHistory([]);
     setBreakMonth(null);
     setHistoryMonth(360);
@@ -653,9 +796,9 @@ function App() {
             aria-label="Cranial proxies in cyan and gaze diagnostics in pink" />
           {!hasPortrait && view === "portrait" && <p>Open an example or import a portrait.</p>}
         </div>
-        {view === "portrait" && inspection === "validity" && portrait.current && <p className="status">
-          Yaw {portrait.current.pose.yaw.toFixed(1)}° · Pitch {portrait.current.pose.pitch.toFixed(1)}° ·
-          Roll {portrait.current.pose.roll.toFixed(1)}° · Inner canthi {portrait.current.pose.innerCanthal.toFixed(1)} px
+        {view === "portrait" && inspection === "validity" && portraitPose && <p className="status">
+          Yaw {portraitPose.yaw.toFixed(1)}° · Pitch {portraitPose.pitch.toFixed(1)}° ·
+          Roll {portraitPose.roll.toFixed(1)}° · Inner canthi {portraitPose.innerCanthal.toFixed(1)} px
         </p>}
         {view === "garment" && annotation === "outline" && <button type="button" onClick={() => {
           if ((draft.current?.outline.length ?? 0) < 8) { setStatus("Trace at least eight points."); return; }
@@ -675,7 +818,7 @@ function App() {
               onChange={event => setLoupe({ ...loupe, y: +event.target.value })} /></label>
           </div>
         </div>}
-        {(view === "portrait" || useStature && body.current?.example) && <div className="timeline">
+        {(view === "portrait" || useStature && garmentKind === "example") && <div className="timeline">
           <label>Source age <input type="number" min={FIRST_MONTH} max={LAST_MONTH} value={referenceMonth}
             aria-label="Source age in months" onChange={event => age("reference", +event.target.value)} />
             <span>{yearLabel(referenceMonth)}</span></label>
@@ -686,11 +829,22 @@ function App() {
           {view === "portrait" && ageMode === "overlap-illustration" && <span>Overlapping dates · reference month {referenceMonth}</span>}
         </div>}
         <p className="status" role="status">{status}</p>
+        <div className="tools">
+          <button type="button" onClick={() => void generateHd()}
+            disabled={!ready || generating || (view === "portrait" ? !hasPortrait : !garmentKind || !!annotation)}>Generate HD</button>
+          {generating && <button type="button" onClick={() => void cancelHd()}>Cancel HD</button>}
+        </div>
+        <p className="status" aria-live="polite">{hdStatus}</p>
+        <figure className="hd-result" hidden={!shownHd}>
+          <canvas ref={hdCanvas} aria-label="Frozen HD comparison" />
+          {shownHd && <figcaption>{shownHd.label} · Revision {shownHd.revision}
+            {(shownHd.scene !== sceneKey || shownHd.observations !== history) && " · Earlier edits"}</figcaption>}
+        </figure>
       </section>
       <aside className="adjustments" aria-label="Adjustments">
         <h2>{view === "portrait" ? "Portrait edits" : "Clothed silhouette"}</h2>
         {renderControls(view === "portrait" ? "face" : "body")}
-        {view === "garment" && body.current?.example && <label className="consent"><input type="checkbox"
+        {view === "garment" && garmentKind === "example" && <label className="consent"><input type="checkbox"
           checked={useStature} onChange={event => setUseStature(event.target.checked)} />Apply the example stature curve</label>}
         {view === "portrait" && <><h2>Studio</h2>{renderControls("studio")}</>}
       </aside>
