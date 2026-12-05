@@ -69,8 +69,12 @@ ASSETS = (
 DEFAULT_ROOT = Path(__file__).absolute().parent.parent / "model-assets" / "workstation"
 
 
-def check_path(path):
+def check_path(path, boundary=None):
+    if boundary is not None and not path.is_relative_to(boundary):
+        raise ValueError("Model entry escaped the mounted runtime.")
     for entry in (*reversed(path.parents), path):
+        if boundary is not None and not entry.is_relative_to(boundary):
+            continue
         try:
             info = entry.lstat()
         except FileNotFoundError:
@@ -79,15 +83,15 @@ def check_path(path):
             raise ValueError("Model paths must not contain links or reparse points.")
 
 
-def check_file(path, asset):
-    check_path(path)
+def check_file(path, asset, boundary=None):
+    check_path(path, boundary)
     if not path.is_file() or path.stat().st_size != asset.size:
         return False
     with path.open("rb") as content:
         return file_digest(content, "sha256").hexdigest() == asset.sha256
 
 
-def verify(root):
+def verify(root, boundary=None):
     for asset in ASSETS:
-        if not check_file(root / asset.path, asset):
+        if not check_file(root / asset.path, asset, boundary):
             raise ValueError(f"Missing or mismatched local asset: {asset.path}")

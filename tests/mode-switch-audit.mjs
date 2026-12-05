@@ -1,0 +1,34 @@
+export default function modeSwitchAudit() {
+  const measure = element => {
+    const bounds = element.getBoundingClientRect();
+    return { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom };
+  };
+  const header = measure(document.querySelector(".topbar"));
+  const mode = document.querySelector(".tier-switch");
+  const bounds = measure(mode);
+  const options = [...mode.querySelectorAll("button")].map(option => {
+    const button = measure(option);
+    const range = document.createRange();
+    range.selectNodeContents(option);
+    const text = range.getBoundingClientRect();
+    return { button, textClearance: Math.min(text.left - button.left, button.right - text.right) };
+  });
+  const [left, right] = options.map(option => option.button);
+  const gap = right.left - left.right;
+  const inset = Math.min(bounds.left - header.left, header.right - bounds.right);
+  const overlap = gap < 0 && Math.max(left.top, right.top) < Math.min(left.bottom, right.bottom);
+
+  const colors = value => [...value.matchAll(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/g)]
+    .map(match => match.slice(1).map(Number));
+  const luma = rgb => rgb.map(value => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+  const ink = colors(getComputedStyle(mode.querySelector('[aria-pressed="true"]')).color)[0];
+  const endpoints = colors(getComputedStyle(mode, "::before").backgroundImage);
+  const contrast = endpoints.map(color => {
+    const lum = [luma(ink), luma(color)].sort((a, b) => a - b);
+    return (lum[1] + 0.05) / (lum[0] + 0.05);
+  }).sort((a, b) => a - b);
+  return { viewport: [innerWidth, innerHeight], options, gap, inset, overlap, contrast };
+}

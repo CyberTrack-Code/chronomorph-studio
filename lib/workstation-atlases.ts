@@ -32,7 +32,8 @@ export function buildAtlases(image: ImageData, region: readonly [number, number,
         const radius = Math.hypot((u - point.x) * scaleX, (v - point.y) * scaleY);
         protectedRegion = Math.max(protectedRegion, 1 - smoothstep(.72, 1.20, radius));
       }
-      const visible = (1 - protectedRegion) * (1 - smoothstep(.77, 1.05, Math.hypot(px, py)));
+      const radius = Math.hypot(px, py);
+      const visible = (1 - protectedRegion) * (1 - smoothstep(.77, 1.05, radius));
       const wrinkle = bell((Math.abs(px) - .63) * 4, (py + .18) * 4.5) + .5 * bell(px * 1.6, (py + .55) * 6);
       let coverage = 0;
       for (let k = 1; k < hairRuns.length; k += 2) {
@@ -47,6 +48,9 @@ export function buildAtlases(image: ImageData, region: readonly [number, number,
       skin[i + 3] = Math.round(255 * visible * bell((px - .13) * 2, (py + .16) * 2.65));
       hair[i] = Math.round(255 * coverage);
       hair[i + 1] = Math.round(255 * coverage * (1 - smoothstep(.4, 1.16, Math.abs(px))));
+      // Background defocus protects the entire face, including the eyes,
+      // nostrils and mouth deliberately excluded from skin material edits.
+      hair[i + 2] = Math.round(255 * Math.max(coverage, 1 - smoothstep(1.05, 1.28, radius)));
       const nx = unitInterval(.5 + px * .4) * 2 - 1, ny = unitInterval(.5 + py * .325) * 2 - 1;
       normals[i] = Math.round(127.5 * (nx + 1));
       normals[i + 1] = Math.round(127.5 * (ny + 1));

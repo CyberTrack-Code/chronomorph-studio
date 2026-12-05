@@ -142,7 +142,7 @@ export function compileAgeTrajectory({
   ) : [];
   const prior = channels.map(channel => curves[channel].evaluate(referenceMonth).value);
 
-  const corrections = channels.map((channel, index) => {
+  const corrections = channels.map(channel => {
     if (!source || comparable.length === 0) return undefined;
     const historyKnots: Knot[] = comparable.map(visit => {
       const month = center(visit.interval);

@@ -13,7 +13,7 @@ export function thinPlateSpline(points: readonly Point[], targets: readonly (rea
       targets.some(row => row.length !== channels || row.some(value => !Number.isFinite(value)))) {
     throw new RangeError("Invalid spline constraints.");
   }
-  const matrix = Array.from({ length: m }, (_, row) => new Float64Array(m + channels));
+  const matrix = Array.from({ length: m }, () => new Float64Array(m + channels));
   for (let row = 0; row < n; row++) {
     for (let col = 0; col < n; col++) matrix[row][col] = radial(points[row], points[col]);
     matrix[row][row] += smoothing;

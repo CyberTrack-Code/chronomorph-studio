@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ChronoMorphInstaller</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ChronoMorphMinimumEpoch Condition="'$(ChronoMorphMinimumEpoch)' == ''">1</ChronoMorphMinimumEpoch>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <EmbeddedResource Include="release-signing.pub" LogicalName="ChronoMorph.ReleasePublicKey" />
+    <EmbeddedResource Include="release-content-policy.json" LogicalName="ChronoMorph.ReleaseContentPolicy" />
+    <AssemblyMetadata Include="ChronoMorphMinimumEpoch" Value="$(ChronoMorphMinimumEpoch)" />
+  </ItemGroup>
+</Project>

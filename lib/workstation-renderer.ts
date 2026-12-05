@@ -45,7 +45,7 @@ void main() {
   if (neutral) { pixel = vec4(source, 1.0); return; }
   vec2 local = (uv - region.xy) / region.zw;
   vec4 masks = texture(skinAtlas, uv);
-  vec2 hairSupport = texture(hairAtlas, uv).rg;
+  vec3 hairSupport = texture(hairAtlas, uv).rgb;
   float face = masks.r;
   vec3 rgb = linearRGB(source);
   vec3 fine = rgb - 0.25 * (lightAt(uv + vec2(texel.x,0)) + lightAt(uv - vec2(texel.x,0)) +
@@ -60,7 +60,7 @@ void main() {
   float gray = dot(rgb, vec3(.2126,.7152,.0722));
   rgb += hairMask * (hair.x * (vec3(gray) - rgb + .16) - .085 * hair.y) + hairSupport.g * .22 * hair.z * fine;
   float blur = studio.x * 6.0;
-  if (blur > 0.0 && max(face, hairMask) < 1.0) {
+  if (blur > 0.0 && hairSupport.b < 1.0) {
     vec3 soft = vec3(0.0);
     float total = 0.0;
     for (int y = -2; y <= 2; ++y) {
@@ -72,7 +72,7 @@ void main() {
       }
     }
     soft /= total;
-    rgb = mix(rgb, soft, (1.0 - max(face, hairMask)) * studio.x);
+    rgb = mix(rgb, soft, (1.0 - hairSupport.b) * studio.x);
   }
   vec3 proxy = texture(normals, uv).rgb * 2.0 - 1.0;
   rgb *= whiteBalance * studio.w *
@@ -286,6 +286,7 @@ function paintCanvasMaterials(image: ImageData, graded: ImageData, atlases: Retu
       const hotspot = skinAtlas[i + 3] / 255;
       const tint = (data[i] - .5 * (data[i + 1] + data[i + 2])) / 255;
       const hairMask = hairAtlas[i] / 255;
+      const foreground = hairAtlas[i + 2] / 255;
       const shade = 1 + azimuth * .35 * ((normals[i] / 127.5 - 1) - .12 * (normals[i + 2] / 127.5 - 1)) * face;
       let gray = 0;
       for (let channel = 0; channel < 3; channel++) {
@@ -302,8 +303,8 @@ function paintCanvasMaterials(image: ImageData, graded: ImageData, atlases: Retu
       for (let channel = 0; channel < 3; channel++) {
         let color = material[channel] + hairMask * (age.gray * (gray - material[channel] + .16) -
           .085 * edits.density / 1000) + hairAtlas[i + 1] / 255 * .22 * edits.styling / 1000 * finer[channel];
-        if (blurRadius > 0 && Math.max(face, hairMask) < 1) {
-          const amount = (1 - Math.max(face, hairMask)) * blur;
+        if (blurRadius > 0 && foreground < 1) {
+          const amount = (1 - foreground) * blur;
           let softened = 0;
           for (const tap of gaussian) softened += tap.weight * sample(x + tap.x, y + tap.y, channel);
           softened /= gaussianSum;

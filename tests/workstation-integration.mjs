@@ -1,19 +1,33 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { execFile, spawn } from "node:child_process";
+import { readFile, writeFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { request } from "node:http";
 import { once } from "node:events";
 import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { promisify } from "node:util";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
+import modeSwitchAudit from "./mode-switch-audit.mjs";
 
 async function launchHost(env = {}) {
   const child = spawn(process.execPath, [".next/workstation-host.mjs"], {
     stdio: ["pipe", "pipe", "pipe"], windowsHide: true, env: { ...process.env, ...env },
   });
-  child.stderr.on("data", chunk => {
-    if (env.CHRONOMORPH_HD_DIAGNOSTICS === "1") process.stderr.write(chunk);
+  const traces = [];
+  let proof;
+  let leakedProof = false;
+  const diagnostics = createInterface({ input: child.stderr });
+  diagnostics.on("line", line => {
+    if (proof && (line.includes(proof.bearer) || line.includes(proof.csrf))) {
+      leakedProof = true;
+      return;
+    }
+    if (env.CHRONOMORPH_HD_DIAGNOSTICS === "1" && line.startsWith("trace ")) {
+      traces.push(line);
+      process.stderr.write(line + "\n");
+    }
   });
   const lines = createInterface({ input: child.stdout });
   const stop = async () => {
@@ -21,16 +35,18 @@ async function launchHost(env = {}) {
     child.stdin.end();
     await closed;
     lines.close();
+    diagnostics.close();
+    assert.equal(leakedProof, false, "The workstation host exposed a bootstrap proof in diagnostics.");
   };
   try {
     const [raw] = await once(lines, "line", { signal: AbortSignal.timeout(6000) });
-    const proof = JSON.parse(raw);
+    proof = JSON.parse(raw);
     assert.match(proof.origin, /^http:\/\/127\.0\.0\.1:\d{1,5}$/);
     assert.match(proof.bearer, /^[A-Za-z0-9_-]{43}$/);
     assert.match(proof.csrf, /^[A-Za-z0-9_-]{43}$/);
     assert.notEqual(proof.bearer, proof.csrf);
     assert.ok(!child.spawnargs.some(value => value.includes(proof.bearer) || value.includes(proof.csrf)));
-    return { proof, stop };
+    return { proof, stop, traces };
   } catch (error) {
     await stop();
     throw error;
@@ -97,6 +113,178 @@ async function connectPage(page, proof) {
   await page.getByRole("button", { name: "Open portrait example" }).click();
 }
 
+test("an expired boot proof is refused before reading the next session body", async () => {
+  const first = await launchHost();
+  await first.stop();
+  const second = await launchHost();
+  try {
+    assert.notEqual(first.proof.bearer, second.proof.bearer);
+    assert.notEqual(first.proof.csrf, second.proof.csrf);
+    const { origin, bearer, csrf } = second.proof;
+    for (const [name, authorization, token] of [
+      ["old pair", first.proof.bearer, first.proof.csrf],
+      ["old bearer", first.proof.bearer, csrf],
+      ["old CSRF", bearer, first.proof.csrf],
+    ]) {
+      const expired = request(origin + "/hd", { method: "POST", headers: {
+        Origin: origin, Authorization: "Bearer " + authorization, "X-Studio-CSRF": token,
+        "Content-Type": "application/octet-stream", "Content-Length": 61,
+      } });
+      try {
+        const completion = once(expired, "response", { signal: AbortSignal.timeout(5000) });
+        expired.flushHeaders();
+        const [response] = await completion;
+        response.resume();
+        assert.equal(response.statusCode, 403);
+        console.log(JSON.stringify({ expiredProof: name, status: response.statusCode, bodyBytesSent: 0 }));
+      } finally { expired.destroy(); }
+    }
+    const valid = await fetch(origin + "/hd/status", { method: "POST", headers: {
+      Origin: origin, Authorization: "Bearer " + bearer, "X-Studio-CSRF": csrf,
+    } });
+    assert.equal(valid.status, 200);
+    assert.deepEqual(await valid.json(), { phase: "idle" });
+  } finally { await second.stop(); }
+});
+
+test("gallery polish audit measures its responsive geometry, focus and real glass filter", async () => {
+  const host = await launchHost();
+  let browser;
+  try {
+    browser = await chromium.launch({ channel: "msedge", headless: true });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    await connectPage(page, host.proof);
+    await page.getByText("Portrait ready · WebGL2", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Split wipe" }).click();
+    for (const [width, height] of [[1440, 900], [320, 800]]) {
+      await page.setViewportSize({ width, height });
+      await page.getByRole("slider", { name: "Split" }).fill("37");
+      await page.keyboard.press("Tab");
+      await page.getByRole("button", { name: "Clear Session" }).focus();
+      await page.evaluate(() => scrollTo(0, 0));
+      const layout = await page.evaluate(() => {
+        const get = selector => document.querySelector(selector);
+        const rect = selector => get(selector).getBoundingClientRect();
+        const style = selector => getComputedStyle(get(selector));
+        const items = [...document.querySelectorAll("button, summary, input")].filter(element => {
+          const closed = element.closest("details:not([open])");
+          return (!closed || closed.querySelector("summary") === element)
+            && element.checkVisibility({ visibilityProperty: true });
+        });
+        const overlaps = [];
+        const narrowGaps = [];
+        items.forEach((first, index) => {
+          const a = first.getBoundingClientRect();
+          for (const second of items.slice(index + 1)) {
+            if (first.contains(second) || second.contains(first)) continue;
+            const b = second.getBoundingClientRect();
+            const horiz = Math.max(a.left, b.left) - Math.min(a.right, b.right);
+            const vert = Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom);
+            const pair = [first.id || first.getAttribute("aria-label") || first.textContent,
+              second.id || second.getAttribute("aria-label") || second.textContent];
+            if (horiz < 0 && vert < 0) overlaps.push(pair);
+            narrowGaps.push({ pair, px: Math.hypot(Math.max(0, horiz), Math.max(0, vert)) });
+          }
+        });
+        const bar = rect(".topbar"), button = rect(".clear"), focus = style(".clear");
+        const halo = parseFloat(focus.outlineWidth) + parseFloat(focus.outlineOffset);
+        const mode = rect(".tier-switch");
+        const inactive = get('.tier-switch button[aria-pressed="false"]');
+        const inactiveBox = inactive.getBoundingClientRect();
+        const textRange = document.createRange();
+        textRange.selectNodeContents(inactive);
+        const inactiveText = textRange.getBoundingClientRect();
+        const wipe = rect(".wipe"), divider = rect(".wipe-divider");
+        const stage = rect(".stage"), timeline = rect(".timeline"), track = rect("#target-age");
+        const ticks = [...document.querySelectorAll(".age-ticks span")].map(el => el.getBoundingClientRect());
+        return {
+          viewport: [innerWidth, innerHeight], documentWidth: document.documentElement.scrollWidth,
+          controls: items.length, overlaps, spacing: {
+            pairs: narrowGaps.length, smallest: narrowGaps.reduce((nearest, item) => item.px < nearest.px ? item : nearest),
+            under8: narrowGaps.filter(item => item.px < 8),
+          }, glass: [style(".topbar").backgroundColor, style(".topbar").backdropFilter,
+            style(".topbar").borderTopColor], accent: style(".wipe-divider").backgroundColor,
+          numbers: [style(".telemetry").fontVariantNumeric, style(".target-age output").fontVariantNumeric,
+            style(".tick-readout span").fontVariantNumeric],
+          telemetry: [style(".telemetry").color, style(".telemetry").fontSize, style(".telemetry").gap],
+          inactiveMode: {
+            color: getComputedStyle(inactive).color,
+            pillToHeader: bar.right - mode.right,
+            textToPill: mode.right - inactiveText.right,
+            textToButton: inactiveBox.right - inactiveText.right,
+          },
+          focus: [focus.outlineColor, focus.outlineWidth, focus.outlineOffset],
+          focusClearance: Math.min(button.left - bar.left, bar.right - button.right,
+            button.top - bar.top, bar.bottom - button.bottom) - halo,
+          wipeError: Math.abs(divider.left + divider.width / 2 - (wipe.left + wipe.width * 0.37)),
+          galleryAlign: Math.max(Math.abs(stage.left - timeline.left), Math.abs(stage.right - timeline.right)),
+          timelineTrackMargin: Math.min(track.left - timeline.left, timeline.right - track.right),
+          tickMinGap: Math.min(...ticks.slice(1).map((tick, i) => tick.left - ticks[i].right)),
+        };
+      });
+      const { under8, ...spacing } = layout.spacing;
+      console.log("gallery-layout " + JSON.stringify({ ...layout, spacing }));
+      const mode = await page.evaluate(modeSwitchAudit);
+      console.log("mode-switch " + JSON.stringify(mode));
+      assert.deepEqual(mode.viewport, [width, height]);
+      assert.equal(mode.overlap, false);
+      assert.ok(mode.gap >= 8 && mode.inset >= 8, JSON.stringify(mode));
+      assert.ok(mode.options.every(option => option.textClearance >= 8), JSON.stringify(mode));
+      assert.equal(mode.contrast.length, 2);
+      assert.ok(mode.contrast[0] >= 8.32 && mode.contrast[1] >= 12.10, JSON.stringify(mode));
+      assert.deepEqual(layout.viewport, [width, height]);
+      assert.ok(layout.documentWidth <= width);
+      assert.ok(layout.controls >= 20);
+      assert.deepEqual(layout.overlaps, []);
+      if (width === 320) {
+        assert.equal(layout.controls, 32);
+        assert.equal(spacing.pairs, 496);
+        assert.deepEqual(under8, [], "Every independent control pair needs at least 8 CSS px between bounding boxes.");
+      }
+      assert.deepEqual(layout.glass, ["rgba(255, 255, 255, 0.74)", "blur(22px) saturate(1.8)", "rgba(186, 230, 253, 0.8)"]);
+      assert.equal(layout.accent, "rgb(56, 189, 248)");
+      assert.deepEqual(layout.numbers, Array(3).fill("tabular-nums"));
+      assert.deepEqual(layout.telemetry, ["rgb(71, 85, 105)", "10.5px", "7.5px"]);
+      assert.equal(layout.inactiveMode.color, "rgb(71, 85, 105)");
+      assert.ok(layout.inactiveMode.pillToHeader >= 6 && layout.inactiveMode.textToPill >= 7
+        && layout.inactiveMode.textToButton >= 6, JSON.stringify(layout.inactiveMode));
+      assert.deepEqual(layout.focus, ["rgb(3, 105, 161)", "2px", "3px"]);
+      assert.ok(layout.focusClearance >= 4, "Clear Session keyboard focus needs space inside the header.");
+      assert.ok(layout.wipeError <= 0.5 && layout.galleryAlign <= 0.5);
+      assert.ok(layout.timelineTrackMargin >= 12 && layout.tickMinGap > 0);
+      if (process.env.CHRONOMORPH_GALLERY_CAPTURE === "1")
+        await page.screenshot({ path: `.next/chronomorph-polish-${width}.png`, animations: "disabled" });
+    }
+
+    await page.evaluate(() => {
+      const swatch = document.createElement("div");
+      swatch.id = "glass-audit";
+      Object.assign(swatch.style, { position: "fixed", left: "40px", top: "300px", width: "220px", height: "90px",
+        background: "repeating-linear-gradient(90deg, #05345a 0 4px, #fff 4px 8px)", zIndex: "10000" });
+      const glass = document.createElement("div");
+      glass.className = "topbar";
+      Object.assign(glass.style, { position: "absolute", inset: "0", borderRadius: "0" });
+      swatch.append(glass);
+      document.body.append(swatch);
+    });
+    const stripeContrast = async () => {
+      const png = await page.locator("#glass-audit").screenshot();
+      const { data, info } = await sharp(png).extract({ left: 40, top: 40, width: 140, height: 1 }).raw()
+        .toBuffer({ resolveWithObject: true });
+      const intensity = Array.from({ length: info.width }, (_, i) => data[i * info.channels]);
+      return Math.max(...intensity) - Math.min(...intensity);
+    };
+    const filtered = await stripeContrast();
+    await page.locator("#glass-audit .topbar").evaluate(element => { element.style.backdropFilter = "none"; });
+    const control = await stripeContrast();
+    assert.ok(control >= 40 && filtered <= control / 4, JSON.stringify({ control, filtered }));
+    console.log("gallery-glass-pixels " + JSON.stringify({ stripeRedChannelSpan: { filtered, control }, blur: "22px" }));
+  } finally {
+    await browser?.close();
+    await host.stop();
+  }
+});
+
 test("static workstation host authenticates before ingest and serves canonical bytes over live loopback", async () => {
   const { proof, stop } = await launchHost();
   const portrait = await readFile("public/demo/reference.webp");
@@ -108,6 +296,15 @@ test("static workstation host authenticates before ingest and serves canonical b
     const headers = { Origin: proof.origin, "Content-Type": "image/webp",
       Authorization: "Bearer " + proof.bearer, "X-Studio-CSRF": proof.csrf };
     const send = (path, values) => fetch(proof.origin + path, { ...values, method: "POST" });
+    const invalidHost = request(proof.origin + "/intake", { method: "POST",
+      headers: { ...headers, Host: "localhost", "Content-Length": portrait.length } });
+    try {
+      const reply = once(invalidHost, "response", { signal: AbortSignal.timeout(5000) });
+      invalidHost.flushHeaders();
+      const [response] = await reply;
+      response.resume();
+      assert.equal(response.statusCode, 403);
+    } finally { invalidHost.destroy(); }
     assert.equal((await send("/intake", { headers: { ...headers, Origin: "http://127.0.0.1:1" }, body: portrait })).status, 403);
     assert.equal((await send("/intake", { headers: { ...headers, "X-Studio-CSRF": "invalid" }, body: portrait })).status, 403);
     assert.equal((await send("/intake", { headers: { ...headers, Authorization: "Bearer invalid" }, body: portrait })).status, 403);
@@ -166,7 +363,12 @@ test("Edge executes real 478-landmark intake, WebGL2 same-age edits and the inde
     browser = await chromium.launch({ channel: "msedge", headless: true });
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = [];
+    let externalRequests = 0;
     page.on("pageerror", error => errors.push(error.message));
+    page.on("request", request => {
+      const url = new URL(request.url());
+      if ((url.protocol === "https:" || url.protocol === "http:") && url.origin !== proof.origin) externalRequests++;
+    });
     await connectPage(page, proof);
     const status = page.getByRole("status");
     try {
@@ -177,8 +379,105 @@ test("Edge executes real 478-landmark intake, WebGL2 same-age edits and the inde
     const preview = page.getByLabel("WebGL2 portrait illustration");
     await page.waitForFunction(() => typeof window.testAnchor === "boolean");
     assert.equal(await page.evaluate(() => window.testAnchor), true);
-    const before = await preview.screenshot();
+    const glass = await page.locator(".topbar").evaluate(element => {
+      const style = getComputedStyle(element);
+      return [style.backdropFilter, style.backgroundColor, style.borderTopColor];
+    });
+    assert.deepEqual(glass, ["blur(22px) saturate(1.8)", "rgba(255, 255, 255, 0.74)", "rgba(186, 230, 253, 0.8)"]);
+    const media = await page.context().newCDPSession(page);
+    await media.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
+    assert.deepEqual(await page.locator(".topbar").evaluate(bar => {
+      const style = getComputedStyle(bar);
+      return [style.backdropFilter, style.backgroundColor];
+    }), ["none", "rgb(255, 255, 255)"]);
+    await media.send("Emulation.setEmulatedMedia", { features: [] });
+    await media.detach();
+    assert.equal(await page.getByRole("button", { name: "Live 60Hz Preview" }).getAttribute("aria-pressed"), "true");
+    await page.getByRole("button", { name: "HD RX 9070 XT Render" }).click();
+    await page.getByText("Generate HD to compare a frozen edit.").waitFor();
+    assert.equal(await preview.isVisible(), false);
+    await page.getByRole("button", { name: "Live 60Hz Preview" }).click();
+    const signed = page.locator("#tick-cheek");
+    await page.evaluate(async () => {
+      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      await frame();
+      await frame();
+      performance.clearMeasures("studio-frame-work");
+      const range = document.getElementById("tick-cheek");
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      for (const value of [-300, 100, 400, 500]) {
+        set.call(range, String(value));
+        range.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      await frame();
+      await frame();
+    });
+    assert.equal(await page.evaluate(() => performance.getEntriesByName("studio-frame-work").length), 1);
+    assert.equal(await page.getByRole("spinbutton", { name: "Cheek fullness in ticks" }).inputValue(), "500");
+    for (const [tick, start, end] of [[-500, "25%", "50%"], [250, "50%", "62.5%"]]) {
+      await signed.fill(String(tick));
+      await page.waitForFunction(value => document.querySelector("#tick-cheek").closest(".adjustment")
+        .querySelector(".tick-readout input").valueAsNumber === value, tick);
+      assert.deepEqual(await signed.evaluate(element => [element.style.getPropertyValue("--fill-start"),
+        element.style.getPropertyValue("--fill-end"), element.closest(".adjustment").querySelector(".tick-readout span").textContent]),
+      [start, end, tick > 0 ? "+" + tick : String(tick)]);
+    }
+    await signed.press("ArrowRight");
+    assert.equal(await signed.inputValue(), "251");
+    await signed.dblclick({ position: { x: 25, y: 10 } });
+    assert.equal(await signed.inputValue(), "0");
+    const age = page.locator("#target-age");
+    await age.press("Home");
+    assert.equal(await age.inputValue(), "144");
+    await age.press("End");
+    assert.equal(await age.inputValue(), "1020");
+    await age.dblclick({ position: { x: 25, y: 10 } });
+    assert.equal(await age.inputValue(), "420");
+    await page.getByText("Cranial & Growth", { exact: true }).click();
+    assert.equal(await signed.isVisible(), false);
+    await page.getByText("Cranial & Growth", { exact: true }).click();
     await page.getByRole("button", { name: "Split wipe" }).click();
+    await page.locator(".wipe-divider").waitFor();
+    if (process.env.CHRONOMORPH_GALLERY_CAPTURE === "1") {
+      await page.screenshot({ path: ".next/chronomorph-gallery-desktop.png", animations: "disabled" });
+      await page.keyboard.press("Tab");
+      const clear = page.getByRole("button", { name: "Clear Session" });
+      await clear.focus();
+      assert.equal(await clear.evaluate(element => getComputedStyle(element).outlineColor), "rgb(3, 105, 161)");
+      await page.screenshot({ path: ".next/chronomorph-gallery-focus.png", animations: "disabled" });
+      await page.setViewportSize({ width: 390, height: 844 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await page.screenshot({ path: ".next/chronomorph-gallery-mobile.png", animations: "disabled" });
+      const narrowBefore = await preview.screenshot();
+      await signed.fill("500");
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      assert.ok(!(await preview.screenshot()).equals(narrowBefore), "The narrow gallery must render the cheek edit.");
+      await page.getByRole("button", { name: "Reset All" }).click();
+      await page.keyboard.press("Tab");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const scaling = await page.context().newCDPSession(page);
+      try {
+        const sizes = [];
+        for (const [percent, width, height] of [[125, 1152, 720], [150, 960, 600]]) {
+          const ratio = percent / 100;
+          await scaling.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: ratio, mobile: false });
+          assert.deepEqual(await page.evaluate(() => ({ width: innerWidth, ratio: devicePixelRatio,
+            overflows: document.documentElement.scrollWidth > innerWidth })), { width, ratio, overflows: false });
+          await clear.focus();
+          assert.equal(await clear.evaluate(element => getComputedStyle(element).outlineColor), "rgb(3, 105, 161)");
+          const { data } = await scaling.send("Page.captureScreenshot", { format: "png", fromSurface: true });
+          const image = Buffer.from(data, "base64");
+          const { width: pixelsWide, height: pixelsHigh } = await sharp(image).metadata();
+          assert.deepEqual([pixelsWide, pixelsHigh], [width * ratio, height * ratio]);
+          sizes.push(image);
+          await writeFile(`.next/chronomorph-gallery-scale-${percent}.png`, image);
+        }
+        assert.ok(!sizes[0].equals(sizes[1]), "The scaled layouts produced identical screenshots.");
+      } finally {
+        await scaling.send("Emulation.clearDeviceMetricsOverride");
+        await scaling.detach();
+      }
+    }
     await page.getByRole("slider", { name: "Split" }).fill("100");
     await page.getByLabel("Canonical portrait").waitFor();
     await page.getByRole("button", { name: "Edit view" }).click();
@@ -188,13 +487,20 @@ test("Edge executes real 478-landmark intake, WebGL2 same-age edits and the inde
       databases: (await indexedDB.databases()).length,
       workers: (await navigator.serviceWorker.getRegistrations()).length,
     })), { query: "", hash: "", local: 0, session: 0, cookies: "", databases: 0, workers: 0 });
+    for (const group of ["Skin & Aging", "Expression & Gaze", "Relighting & Studio"]) {
+      await page.getByText(group, { exact: true }).click();
+    }
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const before = await preview.screenshot();
     await page.getByRole("spinbutton", { name: "Exposure in ticks" }).fill("650");
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     const after = await preview.screenshot();
     assert.ok(!after.equals(before), "Exposure did not reach the framebuffer.");
-    await page.getByRole("button", { name: "Reset edits" }).click();
-    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-    assert.ok((await preview.screenshot()).equals(before), "Neutral reset pixels diverged.");
+    const anchorRestored = page.evaluate(() => new Promise(resolve => {
+      window.addEventListener("studio-anchor-probed", event => resolve(event.detail), { once: true });
+    }));
+    await page.getByRole("button", { name: "Reset All" }).click();
+    assert.equal(await anchorRestored, true, "Neutral reset pixels diverged.");
     const renderCases = [
       "Cheek fullness", "Cheek definition", "Periorbital fullness", "Jaw contour", "Lip fullness",
       "Fine texture", "Wrinkles", "Pigment contrast", "Sheen", "Gray hair", "Visible hair density",
@@ -207,7 +513,7 @@ test("Edge executes real 478-landmark intake, WebGL2 same-age edits and the inde
         await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
         assert.ok(!(await preview.screenshot()).equals(before), name + " did not reach the framebuffer at " + value + ".");
       }
-      await page.getByRole("button", { name: "Reset edits" }).click();
+      await page.getByRole("button", { name: "Reset All" }).click();
     }
     if (process.env.CHRONOMORPH_STRESS === "1") {
       const timing = await page.evaluate(async () => {
@@ -268,10 +574,17 @@ test("Edge executes real 478-landmark intake, WebGL2 same-age edits and the inde
     }));
     await page.getByRole("button", { name: "Clear Session" }).click();
     await page.getByText("Session cleared.", { exact: true }).waitFor();
-    assert.deepEqual(await cleared, { portrait: true, garment: true });
+    assert.deepEqual(await cleared, { portrait: true, garment: true, hd: true });
     assert.equal(await preview.isVisible(), false);
     assert.equal(await garment.isVisible(), false);
+    await page.getByRole("button", { name: "Open portrait example" }).click();
+    await page.getByText("Portrait ready · WebGL2", { exact: true }).waitFor();
+    assert.deepEqual(await page.evaluate(() => new Promise(resolve => {
+      window.addEventListener("studio-owned-frames-cleared", event => resolve(event.detail), { once: true });
+      window.dispatchEvent(new Event("pagehide"));
+    })), { portrait: true, garment: true, hd: true });
     assert.deepEqual(errors, []);
+    assert.equal(externalRequests, 0, "The workstation page attempted a non-loopback HTTP request.");
   } finally {
     await browser?.close();
     await stop();
@@ -295,17 +608,19 @@ test("Canvas2D fallback paints material changes and cleans up its owned frames",
     await page.getByText("Portrait ready · Canvas2D fallback", { exact: true }).waitFor();
     const preview = page.getByLabel("Canvas2D portrait illustration");
     const original = await preview.screenshot();
+    await page.getByText("Skin & Aging", { exact: true }).click();
+    await page.getByText("Relighting & Studio", { exact: true }).click();
     for (const name of ["Wrinkles", "Sheen", "Gray hair", "White balance"]) {
       await page.getByRole("spinbutton", { name: name + " in ticks" }).fill("1000");
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
       assert.ok(!(await preview.screenshot()).equals(original), name + " did not reach Canvas2D.");
-      await page.getByRole("button", { name: "Reset edits" }).click();
+      await page.getByRole("button", { name: "Reset All" }).click();
     }
     const cleared = page.evaluate(() => new Promise(resolve => {
       window.addEventListener("studio-owned-frames-cleared", event => resolve(event.detail), { once: true });
     }));
     await page.getByRole("button", { name: "Clear Session" }).click();
-    assert.deepEqual(await cleared, { portrait: true, garment: true });
+    assert.deepEqual(await cleared, { portrait: true, garment: true, hd: true });
   } finally {
     await browser?.close();
     await stop();
@@ -314,6 +629,7 @@ test("Canvas2D fallback paints material changes and cleans up its owned frames",
 
 test("HD comparison freezes the Tier 1 layout, retains an earlier revision and clears owned output", async () => {
   const live = process.env.CHRONOMORPH_LIVE_HD === "1";
+  const fixture = process.env.CHRONOMORPH_LIVE_HD_FIXTURE;
   const host = await launchHost(live ? { CHRONOMORPH_HD_DIAGNOSTICS: "1" } :
     { CHRONOMORPH_HD_PYTHON: "C:/ChronoMorph-fixture/absent-python.exe" });
   let browser;
@@ -334,23 +650,405 @@ test("HD comparison freezes the Tier 1 layout, retains an earlier revision and c
       return a.length === b.length && a.every((value, i) => value === b[i]);
     }), true);
     const anchor = await frozen.evaluate(canvas => canvas.toDataURL());
-    await page.getByRole("spinbutton", { name: "Wrinkles in ticks" }).fill("500");
+    await page.getByRole("button", { name: "HD RX 9070 XT Render" }).click();
+    await frozen.waitFor();
+    await page.getByRole("button", { name: "Live 60Hz Preview" }).click();
+    assert.equal(await frozen.isVisible(), false);
+    if (live && fixture === "maximum-blur") {
+      await page.getByText("Relighting & Studio", { exact: true }).click();
+      await page.getByRole("spinbutton", { name: "Background blur in ticks" }).fill("1000");
+      await page.getByText("Skin & Aging", { exact: true }).click();
+      await page.getByRole("spinbutton", { name: "Wrinkles in ticks" }).fill("500");
+    } else if (live && fixture === "relighting") {
+      await page.getByText("Relighting & Studio", { exact: true }).click();
+      await page.getByRole("spinbutton", { name: "Exposure in ticks" }).fill("250");
+      await page.getByRole("spinbutton", { name: "White balance in ticks" }).fill("-250");
+    } else {
+      await page.getByText("Skin & Aging", { exact: true }).click();
+      await page.getByRole("spinbutton", { name: "Wrinkles in ticks" }).fill("500");
+    }
     await page.getByText(/Earlier edits/).waitFor();
+    const started = performance.now();
     await generate.click();
     if (live) {
       const outcome = page.locator(".hd-result figcaption");
       await page.waitForFunction(() => /Local parametric HD|Generated HD illustration/.test(
         document.querySelector(".hd-result figcaption")?.textContent ?? ""), undefined, { timeout: 160000 });
-      assert.match(await outcome.textContent(), /Generated HD illustration · local ROCm engineering checks passed/);
+      const elapsedMs = Math.round(performance.now() - started);
+      const caption = await outcome.textContent();
+      const report = host.traces.find(line => line.startsWith("trace vram="));
+      assert.ok(report, "The ROCm worker did not report adapter-wide memory.");
+      const memory = JSON.parse(report.slice("trace vram=".length));
+      assert.ok(memory.peakMiB <= 12_200, report);
+      assert.equal(memory.torchFinalAllocatedBytes, 0, report);
+      assert.equal(memory.torchFinalReservedBytes, 0, report);
+      if (fixture === "maximum-blur") {
+        console.log(`Maximum background blur edited render ${JSON.stringify({ blurTicks: 1000,
+          wrinkleTicks: 500, elapsedMs, caption, ...memory })}`);
+      }
+      assert.match(caption, /Generated HD illustration · local ROCm engineering checks passed/);
+      await page.getByText(memory.peakMiB.toLocaleString("en-US") + " MiB", { exact: true }).waitFor();
     } else {
       await page.getByText(/Local parametric HD · ROCm worker unavailable/).waitFor();
     }
     assert.notEqual(await frozen.evaluate(canvas => canvas.toDataURL()), anchor);
+    const cleared = page.evaluate(() => new Promise(resolve => {
+      window.addEventListener("studio-owned-frames-cleared", event => resolve(event.detail), { once: true });
+    }));
     await page.getByRole("button", { name: "Clear Session" }).click();
+    assert.deepEqual(await cleared, { portrait: true, garment: true, hd: true });
     assert.equal(await frozen.isVisible(), false);
     assert.deepEqual(await frozen.evaluate(canvas => [canvas.width, canvas.height]), [1, 1]);
+    await page.getByRole("button", { name: "HD RX 9070 XT Render" }).click();
+    await page.getByText("Generate HD to compare a frozen edit.").waitFor();
+    assert.equal(await page.locator(".hd-result figcaption").count(), 0);
+    await page.getByRole("button", { name: "Open portrait example" }).click();
+    await page.getByText("Portrait ready · WebGL2", { exact: true }).waitFor();
+    assert.equal(await page.locator(".hd-result figcaption").count(), 0);
+    if (!live) console.log("fallback-isolation " + JSON.stringify({
+      runtimeCaptionOnly: true, hdCleared: true, canvas: [1, 1], nextSessionCaptions: 0,
+    }));
   } finally {
     await browser?.close();
     await host.stop();
   }
 });
+
+if (process.env.CHRONOMORPH_HD_CANCEL === "1") {
+  test("Cancelling active ROCm denoising joins the job and returns adapter memory", { timeout: 400_000 }, async () => {
+    const trials = Number(process.env.CHRONOMORPH_HD_CANCEL_TRIALS ?? "1");
+    assert.ok(Number.isInteger(trials) && trials >= 1 && trials <= 4);
+    const host = await launchHost({ CHRONOMORPH_HD_DIAGNOSTICS: "1" });
+    const browser = await chromium.launch({ channel: "msedge", headless: true });
+    async function adapterSample() {
+      const { stdout } = await promisify(execFile)(process.env.CHRONOMORPH_HD_PYTHON ?? ".venv/Scripts/python.exe", ["-c", `
+import json
+import torch
+from renderer.hd_hardware import VideoMemory, discover
+_, bus, device = discover(torch)['identity']['pci']
+monitor = VideoMemory((bus, device, 0))
+try:
+    print(json.dumps({'adapter': monitor.luid, 'usedMiB': monitor.sample()[0]}))
+finally:
+    monitor.close()
+`], { windowsHide: true, timeout: 15_000 });
+      return JSON.parse(stdout);
+    }
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await connectPage(page, host.proof);
+      await page.getByText("Portrait ready · WebGL2", { exact: true }).waitFor();
+      const baseline = await adapterSample();
+      await page.getByText("Skin & Aging", { exact: true }).click();
+      await page.getByRole("spinbutton", { name: "Wrinkles in ticks" }).fill("500");
+      const generate = page.getByRole("button", { name: "Generate HD" });
+      for (let trial = 1; trial <= trials; trial++) {
+        const start = host.traces.length;
+        await generate.click();
+        const limit = performance.now() + 100_000;
+        const reachedDenoising = () => host.traces.indexOf("trace first denoising step completed", start) >= start;
+        while (!reachedDenoising() && performance.now() < limit) await delay(100);
+        assert.ok(reachedDenoising(), "The cancel test never reached GPU denoising.");
+        await page.getByRole("button", { name: "Cancel HD" }).click();
+        await page.waitForFunction(() => ![...document.querySelectorAll("button")]
+          .find(button => button.textContent === "Generate HD")?.disabled);
+        const after = await adapterSample();
+        assert.equal(after.adapter, baseline.adapter);
+        assert.ok(after.usedMiB <= baseline.usedMiB + 256, JSON.stringify({ trial, baseline, after }));
+        assert.equal(await page.locator(".hd-result figcaption").count(), 0);
+        console.log("ROCm cancellation memory " + JSON.stringify({ trial, baseline, after, deltaMiB: after.usedMiB - baseline.usedMiB }));
+      }
+      await generate.click();
+      await page.getByText(/Generated HD illustration.*engineering checks passed/).waitFor({ timeout: 160_000 });
+      if (process.env.CHRONOMORPH_GALLERY_CAPTURE === "1") {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await page.getByRole("button", { name: "HD RX 9070 XT Render" }).click();
+        await page.keyboard.press("Tab");
+        await page.getByRole("button", { name: "Clear Session" }).focus();
+        await page.evaluate(() => scrollTo(0, 0));
+        const header = page.locator(".topbar");
+        const telemetry = await header.locator(".telemetry").innerText();
+        assert.match(telemetry, /[1-9][\d,]* MiB/);
+        await header.screenshot({ path: ".next/chronomorph-polish-live-telemetry.png", animations: "disabled" });
+        console.log("live telemetry " + JSON.stringify({ telemetry }));
+      }
+    } finally {
+      await browser.close();
+      await host.stop();
+    }
+  });
+}
+
+const percentile = (values, p) => [...values].sort((a, b) => a - b)[Math.ceil(p * values.length) - 1];
+
+async function startPointerScrub(page) {
+  const rail = page.locator("#tick-cheek");
+  const bounds = await rail.boundingBox();
+  assert.ok(bounds && bounds.width > 20, "The test requires a visible cheek slider.");
+  const center = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  const state = { done: false, interval: [] };
+  await page.mouse.move(center, y);
+  await page.mouse.down();
+  const start = performance.now();
+  let previous = start;
+  let nextFrame = 0;
+  const updating = (async () => {
+    while (!state.done) {
+      const now = performance.now();
+      state.interval.push(now - previous);
+      previous = now;
+      await page.mouse.move(center + bounds.width * .35 * Math.sin((now - start) / 240), y);
+      nextFrame = Math.max(nextFrame + 1, Math.floor((performance.now() - start) * 60 / 1000) + 1);
+      await delay(Math.max(1, start + nextFrame * 1000 / 60 - performance.now()));
+    }
+  })().catch(error => { state.error = error; });
+  return async () => {
+    state.done = true;
+    await updating;
+    if (!page.isClosed()) await page.mouse.up();
+    if (state.error) throw state.error;
+    return state.interval.slice(1);
+  };
+}
+
+async function collectPresentation(browser, page) {
+  const denoising = page.locator(".gallery-footer [aria-live]").filter({ hasText: "Generating local detail" });
+  await denoising.waitFor({ timeout: 90_000 });
+  await page.bringToFront();
+  assert.equal(await page.evaluate(() => document.visibilityState), "visible");
+  const cdp = await browser.newBrowserCDPSession();
+  const pendingSubmissions = new Map();
+  const presentationTimes = [];
+  const displayTimes = new Map();
+  const beginFrameReasons = new Map();
+  const traceViz = process.env.CHRONOMORPH_HD_VIZ === "1";
+  let captureStartMs;
+  let captureEndMs;
+  cdp.on("Tracing.dataCollected", ({ value }) => {
+    for (const event of value) {
+      if (event.name === "SubmitCompositorFrameToPresentationCompositorFrame" && event.id2) {
+        const key = `${event.pid}/${event.tid}/${event.id2.local}`;
+        if (event.ph === "b") pendingSubmissions.set(key, event.ts);
+        if (event.ph === "e" && pendingSubmissions.has(key)) {
+          presentationTimes.push((event.ts - pendingSubmissions.get(key)) / 1000);
+          pendingSubmissions.delete(key);
+        }
+      }
+      if (event.name === "Display::FrameDisplayed") {
+        const times = displayTimes.get(event.pid) ?? [];
+        times.push(event.ts);
+        displayTimes.set(event.pid, times);
+      }
+      if (event.name === "SendBeginFrameDecision" && event.args?.reason) {
+        const reason = event.args.reason;
+        beginFrameReasons.set(reason, (beginFrameReasons.get(reason) ?? 0) + 1);
+      }
+    }
+  });
+  try {
+    await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: {
+      includedCategories: traceViz ? ["benchmark", "viz"] : ["benchmark"], traceBufferSizeInKb: 131072,
+    } });
+    captureStartMs = await page.evaluate(() => performance.now() - window.soakTiming.start);
+    await new Promise(resolve => setTimeout(resolve, 12_000));
+    captureEndMs = await page.evaluate(() => performance.now() - window.soakTiming.start);
+    const [[{ dataLossOccurred }]] = await Promise.all([
+      once(cdp, "Tracing.tracingComplete", { signal: AbortSignal.timeout(15_000) }),
+      cdp.send("Tracing.end"),
+    ]);
+    assert.equal(dataLossOccurred, false, "The Chromium presentation trace lost events.");
+  } finally {
+    await cdp.detach();
+  }
+  const displayIntervals = [];
+  for (const times of displayTimes.values()) {
+    const sorted = [...new Set(times)].sort((a, b) => a - b);
+    for (let index = 1; index < sorted.length; index++) {
+      displayIntervals.push((sorted[index] - sorted[index - 1]) / 1000);
+    }
+  }
+  assert.ok(presentationTimes.length >= 120 && displayIntervals.length >= 120,
+    `A visible compositor trace needs enough frames (${presentationTimes.length} submissions, ${displayIntervals.length} displays).`);
+  const presentation = {
+    captureStartMs: Math.round(captureStartMs),
+    captureEndMs: Math.round(captureEndMs),
+    submissions: presentationTimes.length,
+    p95Ms: percentile(presentationTimes, .95),
+    p99Ms: percentile(presentationTimes, .99),
+    maxMs: Math.max(...presentationTimes),
+    over33Ms: presentationTimes.filter(interval => interval > 33.4).length,
+    displayIntervals: displayIntervals.length,
+    displayP95Ms: percentile(displayIntervals, .95),
+    displayP99Ms: percentile(displayIntervals, .99),
+  };
+  if (traceViz) presentation.beginFrameReasons = Object.fromEntries(beginFrameReasons);
+  assert.ok(presentation.p95Ms <= 33.4, JSON.stringify(presentation));
+  return presentation;
+}
+
+if (process.env.CHRONOMORPH_HD_SOAK === "1") {
+  const runs = Number(process.env.CHRONOMORPH_HD_SOAK_RUNS ?? 50);
+  const visible = process.env.CHRONOMORPH_HD_PRESENT === "1";
+  const synchronize = !visible || process.env.CHRONOMORPH_HD_SYNC === "1";
+  const pointerInput = visible && process.env.CHRONOMORPH_HD_POINTER === "1";
+  assert.ok(Number.isInteger(runs) && runs >= 1 && runs <= 50, "The soak run count must be from 1 to 50.");
+  test(runs + " consecutive accepted ROCm renders under continuous WebGL2 scrub", { timeout: runs * 170_000 + 30_000 }, async () => {
+    const host = await launchHost({ CHRONOMORPH_HD_DIAGNOSTICS: "1" });
+    const browser = await chromium.launch({
+      channel: visible ? "chrome" : "msedge", headless: !visible,
+      args: visible ? [
+        "--window-position=48,48", "--window-size=1480,980",
+      ] : [],
+    });
+    const observations = [];
+    try {
+      const page = await browser.newPage({ viewport: visible ? null : { width: 1440, height: 900 } });
+      await connectPage(page, host.proof);
+      await page.getByText("Portrait ready · WebGL2", { exact: true }).waitFor();
+      if (visible) {
+        await page.bringToFront();
+        await page.waitForFunction(() => !document.hidden && document.hasFocus(), undefined, { timeout: 90_000 });
+        if (process.env.CHRONOMORPH_HD_FLAT === "1") {
+          const pageCdp = await page.context().newCDPSession(page);
+          await pageCdp.send("Emulation.setEmulatedMedia", {
+            features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+          });
+        }
+        const backdrop = await page.locator(".topbar").evaluate(bar => getComputedStyle(bar).backdropFilter);
+        console.log("ROCm soak backdrop " + backdrop);
+      }
+      const renderer = await page.getByLabel("WebGL2 portrait illustration").evaluate(canvas => {
+        const gl = canvas.getContext("webgl2");
+        const extension = gl.getExtension("WEBGL_debug_renderer_info");
+        return extension ? gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) : "";
+      });
+      assert.match(renderer, /RX 9070 XT/i);
+      const generate = page.getByRole("button", { name: "Generate HD" });
+      const output = page.getByLabel("Frozen HD comparison");
+      await page.getByText("Skin & Aging", { exact: true }).click();
+      for (let index = 0; index < runs; index++) {
+        await page.getByRole("spinbutton", { name: "Wrinkles in ticks" }).fill(index % 2 ? "500" : "250");
+        const traceIndex = host.traces.length;
+        const started = performance.now();
+        await generate.click();
+        await page.evaluate(({ synchronizeFrames, pointerInput }) => {
+          performance.clearMeasures("studio-frame-work");
+          const control = document.getElementById("tick-cheek");
+          const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+          const timing = { intervals: [], start: performance.now(), previous: 0, request: 0, frame: -1,
+            hiddenAtStart: document.hidden, resumedGaps: [], trustedInput: 0 };
+          const onInput = event => { if (event.isTrusted) timing.trustedInput++; };
+          if (pointerInput) control.addEventListener("input", onInput);
+          timing.cleanup = () => control.removeEventListener("input", onInput);
+          window.studioSyncProbe = synchronizeFrames;
+          window.soakTiming = timing;
+          const scrub = now => {
+            const frame = Math.floor((now - timing.start) * 60 / 1000);
+            if (frame !== timing.frame) {
+              if (timing.previous) {
+                const interval = now - timing.previous;
+                timing.intervals.push(interval);
+                if (interval > 250) timing.resumedGaps.push({ interval, elapsedMs: now - timing.start,
+                  hidden: document.hidden, focused: document.hasFocus(),
+                  phase: document.querySelector(".gallery-footer [aria-live]")?.textContent });
+              }
+              timing.previous = now;
+              timing.frame = frame;
+              if (!pointerInput) {
+                setValue.call(control, String(Math.round(Math.sin((now - timing.start) / 240) * 700)));
+                control.dispatchEvent(new Event("input", { bubbles: true }));
+              }
+            }
+            timing.request = requestAnimationFrame(scrub);
+          };
+          timing.request = requestAnimationFrame(scrub);
+        }, { synchronizeFrames: synchronize, pointerInput });
+        const stopPointer = pointerInput ? await startPointerScrub(page) : undefined;
+        const presentation = visible ? collectPresentation(browser, page).catch(error => ({ error })) : undefined;
+        let pointerIntervals;
+        try {
+          await generate.waitFor({ timeout: 160_000 });
+          await page.waitForFunction(() => ![...document.querySelectorAll("button")]
+            .find(button => button.textContent === "Generate HD")?.disabled, undefined, { timeout: 160_000 });
+        } finally {
+          if (stopPointer) pointerIntervals = await stopPointer();
+        }
+        const elapsed = performance.now() - started;
+        const timing = await page.evaluate(() => {
+          const scrub = window.soakTiming;
+          cancelAnimationFrame(scrub.request);
+          scrub.cleanup();
+          window.studioSyncProbe = false;
+          window.soakTiming = undefined;
+          const work = performance.getEntriesByName("studio-frame-work").map(entry => entry.duration);
+          return { work, intervals: scrub.intervals, hiddenAtStart: scrub.hiddenAtStart,
+            resumedGaps: scrub.resumedGaps, trustedInput: scrub.trustedInput };
+        });
+        const label = await page.locator(".hd-result figcaption").textContent();
+        const runTraces = host.traces.slice(traceIndex);
+        const telemetry = runTraces.find(line => line.startsWith("trace vram="));
+        assert.ok(telemetry, "Missing adapter samples for render " + (index + 1) + ". " + label);
+        const vram = JSON.parse(telemetry.slice("trace vram=".length));
+        const row = { run: index + 1, elapsedMs: Math.round(elapsed), renderer, vram, synchronized: synchronize,
+          workP95Ms: percentile(timing.work, .95), workP99Ms: percentile(timing.work, .99),
+          rafP95Ms: percentile(timing.intervals, .95), rafP99Ms: percentile(timing.intervals, .99),
+          rafIntervalCount: timing.intervals.length,
+          rafIntervalsOver33Ms: timing.intervals.filter(interval => interval > 33.4).length,
+          verification: runTraces.filter(line => line.startsWith("trace composite")),
+        };
+        if (pointerIntervals) {
+          row.pointerP95Ms = percentile(pointerIntervals, .95);
+          row.trustedInput = timing.trustedInput;
+          assert.ok(timing.trustedInput > elapsed / 100, "The browser delivered too few trusted slider inputs.");
+        }
+        if (presentation) {
+          row.presentation = await presentation;
+          if (row.presentation.error) throw row.presentation.error;
+          assert.equal(timing.hiddenAtStart, false, "The visible scrub began in a hidden document.");
+          if (timing.resumedGaps.length) row.scheduledGaps = timing.resumedGaps;
+        }
+        console.log("ROCm soak " + JSON.stringify(row));
+        assert.match(label, /Generated HD illustration · local ROCm engineering checks passed/);
+        assert.ok(vram.peakMiB <= 13_500);
+        assert.equal(vram.torchFinalAllocatedBytes, 0, telemetry);
+        assert.equal(vram.torchFinalReservedBytes, 0, telemetry);
+        assert.ok(timing.work.length > 0 && timing.intervals.length > 0);
+        assert.ok(row.workP95Ms < 16 && row.rafP95Ms <= 33.4,
+          JSON.stringify({ ...row, resumedGaps: timing.resumedGaps.slice(0, 5) }));
+        const visibleRange = await output.evaluate(canvas => {
+          const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+          let min = 255, max = 0;
+          for (let offset = 0; offset < data.length; offset += 4) {
+            min = Math.min(min, data[offset]);
+            max = Math.max(max, data[offset]);
+          }
+          data.fill(0);
+          return max - min;
+        });
+        assert.ok(visibleRange >= 32, "The frozen frame lacks visible tonal range.");
+        observations.push(row);
+        await page.getByRole("button", { name: "Reset All" }).click();
+      }
+      assert.equal(observations.length, runs);
+      const summary = {
+        count: observations.length,
+        peakMiB: Math.max(...observations.map(row => row.vram.peakMiB)),
+        meanMiB: observations.reduce((sum, row) => sum + row.vram.meanMiB * row.vram.samples, 0) /
+          observations.reduce((sum, row) => sum + row.vram.samples, 0),
+        firstBaselineMiB: observations[0].vram.baselineMiB,
+        lastBaselineMiB: observations.at(-1).vram.baselineMiB,
+        elapsedP95Ms: percentile(observations.map(row => row.elapsedMs), .95),
+      };
+      if (visible) {
+        summary.presentationMaxRunP95Ms = Math.max(...observations.map(row => row.presentation.p95Ms));
+        summary.presentationMaxRunP99Ms = Math.max(...observations.map(row => row.presentation.p99Ms));
+      }
+      console.log("ROCm soak summary " + JSON.stringify(summary));
+      if (runs === 50) assert.ok(summary.elapsedP95Ms <= 100_000, "Warm p95 exceeded 100 seconds.");
+    } finally {
+      await browser.close();
+      await host.stop();
+    }
+  });
+}

@@ -24,7 +24,13 @@ PROFILE = {
 
 def offline_environment():
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
-                      TOKENIZERS_PARALLELISM="false", DO_NOT_TRACK="1")
+                      TOKENIZERS_PARALLELISM="false", DO_NOT_TRACK="1", HIPBLAS_WORKSPACE_CONFIG=":0:0")
+    if app_cache := os.environ.pop("CHRONOMORPH_APP_CACHE", None):
+        # Apply explicit package paths after CreateProcess has performed its
+        # AppContainer environment redirection.
+        temporary = str(Path(app_cache) / "Temp")
+        os.environ.update(TEMP=temporary, TMP=temporary, USERPROFILE=app_cache, LOCALAPPDATA=app_cache,
+                          AMD_COMGR_CACHE_DIR=str(Path(app_cache) / "comgr"))
     packages = ROOT / ".runtime" / "hd-packages"
     if packages.is_dir():
         sys.path.insert(0, str(packages))

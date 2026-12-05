@@ -1,11 +1,15 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { resolve } from "node:path";
 import { canonicalizePhoto } from "../lib/photos";
 import { MAX_FILE, StudioError } from "../lib/http";
 import { hdFrameLimit, hdHeaderSize, validateHdFrame } from "../lib/workstation-hd";
 import { runHd, type HdStage } from "./hd-child";
+
+if (existsSync(resolve(".runtime", "native-entry-required")) && !process.env.CHRONOMORPH_MEDIA_LAUNCHER) {
+  throw Error("The packaged workstation must start from its native launcher.");
+}
 
 const assetDirectory = resolve(".next", "workstation");
 const assets = new Map(Object.entries({
@@ -118,12 +122,15 @@ async function renderHd(request: IncomingMessage, response: ServerResponse) {
       respond(response, 400, "The frozen HD frame was invalid.");
       return;
     }
-    const result = await runHd(packet, frame.flags, frame.target, origin, signal, phase => { job.phase = phase; });
+    let peakMiB: number | undefined;
+    const result = await runHd(packet, frame.flags, frame.target, origin, signal,
+      phase => { job.phase = phase; }, peak => { peakMiB = peak; });
     pixels = result.pixels;
     if (signal.aborted || epoch !== ownEpoch || response.destroyed) { respond(response, 409); return; }
     const header = Buffer.alloc(8);
     header.writeUInt32BE(frame.width, 0);
     header.writeUInt32BE(frame.height, 4);
+    if (peakMiB !== undefined) response.setHeader("X-HD-Peak-MiB", String(peakMiB));
     response.writeHead(200, {
       "Content-Type": "application/octet-stream", "Content-Length": header.length + pixels.length,
       "Cache-Control": "no-store", "X-HD-Result": result.kind, "X-HD-Revision": String(frame.revision),

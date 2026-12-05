@@ -15,6 +15,7 @@ export const editGroups = {
 type Group = keyof typeof editGroups;
 export type Edit = { [K in Group]: keyof typeof editGroups[K] }[Group];
 export type Edits = Record<Edit, number>;
+export const editLabels = { ...editGroups.face, ...editGroups.body, ...editGroups.studio };
 export const editKeys = Object.values(editGroups).flatMap(group => Object.keys(group)) as Edit[];
 export const neutralEdits = Object.freeze(Object.fromEntries(editKeys.map(key => [key, 0])) as Edits);
 export const minimumEdit = (key: Edit) => key === "blur" ? 0 : -1000;

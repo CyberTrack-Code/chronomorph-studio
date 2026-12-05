@@ -1,6 +1,6 @@
 """Single-generation, authenticated numeric loopback worker."""
 import base64
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 import hmac
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -14,10 +14,11 @@ from time import sleep
 
 from .hd_assets import ASSETS, DEFAULT_ROOT, check_path, verify
 from .hd_hardware import VideoMemoryError
-from .hd_runtime import assert_profile, offline_environment
+from .hd_runtime import ROOT, assert_profile, offline_environment
 
 HEADER = Struct(">4sHHHHIH21h")
 MAX_PACKET = HEADER.size + 7 * 1024 ** 2
+PIPE_OUTCOMES = ("anchor", "garment", "rocm", "assets", "verification", "memory", "runtime")
 SECURITY_HEADERS = {"host", "origin", "authorization", "x-worker-csrf", "content-length", "content-type"}
 DENIED_HEADERS = {"expect", "transfer-encoding", "upgrade", "forwarded", "x-forwarded-for", "x-forwarded-host"}
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
@@ -58,7 +59,7 @@ def progress(stage):
 
 
 @contextmanager
-def pinned_files(root):
+def pinned_files(root, boundary=None):
     # Share-read-only handles prevent file replacement or writes through the native parsers' reopen.
     import ctypes as c
     from ctypes import wintypes as w
@@ -74,19 +75,19 @@ def pinned_files(root):
         paths = [root / asset.path for asset in ASSETS]
         directories = {directory for path in paths for directory in path.parents if directory == root or root in directory.parents}
         for path in (*sorted(directories, key=lambda p: len(p.parts)), *paths):
-            check_path(path)
+            check_path(path, boundary)
             handle = create(str(path), 0x80000000, 1, None, 3, 0x02200000, None)
             if handle == c.c_void_p(-1).value:
                 raise ValueError(f"Could not pin the local model entry: {path.name}")
             handles.append(handle)
-        verify(root)
+        verify(root, boundary)
         yield
     finally:
         for handle in reversed(handles):
             close(handle)
 
 
-def run_job(packet, identity):
+def run_job(packet, identity, boundary=None, adapter_checked=False, broker_sample=None):
     width, height, _, flags, controls = unpack(packet)
     pixels = width * height
     target_start = HEADER.size + 3 * pixels
@@ -100,7 +101,7 @@ def run_job(packet, identity):
     progress("trace render frame accepted")
     assets_ready = False
     try:
-        with pinned_files(DEFAULT_ROOT):
+        with pinned_files(DEFAULT_ROOT, boundary):
             assets_ready = True
             progress("trace model files pinned and verified")
             assert_profile()
@@ -108,15 +109,17 @@ def run_job(packet, identity):
             import torch
             from .hd_hardware import assert_isolated
             from .hd_graph import render
+            progress("trace render graph imported")
 
-            assert_isolated(torch, identity)
-            progress("trace isolated HIP numeric canary passed")
+            if not adapter_checked:
+                assert_isolated(torch, identity)
+                progress("trace isolated HIP numeric canary passed")
             source = np.frombuffer(packet, dtype=np.uint8, count=3 * pixels,
                                    offset=HEADER.size).reshape(height, width, 3)
             target = np.frombuffer(target_bytes, dtype=np.uint8).reshape(height, width, 3)
             depth = (np.frombuffer(packet, dtype=np.uint8, count=pixels,
                                    offset=target_start + 3 * pixels).reshape(height, width) if flags & 4 else None)
-            return render(DEFAULT_ROOT, source, target, controls, depth, progress, 210611), "rocm"
+            return render(DEFAULT_ROOT, source, target, controls, depth, progress, 210611, broker_sample), "rocm"
     except (OSError, ValueError) as error:
         progress("trace " + type(error).__name__ + ": " + str(error).replace("\n", " ")[:200])
         return target_bytes, "verification" if assets_ready else "assets"
@@ -260,6 +263,166 @@ def listen():
             server.handle_request()
 
 
+def sandbox_check(port):
+    import ctypes as c
+    from pathlib import Path
+    import subprocess
+    from tempfile import TemporaryFile
+
+    # Connect to a known listening parent port before installing the Python
+    # socket audit hook so this denial comes from the Windows token boundary.
+    network_denial = None
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=1):
+            raise RuntimeError("The AppContainer reached its parent listener.")
+    except TimeoutError:
+        network_denial = "timeout to confirmed listener"
+    except OSError as error:
+        if getattr(error, "winerror", None) != 10013:
+            raise
+        network_denial = "WSAEACCES"
+    try:
+        child = subprocess.run([sys.executable, "-B", "-c", "raise SystemExit(0)"],
+                               capture_output=True, timeout=2, check=False)
+        if child.returncode == 0:
+            raise RuntimeError("The AppContainer created a second active process.")
+    except OSError as error:
+        if getattr(error, "winerror", None) not in (5, 1816):
+            raise
+    for key in ("TEMP", "AMD_COMGR_CACHE_DIR"):
+        with TemporaryFile(dir=os.environ[key]) as probe:
+            probe.write(b"ChronoMorph cache probe")
+            probe.seek(0)
+            if probe.read() != b"ChronoMorph cache probe":
+                raise RuntimeError("The GPU AppContainer cache probe read invalid data.")
+    assert_profile()
+    with pinned_files(DEFAULT_ROOT, ROOT):
+        print(json.dumps({"networkDenial": network_denial, "secondProcessDenied": True,
+                          "privateCacheWritable": True, "verifiedAssets": len(ASSETS)}), flush=True)
+    import torch
+    from .hd_hardware import discover
+
+    result = discover(torch)
+    print(json.dumps(result), flush=True)
+    ordinal = result["ordinal"]
+    if ordinal != 0 or torch.cuda.device_count() != 1:
+        raise RuntimeError("The isolated AppContainer exposed an unexpected GPU set.")
+    pack = Path(torch.__file__).parent / ".kpack" / "torch_gfx1201.kpack"
+    with pack.open("rb") as kernels:
+        if not kernels.read(16):
+            raise RuntimeError("The exact-architecture Torch kernel pack is empty.")
+    print("GPU sandbox: exact gfx1201 Torch kernel pack is readable", flush=True)
+    print("GPU sandbox: initializing HIP", flush=True)
+    torch.cuda.init()
+    kernel = c.WinDLL("kernel32")
+    module = kernel.GetModuleHandleW
+    module.argtypes = [c.c_wchar_p]
+    module.restype = c.c_void_p
+    handle = module("amdhip64_7.dll")
+    if not handle:
+        raise RuntimeError("The pinned HIP module is missing from the process.")
+    hip = c.WinDLL("amdhip64_7.dll", handle=handle)
+    allocate, free = hip.hipMalloc, hip.hipFree
+    allocate.argtypes, free.argtypes = [c.POINTER(c.c_void_p), c.c_size_t], [c.c_void_p]
+    raw = c.c_void_p()
+    print("GPU sandbox: calling HIP allocation directly", flush=True)
+    status = allocate(c.byref(raw), 128 * 1024)
+    if status != 0 or not raw:
+        raise RuntimeError(f"The AppContainer HIP allocation returned status {status}.")
+    if free(raw) != 0:
+        raise RuntimeError("The AppContainer HIP allocation could not be freed.")
+    print("GPU sandbox: allocating FP16 storage", flush=True)
+    a = torch.empty((256, 256), device=f"cuda:{ordinal}", dtype=torch.float16)
+    print("GPU sandbox: launching FP16 fill", flush=True)
+    a.fill_(.125)
+    torch.cuda.synchronize()
+    print("GPU sandbox: executing FP16 matrix multiplication", flush=True)
+    if not (a @ a).eq(4).all().item():
+        raise RuntimeError("The AppContainer's FP16 numerical probe failed.")
+    print(json.dumps({"finiteFP16": True, "pci": result["identity"]["pci"]}), flush=True)
+    print("GPU sandbox: importing CPU verifiers", flush=True)
+    from .hd_verify import open_detector, open_sface
+
+    print("GPU sandbox: initializing the CPU Face Landmarker", flush=True)
+    with open_detector(DEFAULT_ROOT / "face_landmarker.task"):
+        print("GPU sandbox: CPU Face Landmarker ready", flush=True)
+    print("GPU sandbox: initializing CPU SFace", flush=True)
+    open_sface(DEFAULT_ROOT / "sface.onnx")
+    print("GPU sandbox: CPU SFace ready", flush=True)
+    from . import hd_graph
+
+    assert hd_graph.GPU == torch.device("cuda:0")
+    print("GPU sandbox: diffusion graph imports complete", flush=True)
+
+
+def meter():
+    from .hd_hardware import VideoMemory
+
+    bus, device, function = json.loads(sys.stdin.buffer.readline(128))
+    if not all(type(n) is int and 0 <= n <= limit for n, limit in zip((bus, device, function), (255, 31, 7))):
+        raise ValueError("The GPU meter requires a local PCI address.")
+    source = VideoMemory((bus, device, function))
+    try:
+        watch_parent()
+        while True:
+            used, _, headroom = source.sample()
+            print(json.dumps([source.luid, used, headroom], separators=(",", ":")), flush=True)
+            sleep(.05)
+    finally:
+        source.close()
+
+
+def pipe_job():
+    # The parent transfers the frame through the restricted inherited handle.
+    # The OS capability replaces the development worker's loopback transport.
+    boot = json.loads(sys.stdin.buffer.readline(1024))
+    length = boot.get("length")
+    if type(length) is not int or not HEADER.size <= length <= MAX_PACKET:
+        raise ValueError("The inherited frame length is invalid.")
+    identity = boot.get("identity")
+    adapter_checked = identity is not None
+    broker_sample = None
+    if adapter_checked:
+        broker_sample = boot.get("adapterMemory")
+        if (not isinstance(broker_sample, list) or len(broker_sample) != 2
+                or not all(type(item) is int and 0 <= item <= 65536 for item in broker_sample)):
+            raise ValueError("The native GPU render requires a local adapter sample.")
+        assert_profile()
+        import torch
+        from .hd_hardware import assert_isolated
+
+        assert_isolated(torch, identity)
+        print("trace native_gpu_ready", file=sys.stderr, flush=True)
+    response = sys.stdout.buffer
+    packet = bytearray(length)
+    result = None
+    denied_requests = 0
+
+    def audit(event, args):
+        nonlocal denied_requests
+        try:
+            prevent_network(event, args)
+        except PermissionError:
+            denied_requests += 1
+            raise
+
+    try:
+        if sys.stdin.buffer.readinto(packet) != length:
+            raise ValueError("The inherited frame ended early.")
+        watch_parent()
+        sys.addaudithook(audit)
+        with redirect_stdout(sys.stderr):
+            result, kind = run_job(packet, identity, ROOT, adapter_checked, broker_sample)
+        response.write(bytes((PIPE_OUTCOMES.index(kind),)))
+        response.write(memoryview(result).cast("B"))
+        response.flush()
+    finally:
+        if result is not None and not isinstance(result, memoryview):
+            result.fill(0)
+        packet[:] = bytearray(len(packet))
+        print(f"trace restricted_socket_attempts={denied_requests}", file=sys.stderr, flush=True)
+
+
 def main():
     offline_environment()
     if sys.argv[1:] == ["--probe"]:
@@ -268,6 +431,12 @@ def main():
         import torch
 
         print(json.dumps(discover(torch)), flush=True)
+    elif len(sys.argv) == 3 and sys.argv[1] == "--sandbox-check":
+        sandbox_check(int(sys.argv[2]))
+    elif sys.argv[1:] == ["--pipe"]:
+        pipe_job()
+    elif sys.argv[1:] == ["--meter"]:
+        meter()
     elif not sys.argv[1:]:
         listen()
     else:

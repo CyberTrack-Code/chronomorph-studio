@@ -1,11 +1,12 @@
-import { StrictMode, useEffect, useRef, useState, type PointerEvent } from "react";
+import { StrictMode, useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { createRoot } from "react-dom/client";
+import { Activity, ChevronDown, ChevronsLeftRight, Cpu, Focus, ImagePlus, ScanFace, SlidersHorizontal, Upload } from "lucide-react";
 import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
 import { compileAgeTrajectory, monotoneCurve, sitarStature, FIRST_MONTH, LAST_MONTH,
   type AgeFields, type PortraitObservation } from "../lib/age-trajectory";
 import { analyzePose } from "../lib/pose";
 import { alignCranial, cranialProxies, irisDiagnostics, type Point } from "../lib/cranial-alignment";
-import { editGroups, editKeys, minimumEdit, neutralEdits, type Edit, type Edits } from "../lib/workstation-controls";
+import { editGroups, editKeys, editLabels, minimumEdit, neutralEdits, type Edit, type Edits } from "../lib/workstation-controls";
 import { compileFaceMesh, deformFace, type MorphMesh } from "../lib/workstation-mesh";
 import { createCanvasPortraitRenderer, createPortraitRenderer } from "../lib/workstation-renderer";
 import { garmentCapture, paintGarment, type GarmentFrame } from "../lib/clothed-silhouette";
@@ -35,6 +36,25 @@ const phaseLabels: Record<string, string> = {
   preparing: "Preparing local HD…", denoising: "Generating local detail…",
   decoding: "Decoding local detail…", verifying: "Checking local detail…",
 };
+const inspectorGroups = [
+  { name: "Cranial & Growth", fields: ["cheek", "definition", "jaw"] },
+  { name: "Skin & Aging", fields: ["texture", "wrinkles", "pigment", "sheen", "gray", "density", "styling"] },
+  { name: "Expression & Gaze", fields: ["eyes", "lips"] },
+  { name: "Relighting & Studio", fields: ["light", "whiteBalance", "exposure", "blur", "roll", "framing"] },
+] as const;
+const garmentFields = ["stature", "waist", "hip"] as const;
+const ageTicks = [12, 20, 30, 40, 50, 60, 70, 80, 85];
+
+type RangeFillStyle = CSSProperties & Record<"--fill-start" | "--fill-end", string>;
+
+function rangeFill(value: number, minimum: number, maximum: number, anchor = minimum): RangeFillStyle {
+  const span = maximum - minimum;
+  if (!Number.isFinite(span) || span <= 0) return { "--fill-start": "0%", "--fill-end": "0%" };
+  const position = (tick: number) => Number.isFinite(tick) ? Math.min(1, Math.max(0, (tick - minimum) / span)) : 0;
+  const end = position(value);
+  const start = position(anchor);
+  return { "--fill-start": Math.min(start, end) * 100 + "%", "--fill-end": Math.max(start, end) * 100 + "%" };
+}
 const exampleStature = monotoneCurve([[120, 140], [165, 154], [195, 172], [255, 179], [540, 179], [780, 177], [1050, 173]]);
 const exampleSitar = { sizeCm: 0, timingMonths: 0, logSpeed: 0 };
 const exampleHair = [[382,17],[459,20],[520,38],[567,62],[600,114],[630,180],[633,248],[610,295],[588,339],
@@ -148,7 +168,12 @@ function App() {
   const hdOutput = useRef<HdResult | undefined>(undefined);
   const revision = useRef(0);
   const raf = useRef<number>(0);
-  const frameState = useRef({ targetMonth: 420, referenceMonth: 420, edits: neutralEdits, view: "portrait",
+  const paintedFrames = useRef(0);
+  const portraitUpload = useRef<HTMLInputElement>(null);
+  const consentInput = useRef<HTMLInputElement>(null);
+  const latestEdits = useRef<Edits>(neutralEdits);
+  const publishedEdits = useRef<Edits>(neutralEdits);
+  const frameState = useRef({ targetMonth: 420, referenceMonth: 420, view: "portrait",
     inspect: "edit", x: 50, y: 50, renderer: "empty", useStature: false });
   const path = useRef<ReturnType<typeof compileAgeTrajectory> | undefined>(undefined);
   const [ready, setReady] = useState(false);
@@ -181,29 +206,43 @@ function App() {
     revision: number; label: string; scene: string; observations: PortraitObservation[];
   } | undefined>(undefined);
   const [generating, setGenerating] = useState(false);
-  const sceneKey = [view, referenceMonth, targetMonth, breakMonth, useStature, ...editKeys.map(key => edits[key])].join("/");
+  const [tier, setTier] = useState<"live" | "hd">("live");
+  const [paintRate, setPaintRate] = useState<number | null>(null);
+  const [peakVram, setPeakVram] = useState<number | null>(null);
+  function keyForEdits(values: Edits) {
+    return [view, referenceMonth, targetMonth, breakMonth, useStature, ...editKeys.map(key => values[key])].join("/");
+  }
+  const sceneKey = keyForEdits(edits);
 
-  function paint() {
+  const publishEdits = useCallback((values: Edits) => {
+    if (publishedEdits.current === values) return;
+    publishedEdits.current = values;
+    setEdits(values);
+  }, []);
+
+  const paint = useCallback(() => {
     raf.current = 0;
     const instrument = (window as Window & { studioFrameProbe?: boolean }).studioFrameProbe;
     const started = instrument ? performance.now() : 0;
     const state = frameState.current;
+    const values = latestEdits.current;
+    publishEdits(values);
     if (state.view === "garment") {
       const scene = body.current;
       if (scene && garment.current) {
-        const base = state.edits.stature / 1000;
+        const base = values.stature / 1000;
         const delta = scene.example && state.useStature
           ? (sitarStature(exampleStature, state.targetMonth, exampleSitar).heightCm -
             sitarStature(exampleStature, state.referenceMonth, exampleSitar).heightCm) / 90 : 0;
         const stature = base + (1 - Math.abs(base)) * delta;
-        paintGarment(scene.frame, scene.output, stature, state.edits.waist / 1000, state.edits.hip / 1000);
+        paintGarment(scene.frame, scene.output, stature, values.waist / 1000, values.hip / 1000);
         garment.current.getContext("2d")?.putImageData(scene.output, 0, 0);
+        paintedFrames.current++;
       }
       return;
     }
     const scene = portrait.current;
     if (!scene) return;
-    const values = state.edits;
     const trajectory = path.current ?? compileAgeTrajectory({ referenceMonth: state.referenceMonth });
     const { fields, exactSource } = trajectory.evaluate(state.targetMonth, {
       jaw: values.jaw, wrinkle: values.wrinkles, gray: values.gray,
@@ -212,6 +251,7 @@ function App() {
     if (intact) scene.positions.set(scene.mesh.source);
     else deformFace(scene.mesh, values, fields.jaw.value, scene.positions);
     scene.painter.paint(scene.positions, values, { wrinkle: fields.wrinkle.value, gray: fields.gray.value }, intact);
+    paintedFrames.current++;
     if ((window as Window & { studioSyncProbe?: boolean }).studioSyncProbe && "syncFrame" in scene.painter) {
       scene.painter.syncFrame();
     }
@@ -228,12 +268,34 @@ function App() {
       }
     }
     if (instrument) performance.measure("studio-frame-work", { start: started, end: performance.now() });
-  }
+  }, [publishEdits]);
+
+  const schedulePaint = useCallback(() => {
+    if (!raf.current) raf.current = requestAnimationFrame(paint);
+  }, [paint]);
+
+  const replaceEdits = useCallback((values: Edits) => {
+    latestEdits.current = values;
+    publishEdits(values);
+    schedulePaint();
+  }, [publishEdits, schedulePaint]);
 
   useEffect(() => {
-    frameState.current = { targetMonth, referenceMonth, edits, view, inspect: inspection, x: loupe.x, y: loupe.y, renderer: mode, useStature };
-    if (!raf.current) raf.current = requestAnimationFrame(paint);
-  }, [targetMonth, referenceMonth, edits, view, inspection, loupe, mode, useStature]);
+    if (!hasPortrait && !garmentKind) return;
+    let last = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now(), count = paintedFrames.current;
+      setPaintRate(count > 1 ? Math.round(count * 1000 / (now - last)) : null);
+      paintedFrames.current = 0;
+      last = now;
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [hasPortrait, garmentKind]);
+
+  useEffect(() => {
+    frameState.current = { targetMonth, referenceMonth, view, inspect: inspection, x: loupe.x, y: loupe.y, renderer: mode, useStature };
+    schedulePaint();
+  }, [targetMonth, referenceMonth, view, inspection, loupe, mode, useStature, schedulePaint]);
 
   useEffect(() => {
     const initial = portrait.current;
@@ -248,8 +310,8 @@ function App() {
       breaks: breakMonth === null ? [] : [{ earliest: breakMonth, latest: breakMonth }],
     });
     setAgeMode(path.current.mode);
-    if (!raf.current) raf.current = requestAnimationFrame(paint);
-  }, [hasPortrait, history, referenceMonth, breakMonth]);
+    schedulePaint();
+  }, [hasPortrait, history, referenceMonth, breakMonth, schedulePaint]);
 
   function discardHd() {
     hdTask.current?.abort();
@@ -265,11 +327,14 @@ function App() {
     setGenerating(false);
     setHdStatus("");
     setShownHd(undefined);
+    setPeakVram(null);
   }
 
   async function generateHd() {
     const proof = credentials.current;
     const state = frameState.current;
+    const values = latestEdits.current;
+    const frozenSceneKey = keyForEdits(values);
     const scene = state.view === "portrait" ? portrait.current : body.current;
     if (!proof || !scene || hdTask.current) return;
     const snapshot = ++revision.current;
@@ -287,7 +352,7 @@ function App() {
       const target = "painter" in scene ? (readback = scene.painter.capture()) : scene.output;
       const equal = original.data.every((value, i) => value === target.data[i]);
       const flags = equal ? hdAnchor : "painter" in scene ? 0 : hdGarment;
-      packet = freezeHdFrame(original, target, state.referenceMonth, state.targetMonth, snapshot, flags, state.edits);
+      packet = freezeHdFrame(original, target, state.referenceMonth, state.targetMonth, snapshot, flags, values);
       readback?.data.fill(0);
       const reply = authorized(proof, "/hd", {
         body: packet, signal: active.signal, headers: { "Content-Type": "application/octet-stream" },
@@ -311,7 +376,9 @@ function App() {
       hdOutput.current?.frame.data.fill(0);
       hdOutput.current = { frame, revision: snapshot, label };
       if (hdCanvas.current) usingFrame(hdCanvas.current, frame);
-      setShownHd({ revision: snapshot, label, scene: sceneKey, observations: history });
+      const peak = Number(response.headers.get("X-HD-Peak-MiB"));
+      setPeakVram(Number.isInteger(peak) && peak > 0 ? peak : null);
+      setShownHd({ revision: snapshot, label, scene: frozenSceneKey, observations: history });
       setHdStatus("");
     } catch (error) {
       if (!active.signal.aborted) setHdStatus(error instanceof Error ? error.message : "HD generation failed.");
@@ -345,6 +412,7 @@ function App() {
     generation.current++;
     importTask.current?.abort();
     importTask.current = undefined;
+    const oldHd = hdOutput.current;
     discardHd();
     cancelAnimationFrame(raf.current);
     raf.current = 0;
@@ -372,6 +440,7 @@ function App() {
       const zeroed = (data: ArrayLike<number> & { every(test: (value: number) => boolean): boolean }) =>
         data.every(value => value === 0);
       window.dispatchEvent(new CustomEvent("studio-owned-frames-cleared", { detail: {
+        hd: !oldHd || zeroed(oldHd.frame.data),
         portrait: !oldPortrait || zeroed(oldPortrait.image.data) && zeroed(oldPortrait.mesh.source) &&
           zeroed(oldPortrait.mesh.triangles) && zeroed(oldPortrait.positions) && oldPortrait.mesh.bases.every(zeroed),
         garment: !oldBody || zeroed(oldBody.frame.image.data) && zeroed(oldBody.frame.cleanPlate.data) &&
@@ -389,6 +458,13 @@ function App() {
     ownedHistory.current = [];
   }
 
+  const clearOnPageHide = useEffectEvent(() => {
+    const proof = credentials.current;
+    if (proof) void authorized(proof, "/session/clear", { keepalive: true }).catch(() => {});
+    wipeLocal();
+    credentials.current = undefined;
+  });
+
   useEffect(() => {
     const webview = (window as typeof window & { chrome?: { webview?: WebView } }).chrome?.webview;
     if (!webview) return;
@@ -401,12 +477,7 @@ function App() {
       setReady(true);
       setStatus("Choose an example or import your portrait.");
     };
-    const leaving = () => {
-      const proof = credentials.current;
-      if (proof) void authorized(proof, "/session/clear", { keepalive: true }).catch(() => {});
-      wipeLocal();
-      credentials.current = undefined;
-    };
+    const leaving = () => clearOnPageHide();
     webview.addEventListener("message", receive);
     window.addEventListener("pagehide", leaving);
     webview.postMessage("bootstrap-ready");
@@ -507,7 +578,7 @@ function App() {
       setHasPortrait(true);
       setPortraitPose(pose);
       setHairAvailable(!!hair);
-      if (!hair) setEdits(previous => ({ ...previous, styling: 0, gray: 0, density: 0 }));
+      if (!hair) replaceEdits({ ...latestEdits.current, styling: 0, gray: 0, density: 0 });
       clearHistory();
       setHistory([]);
       setView("portrait");
@@ -675,6 +746,9 @@ function App() {
     setGenerating(false);
     setHdStatus("");
     setShownHd(undefined);
+    setPeakVram(null);
+    setPaintRate(null);
+    setTier("live");
     setHasPortrait(false);
     setPortraitPose(undefined);
     setGarmentKind(undefined);
@@ -683,7 +757,7 @@ function App() {
     setMode("empty");
     setAnnotation(null);
     setConsent(false);
-    setEdits(neutralEdits);
+    replaceEdits(neutralEdits);
     setHistory([]);
     setBreakMonth(null);
     setHistoryMonth(360);
@@ -701,10 +775,14 @@ function App() {
     if (proof) void authorized(proof, "/session/clear").catch(() => {});
   }
 
-  function edit(key: Edit, value: number) {
-    if (Number.isInteger(value) && value >= minimumEdit(key) && value <= 1000) {
-      setEdits(previous => ({ ...previous, [key]: value }));
-    }
+  function edit(key: Edit, value: number, coalesce = false) {
+    if (!Number.isInteger(value) || value < minimumEdit(key) || value > 1000 || latestEdits.current[key] === value) return;
+    const next = { ...latestEdits.current, [key]: value };
+    if (!coalesce) { replaceEdits(next); return; }
+    // Keep the native thumb responsive and publish the most recent ticks on
+    // the same animation frame that renders their pixels.
+    latestEdits.current = next;
+    schedulePaint();
   }
 
   function age(k: "reference" | "target", month: number) {
@@ -713,42 +791,63 @@ function App() {
     else setTargetMonth(month);
   }
 
-  function renderControls(group: "face" | "body" | "studio") {
-    return Object.entries(editGroups[group]).filter(([field]) => hairAvailable || !["gray", "density", "styling"].includes(field)).map(([field, name]) => {
-      const key = field as Edit;
+  function renderControls(fields: readonly Edit[]) {
+    return fields.filter(key => hairAvailable || !["gray", "density", "styling"].includes(key)).map(key => {
+      const name = editLabels[key], value = edits[key], minimum = minimumEdit(key);
       return <div className="adjustment" key={key}>
         <label htmlFor={"tick-" + key}>{name}</label>
-        <input id={"tick-" + key} type="range" min={minimumEdit(key)} max={1000} step={1}
-          value={edits[key]} onChange={event => edit(key, +event.target.value)} />
-        <input aria-label={name + " in ticks"} type="number" min={minimumEdit(key)} max={1000}
-          value={edits[key]} onChange={event => edit(key, +event.target.value)} />
+        <input id={"tick-" + key} className={"studio-range" + (minimum < 0 ? " signed" : "")} type="range"
+          min={minimum} max={1000} step={1} defaultValue={value} style={rangeFill(value, minimum, 1000, 0)}
+          ref={field => { if (field && field.valueAsNumber !== latestEdits.current[key]) field.valueAsNumber = latestEdits.current[key]; }}
+          onChange={event => edit(key, event.currentTarget.valueAsNumber, true)} onDoubleClick={() => edit(key, 0)} />
+        <span className="tick-readout">
+          <input aria-label={name + " in ticks"} type="number" min={minimum} max={1000}
+            value={value} onChange={event => edit(key, +event.target.value)} />
+          <span aria-hidden="true">{value > 0 ? "+" + value : value}</span>
+        </span>
       </div>;
     });
   }
 
   return <main className="workstation">
     <header className="topbar">
-      <div><h1>ChronoMorph Studio</h1><p>Local appearance workstation</p></div>
-      <div className="actions"><button type="button" onClick={() => { setEdits(neutralEdits); setTargetMonth(referenceMonth); }}>Reset edits</button>
-        <button type="button" className="clear" onClick={clear}>Clear Session</button></div>
+      <div className="brand"><span className="emblem"><ScanFace size={23} aria-hidden="true" /></span>
+        <h1>ChronoMorph <span>Studio</span></h1></div>
+      <div className="tier-switch" data-tier={tier} role="group" aria-label="Rendering mode">
+        <button type="button" aria-pressed={tier === "live"} onClick={() => setTier("live")}>Live 60Hz Preview</button>
+        <button type="button" aria-pressed={tier === "hd"} onClick={() => setTier("hd")}>HD RX 9070 XT Render</button>
+      </div>
+      <div className="actions">
+        <div className="telemetry">
+          <span title="Rendered preview frames per second"><Activity size={13} aria-hidden="true" />{paintRate ?? "—"} FPS</span>
+          <span title="Last sampled adapter-wide HD peak"><Cpu size={13} aria-hidden="true" />{peakVram === null ? "— MiB" : peakVram.toLocaleString("en-US") + " MiB"}</span>
+        </div>
+        <button type="button" className="primary" disabled={!ready} onClick={() => {
+          if (consent) portraitUpload.current?.click();
+          else consentInput.current?.focus();
+        }}><Upload size={15} aria-hidden="true" />Upload Portrait</button>
+        <button type="button" className="clear" onClick={clear}>Clear Session</button>
+      </div>
     </header>
     <div className="layout">
       <aside className="source-panel" aria-label="Images">
-        <h2>Source</h2>
-        <button type="button" data-canary-portrait disabled={!ready} onClick={() => void openPortrait()}>Open portrait example</button>
-        <button type="button" onClick={openGarment}>Open garment example</button>
-        <label className="consent"><input type="checkbox" checked={consent} onChange={event => {
+        <h2>Source Library</h2>
+        <div className="example-actions">
+          <button type="button" data-canary-portrait disabled={!ready} onClick={() => { setTier("live"); void openPortrait(); }}><ScanFace size={15} aria-hidden="true" />Open portrait example</button>
+          <button type="button" onClick={() => { setTier("live"); openGarment(); }}><ImagePlus size={15} aria-hidden="true" />Open garment example</button>
+        </div>
+        <label className="consent"><input ref={consentInput} type="checkbox" checked={consent} onChange={event => {
           if (event.target.checked) setConsent(true);
           else clear();
         }} />
           I am an adult using my authorized self-image for a non-intimate illustration.</label>
         <label className="file">Import JPEG, PNG or WebP
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!ready || !consent}
-            onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void openPortrait(file); }} />
+          <input ref={portraitUpload} type="file" accept="image/jpeg,image/png,image/webp" disabled={!ready || !consent}
+            onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { setTier("live"); void openPortrait(file); } }} />
         </label>
         <label className="file">Import clothed capture
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!ready || !consent}
-            onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void openGarmentCapture(file); }} />
+            onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { setTier("live"); void openGarmentCapture(file); } }} />
         </label>
         {hasPortrait && consent && <details>
           <summary>Dated portraits ({history.length}/3)</summary>
@@ -772,31 +871,51 @@ function App() {
         </details>}
       </aside>
       <section className="image-panel" aria-label="Comparison">
-        <div className="tools">
-          <div><button type="button" aria-pressed={view === "portrait"} onClick={() => setView("portrait")}>Portrait</button>
+        <div className="tools view-tools">
+          <div><button type="button" aria-pressed={view === "portrait"} onClick={() => { setTier("live"); setView("portrait"); }}>Portrait</button>
             <button type="button" aria-pressed={view === "garment"} onClick={() => {
+              setTier("live");
               if (body.current || draft.current) setView("garment");
               else openGarment();
             }}>Garment</button></div>
-          <div hidden={view === "garment"}>
+          <div hidden={view === "garment" || tier === "hd"}>
             {(["edit", "wipe", "loupe", "landmarks", "validity"] as const).map(item =>
               <button type="button" key={item} aria-pressed={inspection === item} onClick={() => setInspection(item)}>
-                {item === "edit" ? "Edit view" : item === "wipe" ? "Split wipe" : item === "loupe" ? "Loupe" :
+                {item === "edit" ? "Edit view" : item === "wipe" ? "Split wipe" : item === "loupe" ? <><Focus size={14} aria-hidden="true" />Loupe</> :
                   item === "validity" ? "Validity" : "Landmarks"}
               </button>)}
           </div>
         </div>
+        <div className="gallery">
         <div className="stage">
-          <canvas ref={gpu} hidden={view !== "portrait" || mode !== "webgl2"} aria-label="WebGL2 portrait illustration" />
-          <canvas ref={cpu} hidden={view !== "portrait" || mode !== "canvas2d"} aria-label="Canvas2D portrait illustration" />
-          <canvas ref={garment} hidden={view !== "garment"} onPointerDown={annotate} aria-label="Clothed garment illustration" />
-          <canvas ref={source} className="overlay" hidden={!hasPortrait || view !== "portrait" || inspection === "edit" || inspection === "loupe"}
+          <canvas ref={gpu} hidden={tier === "hd" || view !== "portrait" || mode !== "webgl2"} aria-label="WebGL2 portrait illustration" />
+          <canvas ref={cpu} hidden={tier === "hd" || view !== "portrait" || mode !== "canvas2d"} aria-label="Canvas2D portrait illustration" />
+          <canvas ref={garment} hidden={tier === "hd" || view !== "garment"} onPointerDown={annotate} aria-label="Clothed garment illustration" />
+          <canvas ref={source} className="overlay" hidden={tier === "hd" || !hasPortrait || view !== "portrait" || inspection === "edit" || inspection === "loupe"}
             style={{ clipPath: inspection === "wipe" ? "inset(0 " + (100 - wipe) + "% 0 0)" : undefined }} aria-label="Canonical portrait" />
-          <canvas ref={marks} className="overlay marks" hidden={!hasPortrait || view !== "portrait" || (inspection !== "landmarks" && inspection !== "validity")}
+          <canvas ref={marks} className="overlay marks" hidden={tier === "hd" || !hasPortrait || view !== "portrait" || (inspection !== "landmarks" && inspection !== "validity")}
             aria-label="Cranial proxies in cyan and gaze diagnostics in pink" />
-          {!hasPortrait && view === "portrait" && <p>Open an example or import a portrait.</p>}
+          <div className="stage-corners" aria-hidden="true"><i /><i /><i /><i /></div>
+          {tier === "live" && hasPortrait && view === "portrait" && inspection === "wipe" &&
+            <div className="wipe" style={{ "--split": wipe + "%" } as CSSProperties}>
+              <span className="wipe-label before" aria-hidden="true">Before</span>
+              <span className="wipe-label after" aria-hidden="true">After</span>
+              <span className="wipe-divider" aria-hidden="true"><ChevronsLeftRight size={20} /></span>
+              <input type="range" aria-label="Split" min={0} max={100} value={wipe} onChange={event => setWipe(+event.target.value)} />
+            </div>}
+          {(tier === "live" && !hasPortrait && view === "portrait" || tier === "hd" && !shownHd) && <div className="empty-stage">
+            <span className="empty-icon">{tier === "hd" ? <Cpu size={36} aria-hidden="true" /> : <ScanFace size={38} aria-hidden="true" />}</span>
+            <h2>{tier === "hd" ? "HD comparison" : "Portrait workspace"}</h2>
+            <p>{tier === "hd" ? "Generate HD to compare a frozen edit." : "Open an example or import a portrait."}</p>
+          </div>}
         </div>
-        {view === "portrait" && inspection === "validity" && portraitPose && <p className="status">
+          <figure className="hd-result" hidden={!shownHd}>
+            <canvas ref={hdCanvas} hidden={tier !== "hd"} aria-label="Frozen HD comparison" />
+            {shownHd && <figcaption>{shownHd.label} · Revision {shownHd.revision}
+              {(shownHd.scene !== sceneKey || shownHd.observations !== history) && " · Earlier edits"}</figcaption>}
+          </figure>
+        </div>
+        {tier === "live" && view === "portrait" && inspection === "validity" && portraitPose && <p className="status">
           Yaw {portraitPose.yaw.toFixed(1)}° · Pitch {portraitPose.pitch.toFixed(1)}° ·
           Roll {portraitPose.roll.toFixed(1)}° · Inner canthi {portraitPose.innerCanthal.toFixed(1)} px
         </p>}
@@ -805,48 +924,55 @@ function App() {
           setAnnotation("waist");
           setStatus("Click the waist level.");
         }}>Close outline</button>}
-        {hasPortrait && view === "portrait" && inspection === "wipe" && <label className="wipe">Split
-          <input type="range" min={0} max={100} value={wipe} onChange={event => setWipe(+event.target.value)} />
-        </label>}
-        {hasPortrait && view === "portrait" && inspection === "loupe" && <div className="loupe">
+        {tier === "live" && hasPortrait && view === "portrait" && inspection === "loupe" && <div className="loupe">
           <figure><canvas ref={loupeBefore} width={192} height={192} aria-label="Source detail" /><figcaption>Source</figcaption></figure>
           <figure><canvas ref={loupeAfter} width={192} height={192} aria-label="Edited detail" /><figcaption>Illustration</figcaption></figure>
           <div>
-            <label>Loupe X <input type="range" min={0} max={100} value={loupe.x}
+            <label>Loupe X <input className="studio-range" type="range" min={0} max={100} value={loupe.x} style={rangeFill(loupe.x, 0, 100)}
               onChange={event => setLoupe({ ...loupe, x: +event.target.value })} /></label>
-            <label>Loupe Y <input type="range" min={0} max={100} value={loupe.y}
+            <label>Loupe Y <input className="studio-range" type="range" min={0} max={100} value={loupe.y} style={rangeFill(loupe.y, 0, 100)}
               onChange={event => setLoupe({ ...loupe, y: +event.target.value })} /></label>
           </div>
         </div>}
-        {(view === "portrait" || useStature && garmentKind === "example") && <div className="timeline">
-          <label>Source age <input type="number" min={FIRST_MONTH} max={LAST_MONTH} value={referenceMonth}
-            aria-label="Source age in months" onChange={event => age("reference", +event.target.value)} />
-            <span>{yearLabel(referenceMonth)}</span></label>
-          <label>Target age <span>{yearLabel(targetMonth)}</span>
-            <input type="range" min={FIRST_MONTH} max={LAST_MONTH} value={targetMonth}
-              onChange={event => age("target", +event.target.value)} /></label>
-          <span>{targetMonth < referenceMonth ? "Reverse illustration" : targetMonth < 300 ? "Growth illustration" : "Remodeling illustration"}</span>
-          {view === "portrait" && ageMode === "overlap-illustration" && <span>Overlapping dates · reference month {referenceMonth}</span>}
-        </div>}
-        <p className="status" role="status">{status}</p>
-        <div className="tools">
-          <button type="button" onClick={() => void generateHd()}
-            disabled={!ready || generating || (view === "portrait" ? !hasPortrait : !garmentKind || !!annotation)}>Generate HD</button>
-          {generating && <button type="button" onClick={() => void cancelHd()}>Cancel HD</button>}
+        {(view === "portrait" || useStature && garmentKind === "example") && <section className="timeline" aria-label="Age timeline">
+          <div className="timeline-head"><h2>Age Timeline</h2>
+            <label>Source age <input type="number" min={FIRST_MONTH} max={LAST_MONTH} value={referenceMonth}
+              aria-label="Source age in months" onChange={event => age("reference", +event.target.value)} />
+              <span>{yearLabel(referenceMonth)}</span></label></div>
+          <label className="target-age" htmlFor="target-age">Target age <output htmlFor="target-age">{yearLabel(targetMonth)} · {targetMonth} mo</output></label>
+          <input className="studio-range" id="target-age" type="range" min={FIRST_MONTH} max={LAST_MONTH} value={targetMonth}
+            style={rangeFill(targetMonth, FIRST_MONTH, LAST_MONTH)} aria-valuetext={yearLabel(targetMonth) + ", " + targetMonth + " months"}
+            onDoubleClick={() => age("target", referenceMonth)} onChange={event => age("target", +event.target.value)} />
+          <div className="age-ticks" aria-hidden="true">{ageTicks.map(year => <span key={year}
+            style={{ left: (year * 12 - FIRST_MONTH) / (LAST_MONTH - FIRST_MONTH) * 100 + "%" }}>{year}</span>)}</div>
+          <div className="timeline-note"><span>{targetMonth < referenceMonth ? "Reverse illustration" : targetMonth < 300 ? "Growth illustration" : "Remodeling illustration"}</span>
+            <span>144–1020 mo</span></div>
+          {view === "portrait" && ageMode === "overlap-illustration" && <p className="status">Overlapping dates · reference month {referenceMonth}</p>}
+        </section>}
+        <div className="gallery-footer">
+          <div><p className="status" role="status">{status}</p><p className="status" aria-live="polite">{hdStatus}</p></div>
+          <div className="tools">
+            <button type="button" className={tier === "hd" ? "primary" : undefined} onClick={() => void generateHd()}
+              disabled={!ready || generating || (view === "portrait" ? !hasPortrait : !garmentKind || !!annotation)}>Generate HD</button>
+            {generating && <button type="button" onClick={() => void cancelHd()}>Cancel HD</button>}
+          </div>
         </div>
-        <p className="status" aria-live="polite">{hdStatus}</p>
-        <figure className="hd-result" hidden={!shownHd}>
-          <canvas ref={hdCanvas} aria-label="Frozen HD comparison" />
-          {shownHd && <figcaption>{shownHd.label} · Revision {shownHd.revision}
-            {(shownHd.scene !== sceneKey || shownHd.observations !== history) && " · Earlier edits"}</figcaption>}
-        </figure>
       </section>
       <aside className="adjustments" aria-label="Adjustments">
-        <h2>{view === "portrait" ? "Portrait edits" : "Clothed silhouette"}</h2>
-        {renderControls(view === "portrait" ? "face" : "body")}
-        {view === "garment" && garmentKind === "example" && <label className="consent"><input type="checkbox"
-          checked={useStature} onChange={event => setUseStature(event.target.checked)} />Apply the example stature curve</label>}
-        {view === "portrait" && <><h2>Studio</h2>{renderControls("studio")}</>}
+        <div className="inspector-head"><h2><SlidersHorizontal size={16} aria-hidden="true" />Control Inspector</h2>
+          <button type="button" onClick={() => { replaceEdits(neutralEdits); setTargetMonth(referenceMonth); }}>Reset All</button></div>
+        {view === "portrait" && inspectorGroups.map((group, index) => <details className="control-group" key={group.name} open={index === 0}>
+          <summary>{group.name}<ChevronDown size={15} aria-hidden="true" /></summary>
+          <div className="group-fields">{renderControls(group.fields)}</div>
+        </details>)}
+        <details className="control-group" open={view === "garment"}>
+          <summary>Clothed Silhouette<ChevronDown size={15} aria-hidden="true" /></summary>
+          <div className="group-fields">{view === "garment" ? <>
+            {renderControls(garmentFields)}
+            {garmentKind === "example" && <label className="consent"><input type="checkbox"
+              checked={useStature} onChange={event => setUseStature(event.target.checked)} />Apply the example stature curve</label>}
+          </> : <button type="button" onClick={() => { setTier("live"); openGarment(); }}>Open garment view</button>}</div>
+        </details>
       </aside>
     </div>
   </main>;

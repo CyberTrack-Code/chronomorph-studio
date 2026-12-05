@@ -19,5 +19,9 @@ hydrogen-*.txt
 renderer/models/
 public/vision/
 .runtime/
+wheelhouse/
+*.whl
 launcher/bin/
 launcher/obj/
+release/installer/bin/
+release/installer/obj/

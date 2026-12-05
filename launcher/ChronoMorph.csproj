@@ -7,9 +7,18 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ChronoMorphReleasePin Condition="'$(ChronoMorphReleasePin)' == ''">../release/installer/release-signing.pub</ChronoMorphReleasePin>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ChronoMorphInstalledBuild)' == 'true'">
+    <DefineConstants>$(DefineConstants);CHRONOMORPH_INSTALLED</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <Compile Include="../release/installer/ContentPolicy.cs" Link="ContentPolicy.cs" />
+    <Compile Include="../release/installer/ReleaseProof.cs" Link="ReleaseProof.cs" />
+    <EmbeddedResource Include="$(ChronoMorphReleasePin)" LogicalName="ChronoMorph.ReleasePublicKey" />
+    <EmbeddedResource Include="../tests/mode-switch-audit.mjs" LogicalName="ChronoMorph.ModeSwitchAudit" />
   </ItemGroup>
   <Target Name="UseOnlyWebView2WinForms" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>

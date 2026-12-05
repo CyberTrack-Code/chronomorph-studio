@@ -44,6 +44,9 @@ internal static partial class MediaChild
     private static partial bool SetInformationJobObject(nint job, int kind, ref ExtendedLimits info, uint length);
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool QueryInformationJobObject(nint job, int kind, out ExtendedLimits info, uint length, out uint read);
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool CloseHandle(nint handle);
 
     internal static async Task<int> Run(string operation)
@@ -51,21 +54,10 @@ internal static partial class MediaChild
         string? root = Environment.GetEnvironmentVariable("CHRONOMORPH_DECODER_ROOT");
         string? profile = Environment.GetEnvironmentVariable("CHRONOMORPH_DECODER_PROFILE");
         if (root is null || profile is null || !Path.IsPathFullyQualified(root)) return 2;
-        nint job = CreateJobObjectW(0, 0);
+        nint job = BoundedJob(TimeSpan.FromSeconds(6), 768 * 1024 * 1024);
         if (job == 0) return 2;
         try
         {
-            var limits = new ExtendedLimits
-            {
-                BasicLimitInformation = new BasicLimits
-                {
-                    LimitFlags = ActiveProcess | ProcessTime | ProcessMemory | KillOnClose,
-                    ActiveProcessLimit = 1,
-                    PerProcessUserTimeLimit = TimeSpan.FromSeconds(6).Ticks,
-                },
-                ProcessMemoryLimit = 768u * 1024u * 1024u,
-            };
-            if (!SetInformationJobObject(job, 9, ref limits, (uint)Marshal.SizeOf<ExtendedLimits>())) return 2;
             var child = DecoderSandbox.Start(root, profile, operation, job);
             using var process = child.Process;
             using Stream childInput = child.Input, childOutput = child.Output, childError = child.Error;
@@ -88,7 +80,38 @@ internal static partial class MediaChild
         finally { CloseHandle(job); }
     }
 
-    private static async Task Relay(Stream input, Stream output, int cap, CancellationToken token, bool closeWriter)
+    internal static nint BoundedJob(TimeSpan cpu, nuint memory)
+    {
+        nint job = CreateJobObjectW(0, 0);
+        if (job == 0) return 0;
+        var limits = new ExtendedLimits
+        {
+            BasicLimitInformation = new BasicLimits
+            {
+                LimitFlags = ActiveProcess | ProcessTime | ProcessMemory | KillOnClose,
+                ActiveProcessLimit = 1,
+                PerProcessUserTimeLimit = cpu.Ticks,
+            },
+            ProcessMemoryLimit = memory,
+        };
+        uint size = (uint)Marshal.SizeOf<ExtendedLimits>();
+        if (SetInformationJobObject(job, 9, ref limits, size)
+            && QueryInformationJobObject(job, 9, out var observed, size, out _)
+            && (observed.BasicLimitInformation.LimitFlags & limits.BasicLimitInformation.LimitFlags) == limits.BasicLimitInformation.LimitFlags
+            && observed.BasicLimitInformation.ActiveProcessLimit == 1 && observed.ProcessMemoryLimit == memory
+            && observed.BasicLimitInformation.PerProcessUserTimeLimit == cpu.Ticks)
+            return job;
+        CloseHandle(job);
+        return 0;
+    }
+
+    internal static nuint PeakProcessMemory(nint job) =>
+        QueryInformationJobObject(job, 9, out var limits, (uint)Marshal.SizeOf<ExtendedLimits>(), out _)
+            ? limits.PeakProcessMemoryUsed : 0;
+
+    internal static void ReleaseJob(nint job) => CloseHandle(job);
+
+    internal static async Task Relay(Stream input, Stream output, int cap, CancellationToken token, bool closeWriter)
     {
         byte[] rented = new byte[64 * 1024];
         try

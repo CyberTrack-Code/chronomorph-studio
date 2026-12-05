@@ -1,21 +1,26 @@
 """Phased SDXL Union Img2Img on the isolated RX 9070 XT."""
 import gc
+import json
 from contextlib import ExitStack
 from pathlib import Path
 from threading import Event, Thread
+from time import perf_counter
 
 import cv2
 import numpy as np
 import torch
+from accelerate.hooks import ModelHook, add_hook_to_module
 from diffusers import (AutoencoderKL, ControlNetUnionModel, DPMSolverMultistepScheduler,
                        StableDiffusionXLControlNetUnionImg2ImgPipeline, UNet2DConditionModel)
 from diffusers.models.attention_processor import IPAdapterAttnProcessor2_0, SlicedAttnProcessor
 from PIL import Image
 from torch.nn.attention import SDPBackend, sdpa_kernel
 from transformers import CLIPImageProcessor, CLIPTextModel, CLIPTextModelWithProjection, CLIPTokenizer, CLIPVisionModelWithProjection
+from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
 
 from .hd_hardware import CEILING, MIB, VideoMemory, VideoMemoryError, hip_identity
 from .hd_verify import aligned_crop, landmarks, open_detector, open_sface, verify_detail
+from .math_core import FaceError
 
 GPU = torch.device("cuda:0")
 CPU = torch.device("cpu")
@@ -25,13 +30,41 @@ FP32 = torch.float32
 POSITIVE = "photographic portrait, fine natural skin texture, consistent facial features, natural detail"
 NEGATIVE = "illustration, plastic skin, altered facial features, heavy retouching, text, artifacts"
 ADAPTER = "ip-adapter-plus-face_sdxl_vit-h.safetensors"
+NOMINAL_STEPS = 30
+STRENGTH = .30
+LATENT_DETAIL = .25
 
 
 class UnionPipeline(StableDiffusionXLControlNetUnionImg2ImgPipeline):
     @property
     def _execution_device(self):
-        # VAE deliberately stays on CPU throughout this pipeline call.
-        return self.unet.device
+        # The VAE stays on CPU and the denoisers take turns on the discrete GPU.
+        return GPU
+
+
+class DenoiserPlacement(ModelHook):
+    """Keep at most one denoising model resident on the GPU between forwards."""
+    def __init__(self, modules):
+        self.active = None
+        self.cpu_weights = {module: module.state_dict() for module in modules}
+
+    def pre_forward(self, module, *args, **kwargs):
+        if self.active is not module:
+            self.release()
+            self.active = module
+            module.to(GPU, non_blocking=True, memory_format=torch.channels_last)
+            assert_module(module, GPU, FP16)
+        return args, kwargs
+
+    def release(self):
+        if self.active is not None:
+            # Inference leaves the weights unchanged. Restore the CPU tensors
+            # directly instead of copying several GiB back across PCIe.
+            self.active.load_state_dict(self.cpu_weights[self.active], assign=True)
+            self.active.to(CPU)
+            self.active = None
+            torch.cuda.synchronize()
+            torch.cuda.empty_cache()
 
 
 def cfg_branch(value, index):
@@ -76,14 +109,16 @@ class SequentialCfgUNet(UNet2DConditionModel):
 
 
 def local_model(kind, directory, dtype):
-    module = kind.from_pretrained(str(directory), local_files_only=True, use_safetensors=True, torch_dtype=dtype)
+    precision = {"dtype" if kind.__module__.startswith("transformers.") else "torch_dtype": dtype}
+    module = kind.from_pretrained(str(directory), local_files_only=True, use_safetensors=True, **precision)
     module.eval()
     assert_module(module, CPU, dtype)
     return module
 
 
 def assert_module(model, device, dtype):
-    if any(p.device != device or p.dtype != dtype for p in model.parameters()):
+    if any(p.device != device or p.dtype != dtype for p in model.parameters()) or any(
+            b.device != device or (b.is_floating_point() and b.dtype != dtype) for b in model.buffers()):
         raise RuntimeError("A component device or dtype differs from the graph profile.")
 
 class CpuFp32Linear(torch.nn.Module):
@@ -129,8 +164,38 @@ def text_condition(root):
     return torch.cat(hidden, dim=-1), pooled
 
 
+def cpu_vision_attention(module, query, key, value, attention_mask, scaling, dropout=0.0, **_):
+    if module.training or dropout or attention_mask is not None or any(
+            tensor.device != CPU or tensor.dtype != FP32 or tensor.requires_grad for tensor in (query, key, value)):
+        raise RuntimeError("ViT-H attention requires unmasked CPU FP32 inference.")
+    q, k, v = (tensor.numpy() for tensor in (query, key, value))
+    # The Windows ROCm Torch wheel's CPU SDPA is slow for the full ViT-H
+    # shape. Batched FP32 GEMMs compute the same scaled softmax attention.
+    scores = np.matmul(q, k.swapaxes(-1, -2))
+    maxima = normalizer = attended = None
+    try:
+        scores *= np.float32(scaling)
+        maxima = scores.max(axis=-1, keepdims=True)
+        scores -= maxima
+        np.exp(scores, out=scores)
+        normalizer = scores.sum(axis=-1, keepdims=True)
+        scores /= normalizer
+        attended = np.matmul(scores, v)
+        return torch.from_numpy(attended.swapaxes(1, 2).copy()), None
+    finally:
+        scores.fill(0)
+        if maxima is not None:
+            maxima.fill(0)
+        if normalizer is not None:
+            normalizer.fill(0)
+        if attended is not None:
+            attended.fill(0)
+
+
 def image_condition(root, crop):
     encoder = optimize_cpu_encoder(local_model(CLIPVisionModelWithProjection, root / "vision", FP32))
+    ALL_ATTENTION_FUNCTIONS.register("chronomorph_cpu_fp32", cpu_vision_attention)
+    encoder.vision_model.config._attn_implementation = "chronomorph_cpu_fp32"
     processor = CLIPImageProcessor()
     inputs = processor(images=crop, return_tensors="pt").pixel_values
     try:
@@ -142,9 +207,21 @@ def image_condition(root, crop):
         inputs.zero_()
 
 
-def release_gpu():
+def gpu_condition(tensor):
+    if tensor.device != CPU or tensor.dtype != FP32 or tensor.requires_grad:
+        raise RuntimeError("Expected detached CPU FP32 conditioning.")
+    result = tensor.detach().to(GPU, FP16)
+    tensor.zero_()
+    return result
+
+
+def release_gpu(*, clear_blas=False):
     torch.cuda.synchronize()
     gc.collect()
+    if clear_blas:
+        # In the pinned HIP build, empty_cache does not release BLAS workspace
+        # buffers that are still attached to a handle or stream.
+        torch._C._cuda_clearCublasWorkspaces()
     torch.cuda.empty_cache()
 
 def load_vae(directory):
@@ -160,30 +237,65 @@ def load_vae(directory):
     return vae
 
 
+def decode_frame(vae, latent, rectangle):
+    top, left, height, width = rectangle
+    gpu_latent = latent.to(GPU, memory_format=torch.channels_last)
+    latent.zero_()
+    try:
+        image = vae.decode(gpu_latent, return_dict=False)[0]
+    finally:
+        gpu_latent.zero_()
+        del gpu_latent
+    try:
+        if not image.isfinite().all().item():
+            raise RuntimeError("The FP32 VAE emitted nonfinite pixels.")
+        frame = image[0, :, top:top+height, left:left+width].permute(1, 2, 0).clamp(-1, 1).add_(1).mul_(127.5)
+        try:
+            return frame.round_().to(torch.uint8).cpu().numpy().copy()
+        finally:
+            frame.zero_()
+    finally:
+        image.zero_()
+
+
 class MemoryMonitor:
-    def __init__(self):
-        domain, bus, device = hip_identity(torch, 0)["pci"]
-        if domain != 0:
-            raise RuntimeError("The pinned WDDM adapter must be on PCI domain zero.")
-        self.source = VideoMemory((bus, device, 0))
+    def __init__(self, broker_sample):
+        self.source = None
+        self.broker_sample = broker_sample
+        if broker_sample is None:
+            domain, bus, device = hip_identity(torch, 0)["pci"]
+            if domain != 0:
+                raise RuntimeError("The pinned WDDM adapter must be on PCI domain zero.")
+            self.source = VideoMemory((bus, device, 0))
         self.stop = Event()
         self.peak = 0
+        self.total = 0
+        self.count = 0
+        self.phase = "encode"
+        self.phase_peaks = {}
         self.error = None
         self.thread = None
 
     def __enter__(self):
         try:
-            used, _, headroom = self.source.sample()
+            if self.source is None:
+                used, headroom = self.broker_sample
+            else:
+                used, _, headroom = self.source.sample()
+            self.baseline = used
+            self.headroom = headroom
             if headroom < 1024 or used >= CEILING:
                 raise VideoMemoryError("The adapter has insufficient WDDM headroom.")
             # HIP's own memory limit supplements adapter-wide sampling.
             limit = (CEILING - max(1750, used) - 1200) * MIB
             torch.cuda.set_per_process_memory_fraction(min(.95, limit / torch.cuda.get_device_properties(0).total_memory))
-            self.thread = Thread(target=self.poll, daemon=True)
-            self.thread.start()
+            if self.source is not None:
+                self.thread = Thread(target=self.poll, daemon=True)
+                self.thread.start()
             return self
         except BaseException:
-            self.source.close()
+            if self.source is not None:
+                self.source.close()
             raise
 
     def poll(self):
@@ -191,6 +303,9 @@ class MemoryMonitor:
             try:
                 used, _, _ = self.source.sample()
                 self.peak = max(self.peak, used)
+                self.phase_peaks[self.phase] = max(used, self.phase_peaks.get(self.phase, 0))
+                self.total += used
+                self.count += 1
                 if self.peak > CEILING:
                     raise VideoMemoryError(f"Adapter-wide usage reached {self.peak} MiB against the {CEILING} MiB ceiling.")
                 self.stop.wait(.05)
@@ -202,18 +317,33 @@ class MemoryMonitor:
         if self.error:
             raise self.error
 
-    def __exit__(self, *_):
+    def __exit__(self, failure, *_):
+        final = {"torchFinalAllocatedBytes": torch.cuda.memory_allocated(),
+                 "torchFinalReservedBytes": torch.cuda.memory_reserved()}
+        if self.source is None:
+            print("trace torch_final=" + json.dumps(final, separators=(",", ":")), flush=True)
+            return
         self.stop.set()
         self.thread.join()
         self.source.close()
+        print("trace vram=" + json.dumps({
+            "adapter": self.source.luid, "baselineMiB": self.baseline, "admissionHeadroomMiB": self.headroom,
+            "peakMiB": self.peak, "meanMiB": round(self.total / self.count, 2) if self.count else None,
+            "samples": self.count, "phasePeaksMiB": self.phase_peaks,
+            **final,
+        }, separators=(",", ":")), flush=True)
+        if failure is None:
+            self.check()
 
 
-def denoise(root, target, crop, controls, depth, progress, seed):
+def denoise(root, target, crop, controls, depth, progress, seed, broker_sample):
+    started = perf_counter()
     sdxl = root / "sdxl"
     tokens, pooled = text_condition(sdxl)
-    progress("trace CPU text features ready")
+    text_finished = perf_counter()
+    progress(f"trace CPU text features ready elapsed_s={text_finished - started:.3f}")
     features = image_condition(root, crop)
-    progress("trace CPU ViT-H features ready")
+    progress(f"trace CPU ViT-H features ready elapsed_s={perf_counter() - text_finished:.3f}")
     vae = load_vae(sdxl / "vae")
     h, w = target.shape[:2]
     top, left = (1024 - h) // 2, (1024 - w) // 2
@@ -222,7 +352,7 @@ def denoise(root, target, crop, controls, depth, progress, seed):
     with ExitStack() as clear_cpu:
         for tensor in (tokens, pooled, features):
             clear_cpu.callback(tensor.zero_)
-        memory = clear_cpu.enter_context(MemoryMonitor())
+        memory = clear_cpu.enter_context(MemoryMonitor(broker_sample))
         def enforce_vae_budget():
             reserved = torch.cuda.max_memory_reserved() // MIB
             progress(f"trace FP32 VAE peak reserved MiB={reserved}")
@@ -231,11 +361,12 @@ def denoise(root, target, crop, controls, depth, progress, seed):
             memory.check()
 
         torch.cuda.reset_peak_memory_stats()
-        vae.to(GPU)
+        vae.to(GPU, memory_format=torch.channels_last)
         assert_module(vae, GPU, FP32)
         padded = np.pad(target, [*margins, (0, 0)], mode="edge")
         clear_cpu.callback(padded.fill, 0)
-        pixel = torch.from_numpy(padded).permute(2, 0, 1).unsqueeze(0).to(GPU, FP32).div_(127.5).sub_(1)
+        pixel = torch.from_numpy(padded).permute(2, 0, 1).unsqueeze(0).to(
+            GPU, FP32, memory_format=torch.channels_last).div_(127.5).sub_(1)
         scaled = vae.encode(pixel).latent_dist.mode().mul(FACTOR)
         if scaled.shape != (1, 4, 128, 128) or not scaled.isfinite().all().item():
             raise RuntimeError("The FP32 VAE emitted an invalid latent.")
@@ -247,9 +378,10 @@ def denoise(root, target, crop, controls, depth, progress, seed):
         enforce_vae_budget()
         progress("trace FP32 VAE encode completed")
         vae.to(CPU)
-        release_gpu()
+        release_gpu(clear_blas=True)
 
         progress("denoising")
+        memory.phase = "denoise"
         progress("trace loading FP16 denoising graph")
         unet = local_model(SequentialCfgUNet, sdxl / "unet", FP16)
         union = local_model(SequentialCfgUnion, root / "union", FP16)
@@ -262,21 +394,30 @@ def denoise(root, target, crop, controls, depth, progress, seed):
         pipe.load_ip_adapter(str(root / "adapter"), subfolder="", weight_name=ADAPTER,
                              image_encoder_folder=None, local_files_only=True)
         pipe.set_ip_adapter_scale(.85)
-        # A single head's scores fit under the allocator guard. Keep the
-        # learned adapter processors on their short cross-attention contexts.
-        union.set_attn_processor(SlicedAttnProcessor(slice_size=1))
-        unet.set_attn_processor({
-            name: processor if isinstance(processor, IPAdapterAttnProcessor2_0) else SlicedAttnProcessor(slice_size=1)
-            for name, processor in unet.attn_processors.items()
-        })
-        unet.to(GPU)
-        union.to(GPU)
-        assert_module(unet, GPU, FP16)
-        assert_module(union, GPU, FP16)
+        adapter_processors = {
+            name: processor for name, processor in unet.attn_processors.items()
+            if isinstance(processor, IPAdapterAttnProcessor2_0)
+        }
+        if not adapter_processors:
+            raise RuntimeError("The denoiser is missing its learned IP-Adapter processors.")
+        # Diffusers installs generic processors during slicing. Restore the
+        # learned adapter projections for the short cross-attention contexts.
+        pipe.enable_attention_slicing(1)
+        unet.set_attn_processor(unet.attn_processors | adapter_processors)
+        installed = unet.attn_processors
+        if any(installed.get(name) is not processor for name, processor in adapter_processors.items()):
+            raise RuntimeError("Attention slicing did not retain the learned IP-Adapter processors.")
+        del installed
+        del adapter_processors
+        placement = DenoiserPlacement((unet, union))
+        add_hook_to_module(unet, placement)
+        add_hook_to_module(union, placement)
+        assert_module(unet, CPU, FP16)
+        assert_module(union, CPU, FP16)
         assert_module(vae, CPU, FP32)
         release_gpu()
         memory.check()
-        progress("trace FP16 graph loaded on gfx1201")
+        progress("trace FP16 graph staged for alternating gfx1201 execution")
         edges = cv2.Canny(padded, 55, 110)
         clear_cpu.callback(edges.fill, 0)
         maps = [Image.fromarray(cv2.cvtColor(edges, cv2.COLOR_GRAY2RGB))]
@@ -284,7 +425,7 @@ def denoise(root, target, crop, controls, depth, progress, seed):
         if depth is not None:
             maps.append(Image.fromarray(cv2.cvtColor(np.pad(depth, margins, mode="edge"), cv2.COLOR_GRAY2RGB)))
             modes.append(1)
-        tokens, pooled, features = (tensor.to(GPU, FP16) for tensor in (tokens, pooled, features))
+        tokens, pooled, features = (gpu_condition(tensor) for tensor in (tokens, pooled, features))
         steps = []
 
         def step(_, index, timestep, callback):
@@ -300,64 +441,108 @@ def denoise(root, target, crop, controls, depth, progress, seed):
         torch.cuda.reset_peak_memory_stats()
         # The Windows HIP fused SDPA backends rejected the Union tensor. Use
         # the math backend for the remaining short adapter attention contexts.
-        with sdpa_kernel(SDPBackend.MATH):
-            result = pipe(image=latent_cpu.to(GPU), control_image=maps, control_mode=modes,
-                          controlnet_conditioning_scale=union_scale, control_guidance_start=0., control_guidance_end=.75,
-                          prompt_embeds=tokens[1:2], negative_prompt_embeds=tokens[0:1],
-                          pooled_prompt_embeds=pooled[1:2], negative_pooled_prompt_embeds=pooled[0:1],
-                          ip_adapter_image_embeds=[features], width=1024, height=1024,
-                          original_size=(1024, 1024), target_size=(1024, 1024), crops_coords_top_left=(0, 0),
-                          num_inference_steps=30, strength=.55, guidance_scale=5., output_type="latent",
-                          generator=torch.Generator(device=GPU).manual_seed(seed),
-                          callback_on_step_end=step, callback_on_step_end_tensor_inputs=[]).images
-        if (result.shape != (1, 4, 128, 128) or not result.isfinite().all().item() or len(steps) != 16
+        try:
+            with sdpa_kernel(SDPBackend.MATH):
+                result = pipe(image=latent_cpu.to(GPU), control_image=maps, control_mode=modes,
+                              controlnet_conditioning_scale=union_scale, control_guidance_start=0., control_guidance_end=.75,
+                              prompt_embeds=tokens[1:2], negative_prompt_embeds=tokens[0:1],
+                              pooled_prompt_embeds=pooled[1:2], negative_pooled_prompt_embeds=pooled[0:1],
+                              ip_adapter_image_embeds=[features], width=1024, height=1024,
+                              original_size=(1024, 1024), target_size=(1024, 1024), crops_coords_top_left=(0, 0),
+                              num_inference_steps=NOMINAL_STEPS, strength=STRENGTH, guidance_scale=5., output_type="latent",
+                              generator=torch.Generator(device=GPU).manual_seed(seed),
+                              callback_on_step_end=step, callback_on_step_end_tensor_inputs=[]).images
+        finally:
+            placement.release()
+        if (result.shape != (1, 4, 128, 128) or not result.isfinite().all().item()
+                or len(steps) != int(NOMINAL_STEPS * STRENGTH)
                 or any(a <= b for a, b in zip(steps, steps[1:]))):
+            for tensor in (result, tokens, pooled, features):
+                tensor.zero_()
+            del tensor, pipe, unet, union, placement, scheduler, maps, result, tokens, pooled, features
+            release_gpu(clear_blas=True)
             raise RuntimeError("The denoising phase did not follow the specified finite step sequence.")
         print("trace denoise_steps=" + ",".join(map(str, steps)) +
               " torch_allocated_mib=" + str(torch.cuda.max_memory_allocated() // MIB) +
               " torch_reserved_mib=" + str(torch.cuda.max_memory_reserved() // MIB), flush=True)
+        # Blend against the exact Tier 1 encoding before decode. The model
+        # provides a bounded enhancement while the scene supplies the geometry.
+        decode_latent = latent_cpu.to(FP32)
+        reference_latent = decode_latent.clone().div_(FACTOR)
+        generated_latent = result.detach().to(CPU, FP32)
+        decode_latent.lerp_(generated_latent, LATENT_DETAIL).div_(FACTOR)
+        generated_latent.zero_()
         latent_cpu.zero_()
-        latent_cpu = result.to(CPU, FP32)
-        clear_cpu.callback(latent_cpu.zero_)
+        clear_cpu.callback(decode_latent.zero_)
+        clear_cpu.callback(reference_latent.zero_)
         for tensor in (result, tokens, pooled, features):
             tensor.zero_()
-        del pipe, unet, union, result, tokens, pooled, features, tensor
-        release_gpu()
+        del pipe, unet, union, placement, scheduler, maps, result, tokens, pooled, features
+        del tensor, latent_cpu, generated_latent
+        release_gpu(clear_blas=True)
 
         progress("decoding")
+        memory.phase = "decode"
         torch.cuda.reset_peak_memory_stats()
-        vae.to(GPU)
+        vae.to(GPU, memory_format=torch.channels_last)
         assert_module(vae, GPU, FP32)
-        image = vae.decode(latent_cpu.to(GPU).div_(FACTOR), return_dict=False)[0]
-        latent_cpu.zero_()
-        if not image.isfinite().all().item():
-            raise RuntimeError("The FP32 VAE emitted nonfinite pixels.")
-        frame = image[0, :, top:top+h, left:left+w].permute(1, 2, 0).clamp(-1, 1).add_(1).mul_(127.5)
-        candidate = frame.round_().to(torch.uint8).cpu().numpy().copy()
-        image.zero_()
-        frame.zero_()
-        del image, frame, vae
-        enforce_vae_budget()
+        generated = decode_frame(vae, decode_latent, (top, left, h, w))
+        clear_cpu.callback(generated.fill, 0)
         release_gpu()
-        print(f"trace adapter={memory.source.luid} sampled_peak_mib={memory.peak}", flush=True)
+        reconstructed = decode_frame(vae, reference_latent, (top, left, h, w))
+        clear_cpu.callback(reconstructed.fill, 0)
+        # Cancel VAE reconstruction bias. Only the measured denoising residual,
+        # bounded in display space, can change the original Tier 1 pixels.
+        delta = generated.astype(np.int16) - reconstructed
+        clear_cpu.callback(delta.fill, 0)
+        np.clip(delta, -12, 12, out=delta)
+        candidate = np.clip(target + delta, 0, 255).astype(np.uint8)
+        del vae
+        enforce_vae_budget()
+        release_gpu(clear_blas=True)
         memory.check()
+        progress(f"trace denoise_graph_seconds={perf_counter()-started:.3f}")
     return candidate
 
 
 @torch.inference_mode()
-def render(root: Path, source, target, controls, depth, progress, seed):
-    torch.set_num_threads(min(4, torch.get_num_threads()))
+def render(root: Path, source, target, controls, depth, progress, seed, broker_sample=None):
+    torch.set_num_threads(min(6, torch.get_num_threads()))
+    progress("trace opening CPU Face Landmarker")
     with open_detector(root / "face_landmarker.task") as detector:
+        progress("trace reading CPU face landmarks")
         geometry = landmarks(detector, source)
-        crop = aligned_crop(source, geometry[0])
         try:
-            candidate = denoise(root, target, crop, controls, depth, progress, seed)
+            crop = aligned_crop(source, geometry[0])
+            try:
+                candidate = denoise(root, target, crop, controls, depth, progress, seed, broker_sample)
+            finally:
+                crop.fill(0)
+            try:
+                progress("verifying")
+                session = open_sface(root / "sface.onnx")
+                roll, framing = round(controls[16] * 1000), round(controls[17] * 1000)
+                # Defocus removes background edges used by the denoiser. If
+                # the full residual moves facial cues, try smaller portions of
+                # the same residual. Every trial runs the same CPU verifier,
+                # including its minimum generated-detail gate.
+                gains = (1., .5, .25, .125) if controls[15] > 0 else (1.,)
+                for gain in gains:
+                    trial = candidate if gain == 1 else cv2.addWeighted(candidate, gain, target, 1. - gain, 0.)
+                    try:
+                        output = verify_detail(source, target, trial, geometry, detector, session,
+                                               roll, framing, progress)
+                        if gain < 1:
+                            progress(f"trace accepted defocus candidate gain={gain:.3f}")
+                        return output
+                    except FaceError as error:
+                        if gain == gains[-1]:
+                            raise
+                        progress(f"trace rejected defocus candidate gain={gain:.3f}: {error}")
+                    finally:
+                        if trial is not candidate:
+                            trial.fill(0)
+            finally:
+                candidate.fill(0)
         finally:
-            crop.fill(0)
-        try:
-            progress("verifying")
-            session = open_sface(root / "sface.onnx")
-            return verify_detail(source, target, candidate, geometry, detector, session,
-                                 round(controls[16] * 1000), round(controls[17] * 1000))
-        finally:
-            candidate.fill(0)
+            geometry[0].fill(0)

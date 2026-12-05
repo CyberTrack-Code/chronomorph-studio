@@ -10222,3 +10222,1076 @@ The Sprint 3 packet was 10,344 characters. Sonnet scored 3.5 / 10. Neon and Deep
 | DeepSeek V4.1 Flash | 4.0 / 10 | Real adapter ceiling breach, no exercised CFG equivalence or accepted edited result, and no independent threshold calibration. |
 
 Council ledger stands at 19/20 invocations. Reported charges for this work total $0.081391252 across responses with visible usage. The two initial empty responses supplied no visible receipt in the earlier runner. The final gate remains open and this work is a local checkpoint. `origin/main` was verified at `47a6fa6e798889a1f35abdd6659789e959e4c88a` before checkpoint publication review.
+
+
+#### Local-gate work after the Sprint 3–4 checkpoint · 27 November 2026
+
+The council limit is 30. The ledger remains at 19 previously used calls and this session made zero calls. The council script and its packet guard are byte-for-byte unchanged.
+
+The browser-to-ROCm graph accepted a real edited synthetic portrait on Windows 11 Pro 26300 using RX 9070 XT `gfx1201`, PCI 3:0, with CPU FP32 encoders, CPU MediaPipe and CPU SFace. The local implementation retains FP16 learned GPU weights, tiled forced-FP32 VAE, single-head attention slicing with the learned adapter processors restored, and strictly phased CPU/GPU buffer ownership. The nine realized timesteps at strength 0.30 were `289,257,225,193,161,129,97,65,33`. Decode subtracts a separately measured VAE-only reconstruction so the synthesized residual, rather than VAE reconstruction bias, changes the frozen Tier 1 pixels. The 12,200 MiB target remains unmet.
+
+```text
+trace vram={"adapter":"luid_0x00000000_0x00012d58_phys_0","baselineMiB":2622,"admissionHeadroomMiB":15117,"peakMiB":13231,"meanMiB":6475.9,"samples":392,"phasePeaksMiB":{"encode":4510,"denoise":13231,"decode":6022}}
+trace candidate cranial_rms=0.017666 gaze_delta=0.008727,0.013033
+trace candidate sface=0.955738
+trace composite cranial_rms=0.005770 gaze_delta=0.009368,0.004517
+trace composite sface=0.997815
+trace composite regional_detail_energy=0.000754
+```
+
+The 50-render browser attempt reached an acceptance failure on render four. The earlier three passed. All four used the RX 9070 XT for the renderer and headless Edge WebGL2, with concurrent scrub. Synchronized app-work p95 was 0.10 ms and headless rAF p95 was 3.5 ms on each observed run. These figures measure headless timing. Physical presentation and 50 consecutive passes remain open.
+
+| Attempt | Adapter peak MiB | Adapter mean MiB | Samples | Final cranial RMS | Outcome |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1 | 13239 | 6518.60 | 379 | 0.031205 | Accepted |
+| 2 | 13241 | 6735.19 | 356 | 0.034559 | Accepted |
+| 3 | 13241 | 6682.18 | 419 | 0.031205 | Accepted |
+| 4 | 13244 | 6765.93 | 358 | 0.038761 | Rejected at the unchanged 0.035 gate |
+
+The deterministic engineering fixture matrix recorded TP=2, TN=3, FP=0, FN=0. The identity swap scored 0.189492, the corrupted-anchor fixture measured 0.099173 normalized RMS, and an unedited candidate failed the contribution gate. The positive age/expression cases reported composite SFace 0.815168/0.986749, cranial RMS 0.028930/0.015565, and regional detail contribution 0.005293/0.002815. These are fixture outcomes. Population calibration and physical display measurements remain open.
+
+The AppContainer and bounded Job canary verified all 24 model hashes in the restricted process, a loopback timeout to a positively controlled listener, and refusal of a second active process with WinError 1816. It discovered the correct GPU and failed at the first FP16 allocation. Windows Application Error reported `amdhip64_7.dll` version 10.0.3581.0 and exception `0xc0000005` twice. The same staged interpreter passed the FP16 numerical probe outside AppContainer. The native pipe now verifies GPU initialization before transmitting the frame. The signed offline release and successful restricted GPU inference remain open. The development bundle is local and ignored by Git.
+
+```text
+{"networkDenial": "timeout to confirmed listener", "secondProcessDenied": true, "verifiedAssets": 24}
+{"ordinal": 0, "identity": {"name": "AMD Radeon RX 9070 XT", "arch": "gfx1201", "pci": [0, 3, 0], "vram": 16304}}
+GPU sandbox: allocating FP16 input
+Windows fatal exception: access violation
+same staged interpreter FP16 canary passed outside AppContainer
+```
+
+
+#### Final local qualification work · 27 November 2026
+
+The council ledger remains at 19 of 30 invocations. This qualification pass has sent zero packets. The runner now checks the entire outbound message, including the selected Endgame persona, against the under-10,999-character and under-11,000-UTF-8-byte limits.
+
+The native desktop and Next regression preview use the porcelain and clear-glass palette. The desktop implements a live/HD viewport switch, a stage split handle, the month-indexed age dock, a five-group inspector and signed controls with keyboard access and double-click reset. Edge verified the computed glass styles, both signed fill directions and badges, keyboard controls, collapsible sections, narrow layout, exact GPU readback at the neutral reset, and pixel changes from the signed controls. WebView2 verified the gallery DOM and exact no-edit HD pixels. The 60-second idle Edge scrub on ANGLE RX 9070 XT reported 17,535 measured frames, 0.20 ms p95 synchronized application work, 3.5 ms p95 headless cadence and zero intervals over 33.4 ms.
+
+The FP16 UNet and Union take turns resident on gfx1201. Both text encoders and ViT-H run in CPU FP32, and MediaPipe and SFace use CPU execution. The tiled VAE runs in forced GPU FP32. The graph releases its conditioning and scheduler and clears the HIP BLAS workspace before decode. A real edited fixture passed in the development loopback path at a 10,544 MiB adapter peak with final SFace 0.989736, cranial RMS 0.032801 and regional detail energy 0.005270. The optical mask protects complete eye, bridge and lip regions while the independent SFace, 0.035 cranial and ROI gates still run on the composite.
+
+| Concurrent headless attempt | Baseline MiB | Adapter peak MiB | Mean MiB | Torch final allocated / reserved bytes | Work p95 ms | Headless rAF p95 ms | Final SFace | Cranial RMS | ROI detail energy |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3506 | 10597 | 6692.44 | 0 / 0 | 0.10 | 3.5 | 0.994823 | 0.028970 | 0.004159 |
+| 2 | 3509 | 10725 | 6856.85 | 0 / 0 | 0.10 | 3.5 | 0.989188 | 0.009332 | 0.004993 |
+
+The third render in that attempt hit the 150-second watchdog before it emitted a complete adapter summary. The browser test now drives the scrub at 60 Hz. The 50-consecutive-render requirement remains open.
+
+The live CPU fixture matrix returned TP=2, TN=3, FP=0 and FN=0. The age and expression composites had SFace 0.813158 and 0.987342, normalized cranial RMS 0.026417 and 0.015119, and regional detail energy 0.005188 and 0.002815. The identity swap scored 0.189492, the corrupted-anchor case measured 0.099173, and the passthrough failed the minimum contribution test. These are deterministic fixture results.
+
+The native AppContainer and one-process Job now pass the RX 9070 XT FP16 check, writable private cache, all 24 asset hashes, second-process denial, loopback denial, CPU Face Landmarker and CPU SFace initialization. The native worker uses Windows' package-local data directory, explicit read-only gfx1201 archive paths and a read-only working directory whose parent remains inside the installation. The trusted telemetry child receives only the PCI bus address and emits Windows adapter counter samples. The restricted worker receives a numerical admission sample and keeps its own Torch allocation guard. This avoids requiring the AppContainer to access the performance-counter provider. A native PresentMon trial collected 9,520 display intervals on the primary WebView2 swap chain at 3.4521 ms p95 and 12.792 ms p95 Present-to-display latency before the native edit completed. This trace does not qualify physical presentation during accepted denoising.
+
+TypeScript, lint, 26 Node tests, 15 Python tests with the live calibration fixtures, both builds, seven integration tests and the default WebView2 canary passed during local qualification. The release commit, native edited render gate, full soak, complete native runtime telemetry and independent sign-offs remain open.
+
+
+##### Native edited render and CPU attention correction
+
+A 60 Hz headless trial accepted two renders at 10,619 and 10,682 MiB, with no final Torch allocations. Their full elapsed times were 134.920 and 119.635 seconds. The first full-soak retry reached the 150-second watchdog in CPU ViT-H inference. A standalone trace measured 91.983 seconds by layer 12 of 32. A shape-matched CPU attention comparison measured 16.237877 seconds for this Torch wheel's SDPA call and 0.049265 seconds for FP32 batched matrix products and stable softmax. The new CPU attention path measured maximum absolute difference 0.000000536442 in the executed parity example and produced finite CPU FP32 ViT-H conditioning of shape (2, 1, 257, 1280) in 1.377 seconds on the synthetic crop.
+
+The subsequent native off-screen WebView2 canary passed a real edited render and concurrent 60 Hz WebGL2 scrub. The complete restricted render used the native inherited pipe and the separate adapter meter. It emitted these values.
+
+```text
+trace CPU text features ready elapsed_s=1.296
+trace CPU ViT-H features ready elapsed_s=1.795
+trace denoise_graph_seconds=68.174
+trace torch_final={"torchFinalAllocatedBytes":0,"torchFinalReservedBytes":0}
+trace composite cranial_rms=0.003957 gaze_delta=0.002853,0.007517
+trace composite sface=0.996986 regional_detail_energy=0.001850 gain=0.36
+trace restricted_socket_attempts=0
+trace restricted_process_exit=0x00000000 peak_committed_bytes=14539743232
+trace vram={"adapter":"luid_0x00000000_0x00012bfc_phys_0","baselineMiB":3244,"admissionHeadroomMiB":15419,"peakMiB":11410,"samples":1766,"phasePeaksMiB":{"preparing":6857,"denoising":11410,"decoding":9529,"verifying":5702},"meanMiB":5665.85,"torchFinalAllocatedBytes":0,"torchFinalReservedBytes":0}
+```
+
+The native canary measured 5,550 WebGL2 frames at 0.20 ms p95 synchronized application work. Native display presentation and the 50-render sequence are separately tracked. The canary emits Node's diagnostic warning about the Sharp add-on permission flag. The decoder ran within its AppContainer and Job in the same trial.
+
+##### Completed 50-render GPU soak
+
+The consecutive edited-portrait sequence ran to completion on RX 9070 XT ANGLE D3D11 while the 60 Hz Tier 1 scrub ran continuously through each job. All outputs passed independent verification and the visible tonal-range check. Final Torch allocated and reserved counts were each zero for all 50 jobs. Adapter baselines ranged from 3,526 through 3,639 MiB and ended at 3,560 MiB. Adapter peaks ranged from 10,607 through 10,786 MiB over 27,167 samples. The worst per-run synchronized application work was 0.20 ms at p95 and p99. The headless 60 Hz scrub cadence was at most 16.90 ms p95 and 19.90 ms p99 across the jobs, with ten intervals above 33.4 ms. The lowest final SFace similarity was 0.986638, highest final cranial RMS was 0.034072, and lowest regional detail energy was 0.001160.
+
+The three adapter phase peaks in each row are encode, denoise and decode. Each gaze value is diagnostic for one iris. The timing column for the scrub measures browser animation callbacks and is separate from native presentation feedback.
+
+```text
+ROCm soak summary {"count":50,"peakMiB":10786,"meanMiB":6809.618284315531,"firstBaselineMiB":3530,"lastBaselineMiB":3560,"elapsedP95Ms":54573}
+✔ 50 consecutive accepted ROCm renders under continuous WebGL2 scrub (2654245.5866ms)
+tests 1
+pass 1
+fail 0
+```
+
+| # | ms | Baseline MiB | Peak MiB | Mean MiB | Samples | Phase peaks MiB | App p95/p99 ms | Scrub p95/p99 ms | Scrub intervals >33.4 ms | SFace | Cranial RMS | Gaze | ROI energy | Gain |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: |
+| 1 | 64463 | 3530 | 10609 | 6595.51 | 602 | 5491/10609/6915 | 0.20/0.20 | 16.80/17.00 | 0 | 0.995047 | 0.034072 | 0.034273,0.013108 | 0.002454 | 0.60 |
+| 2 | 52755 | 3557 | 10624 | 6793.98 | 543 | 5494/10624/6918 | 0.20/0.20 | 16.90/19.80 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 3 | 52542 | 3540 | 10610 | 6808.26 | 539 | 5477/10610/6929 | 0.20/0.20 | 16.90/17.10 | 0 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 | 1.00 |
+| 4 | 52324 | 3553 | 10621 | 6805.40 | 535 | 5491/10621/6931 | 0.20/0.20 | 16.90/19.80 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 5 | 52840 | 3529 | 10610 | 6824.34 | 540 | 5477/10610/6929 | 0.20/0.20 | 16.90/19.70 | 0 | 0.995279 | 0.029252 | 0.028577,0.009210 | 0.001456 | 0.36 |
+| 6 | 52287 | 3529 | 10608 | 6816.79 | 538 | 5501/10608/6917 | 0.20/0.20 | 16.90/17.00 | 0 | 0.988992 | 0.033890 | 0.032555,0.006117 | 0.005250 | 1.00 |
+| 7 | 52584 | 3540 | 10607 | 6820.88 | 538 | 5477/10607/6931 | 0.20/0.20 | 16.90/19.80 | 0 | 0.994941 | 0.031368 | 0.030657,0.011310 | 0.001605 | 0.36 |
+| 8 | 52438 | 3540 | 10623 | 6801.67 | 537 | 5477/10623/7006 | 0.10/0.20 | 16.90/19.60 | 1 | 0.989359 | 0.031817 | 0.029090,0.003465 | 0.005324 | 1.00 |
+| 9 | 52348 | 3540 | 10632 | 6828.13 | 537 | 5477/10632/6928 | 0.20/0.20 | 16.90/17.10 | 0 | 0.995963 | 0.025506 | 0.030561,0.009163 | 0.003940 | 1.00 |
+| 10 | 52308 | 3537 | 10617 | 6791.62 | 538 | 5501/10617/6928 | 0.10/0.20 | 16.80/17.00 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 11 | 52591 | 3540 | 10611 | 6806.40 | 541 | 5491/10611/6915 | 0.10/0.20 | 16.90/19.80 | 1 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 | 1.00 |
+| 12 | 52655 | 3530 | 10610 | 6797.91 | 544 | 5501/10610/6915 | 0.20/0.20 | 16.90/19.70 | 1 | 0.995038 | 0.008180 | 0.011519,0.005365 | 0.004229 | 1.00 |
+| 13 | 52601 | 3540 | 10610 | 6801.73 | 540 | 5491/10610/6929 | 0.20/0.20 | 16.80/17.10 | 0 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 | 1.00 |
+| 14 | 53069 | 3530 | 10610 | 6835.82 | 547 | 5477/10610/6911 | 0.20/0.20 | 16.90/19.70 | 2 | 0.998984 | 0.002684 | 0.003144,0.005064 | 0.001160 | 0.22 |
+| 15 | 52797 | 3554 | 10610 | 6821.75 | 543 | 5477/10610/6929 | 0.20/0.20 | 16.90/17.00 | 0 | 0.995828 | 0.031123 | 0.031301,0.009755 | 0.004099 | 1.00 |
+| 16 | 52359 | 3540 | 10618 | 6804.92 | 537 | 5477/10618/7009 | 0.20/0.20 | 16.80/17.10 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 17 | 54666 | 3540 | 10608 | 6830.98 | 570 | 5477/10608/6993 | 0.20/0.20 | 16.90/19.70 | 0 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 | 1.00 |
+| 18 | 54573 | 3540 | 10607 | 6762.78 | 552 | 5477/10607/6931 | 0.10/0.20 | 16.90/19.70 | 0 | 0.998663 | 0.002549 | 0.002103,0.005568 | 0.001161 | 0.22 |
+| 19 | 52903 | 3543 | 10623 | 6816.27 | 546 | 5477/10623/6929 | 0.20/0.20 | 16.90/19.70 | 0 | 0.993791 | 0.032875 | 0.035221,0.013148 | 0.004286 | 1.00 |
+| 20 | 51985 | 3540 | 10620 | 6809.95 | 531 | 5491/10620/6915 | 0.10/0.20 | 16.80/19.70 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 21 | 52850 | 3540 | 10607 | 6825.09 | 544 | 5491/10607/6925 | 0.20/0.20 | 16.90/19.80 | 0 | 0.995279 | 0.029252 | 0.028577,0.009210 | 0.001456 | 0.36 |
+| 22 | 52905 | 3540 | 10623 | 6835.92 | 544 | 5477/10623/6929 | 0.20/0.20 | 16.90/17.00 | 0 | 0.987709 | 0.006276 | 0.010630,0.003440 | 0.004957 | 1.00 |
+| 23 | 52664 | 3540 | 10610 | 6821.93 | 543 | 5491/10610/6915 | 0.10/0.20 | 16.80/19.60 | 0 | 0.993852 | 0.032044 | 0.034921,0.011858 | 0.004202 | 1.00 |
+| 24 | 52551 | 3543 | 10607 | 6824.16 | 540 | 5477/10607/6928 | 0.20/0.20 | 16.90/19.70 | 0 | 0.990429 | 0.004194 | 0.008562,0.002452 | 0.005030 | 1.00 |
+| 25 | 52447 | 3529 | 10610 | 6780.85 | 541 | 5491/10610/6917 | 0.20/0.20 | 16.90/17.00 | 0 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 | 1.00 |
+| 26 | 52441 | 3529 | 10610 | 6785.02 | 541 | 5477/10610/6913 | 0.10/0.20 | 16.80/19.70 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 27 | 52732 | 3553 | 10634 | 6798.91 | 541 | 5477/10634/7007 | 0.20/0.20 | 16.90/19.80 | 0 | 0.994728 | 0.033847 | 0.035451,0.012914 | 0.002557 | 0.60 |
+| 28 | 52450 | 3543 | 10634 | 6795.31 | 540 | 5477/10634/6918 | 0.10/0.20 | 16.90/19.70 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 29 | 52378 | 3529 | 10610 | 6803.78 | 538 | 5488/10610/6917 | 0.20/0.20 | 16.90/19.90 | 0 | 0.995240 | 0.033433 | 0.030206,0.010869 | 0.004251 | 1.00 |
+| 30 | 53618 | 3529 | 10712 | 6834.70 | 557 | 5500/10712/6966 | 0.20/0.20 | 16.90/19.60 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 31 | 53552 | 3604 | 10786 | 6879.67 | 552 | 5487/10786/6920 | 0.20/0.20 | 16.90/17.10 | 0 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 | 1.00 |
+| 32 | 52272 | 3548 | 10623 | 6808.24 | 538 | 5498/10623/6942 | 0.20/0.20 | 16.90/17.10 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 33 | 53849 | 3639 | 10644 | 6776.86 | 552 | 5538/10644/6937 | 0.20/0.20 | 16.90/17.00 | 0 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 | 1.00 |
+| 34 | 52552 | 3548 | 10628 | 6796.64 | 541 | 5485/10628/6930 | 0.10/0.20 | 16.90/17.10 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 35 | 52971 | 3548 | 10615 | 6809.16 | 544 | 5485/10615/6925 | 0.10/0.20 | 16.90/19.80 | 1 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 | 1.00 |
+| 36 | 52738 | 3537 | 10625 | 6834.35 | 539 | 5495/10625/7003 | 0.20/0.20 | 16.90/19.70 | 1 | 0.989184 | 0.032275 | 0.031881,0.004683 | 0.005373 | 1.00 |
+| 37 | 52407 | 3537 | 10631 | 6820.44 | 535 | 5485/10631/6761 | 0.20/0.20 | 16.90/19.80 | 0 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 | 1.00 |
+| 38 | 52201 | 3537 | 10615 | 6815.31 | 534 | 5485/10615/7000 | 0.20/0.20 | 16.90/19.70 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 39 | 52871 | 3538 | 10618 | 6838.08 | 544 | 5485/10618/6923 | 0.10/0.20 | 16.80/19.70 | 1 | 0.995047 | 0.034072 | 0.034273,0.013108 | 0.002454 | 0.60 |
+| 40 | 52751 | 3537 | 10639 | 6835.26 | 541 | 5484/10639/6923 | 0.10/0.20 | 16.90/17.10 | 0 | 0.995010 | 0.028666 | 0.027176,0.010907 | 0.001860 | 0.36 |
+| 41 | 52147 | 3548 | 10626 | 6800.42 | 537 | 5498/10626/7011 | 0.20/0.20 | 16.90/17.10 | 0 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 | 1.00 |
+| 42 | 52844 | 3551 | 10631 | 6838.77 | 543 | 5480/10631/6936 | 0.20/0.20 | 16.90/17.10 | 0 | 0.997859 | 0.001619 | 0.002798,0.008210 | 0.001882 | 0.36 |
+| 43 | 52732 | 3547 | 10631 | 6827.55 | 539 | 5495/10631/6922 | 0.20/0.20 | 16.90/19.70 | 1 | 0.995279 | 0.029252 | 0.028577,0.009210 | 0.001456 | 0.36 |
+| 44 | 52532 | 3551 | 10618 | 6824.66 | 540 | 5474/10618/6747 | 0.10/0.20 | 16.90/19.70 | 0 | 0.986638 | 0.033761 | 0.035979,0.008712 | 0.005381 | 1.00 |
+| 45 | 52570 | 3526 | 10607 | 6818.17 | 541 | 5474/10607/6990 | 0.10/0.20 | 16.90/17.00 | 0 | 0.995828 | 0.031123 | 0.031301,0.009755 | 0.004099 | 1.00 |
+| 46 | 52643 | 3550 | 10621 | 6807.22 | 541 | 5474/10621/6913 | 0.10/0.20 | 16.90/19.80 | 0 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+| 47 | 53900 | 3614 | 10625 | 6814.07 | 544 | 5478/10625/7008 | 0.20/0.20 | 16.90/19.70 | 0 | 0.995828 | 0.031123 | 0.031301,0.009755 | 0.004099 | 1.00 |
+| 48 | 52681 | 3531 | 10611 | 6810.56 | 542 | 5492/10611/6927 | 0.20/0.20 | 16.90/17.00 | 0 | 0.997508 | 0.001491 | 0.005113,0.007055 | 0.001885 | 0.36 |
+| 49 | 52207 | 3541 | 10609 | 6805.42 | 535 | 5478/10609/6931 | 0.20/0.20 | 16.90/19.80 | 0 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 | 1.00 |
+| 50 | 53868 | 3560 | 10718 | 6859.58 | 558 | 5491/10718/6914 | 0.20/0.20 | 16.90/19.70 | 1 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 | 1.00 |
+
+
+##### Native compositor presentation and final standard suite
+
+The visible WebView2 canary traced a 12-second interval after entering denoising while the 60 Hz slider scrub ran. The compositor trace completed without data loss. Its 7,142 matched submit-to-presentation intervals had p95 9.723 ms, p99 12.868 ms and maximum 26.288 ms, with zero intervals over 33.4 ms. Its 3,569 GPU-process display-feedback intervals had p95 3.452 ms, p99 3.643 ms and maximum 16.699 ms. These are compositor and display-feedback intervals during the scripted scrub. The test did not measure a physical input device's input-to-photon latency. Two earlier PresentMon attempts lost ETW events and do not enter the result.
+
+```text
+Native compositor trace bytes 19815995
+trace denoise_graph_seconds=60.562
+trace torch_final={"torchFinalAllocatedBytes":0,"torchFinalReservedBytes":0}
+trace composite cranial_rms=0.010412 gaze_delta=0.002856,0.004779
+trace composite sface=0.993497 regional_detail_energy=0.005043 gain=1.00
+trace restricted_socket_attempts=0
+trace restricted_process_exit=0x00000000 peak_committed_bytes=14564921344
+trace vram={"adapter":"luid_0x00000000_0x00012bfc_phys_0","baselineMiB":3246,"admissionHeadroomMiB":15419,"peakMiB":11354,"samples":1606,"phasePeaksMiB":{"preparing":6919,"denoising":11354,"decoding":9608,"verifying":5715},"meanMiB":5799.62,"torchFinalAllocatedBytes":0,"torchFinalReservedBytes":0}
+```
+
+This native run passed with 5,048 measured preview frames and p95 synchronized application work of 0.200 ms. The optional diagnostic mode displayed Node's existing warning about the decoder's native-addon permission. The standard native test ran cleanly. Across the 50-run developer-host soak, median adapter baselines by 10-run block were 3,540, 3,540, 3,540, 3,543 and 3,549 MiB. This tracks adapter-wide background variation in addition to the zero final per-worker Torch counts.
+
+The developer-host headless soak reports scheduled scrub cadence. The visible Edge commissioning run samples 12 seconds of actual compositor feedback during denoising in each render. An initial visible run stopped when an occluded window yielded 24 compositor submissions and zero display feedback events. With fixed desktop bounds and tab activation, the three-render pilot passed with a maximum per-render presentation p95 of 9.772 ms, a maximum p99 of 9.870 ms, and a peak adapter sample of 10,617 MiB. The test rejects lost traces and traces without enough matched submission and display events.
+
+The next visible attempt passed all checks through render 20. Render 21 passed model acceptance and sampled 9.724 ms p95 presentation latency, but the one-second animation callback throttling failed the concurrent scrub condition. The visible test now pins only its own Edge window above other windows on the RX 9070 XT display until it closes, leaving the measured window visible outside each capture as well.
+
+Pinning the window alone reproduced the callback throttling on render 5. The commissioning Edge process now disables native occlusion tracking and emulates page focus through the debugger. It still requires actual loss-checked compositor presentation events and visible document state. These switches apply only to the opt-in soak process. [Chromium window occlusion source](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/ui/aura/window_tree_host.cc)
+
+The focus-controlled attempt passed 16 renders before it was stopped to incorporate the verifier buffer cleanup. The independent fixture now passes all five cases through the complete verifier. It sets the target and candidate to the other identity on the SFace test so optical agreement cannot reject the candidate first. It warps actual nasal bridge pixels on the cranial test and detects the resulting anchors again. These cases and the accepted age and expression fixtures retain raster references to verify cleanup.
+
+```text
+candidate cranial drift 0.091953 exceeded 0.035.
+19 verifier-owned raster copies zeroed after acceptance and rejection
+identity swap similarity=0.189492, corrupted-anchor normalized RMS=0.099173
+{"fixtureConfusionMatrix": {"TP": 2, "TN": 3, "FP": 0, "FN": 0}}
+1 passed in 3.23s
+```
+
+The eight standard commands then passed on the revised verifier. Python ran all 15 tests with the pinned CPU verification models. Node ran 26 unit and seven integration tests, including the gallery capture, non-loopback request count, and session cleanup checks. The native build reported `0 Warning(s)` and `0 Error(s)`. The staging script verified all 24 assets and hashes of the staged verifier and graph matched their source files.
+
+The revised native AppContainer accepted the edited portrait at detail gain 0.36 after rejecting two stronger composites on the 0.035 cranial bound. The accepted image passed the Tier 1 regional check with detail energy 0.001885. This run recorded 6,773 synchronized preview frames at 0.200 ms p95. The optional GPU diagnostic canary printed vendor and Node addon diagnostics. The separate standard suite had no warnings.
+
+```text
+trace composite cranial_rms=0.002029 gaze_delta=0.005905,0.008551
+trace composite sface=0.997439 regional_detail_energy=0.001885 gain=0.36
+trace restricted_socket_attempts=0
+trace restricted_process_exit=0x00000000 peak_committed_bytes=14539055104
+trace vram={"adapter":"luid_0x00000000_0x00012bfc_phys_0","baselineMiB":3181,"admissionHeadroomMiB":15419,"peakMiB":11362,"samples":2051,"phasePeaksMiB":{"preparing":6819,"denoising":11362,"decoding":9534,"verifying":5708},"meanMiB":5317.38,"torchFinalAllocatedBytes":0,"torchFinalReservedBytes":0}
+Native Chromium compositor feedback {"presentation": {"samples": 7258, "p95Ms": 6.67, "p99Ms": 9.735, "maxMs": 19.676, "over33Ms": 0}, "display": {"samples": 3628, "p95Ms": 3.489, "p99Ms": 3.645, "maxMs": 10.047, "over33Ms": 0}}
+{"networkDenial": "timeout to confirmed listener", "secondProcessDenied": true, "privateCacheWritable": true, "verifiedAssets": 24}
+{"finiteFP16": true, "pci": [0, 3, 0]}
+GPU canary ran under a capability-free token in a one-process bounded Job Object.
+```
+
+#### Release snapshot visible Edge soak
+
+Continuous 60 Hz cheek scrub ran on the RX 9070 XT during 50 consecutive developer-host renders. The render settings alternated wrinkle values +250 and +500 on the synthetic portrait. Each render recorded 12 seconds of loss-checked Windows compositor feedback during denoising. The test pinned its Edge window, disabled its native occlusion tracking and emulated page focus.
+
+```text
+ROCm soak summary {"count":50,"peakMiB":10687,"meanMiB":6815.45749855679,"firstBaselineMiB":3553,"lastBaselineMiB":3550,"elapsedP95Ms":54389,"presentationMaxRunP95Ms":9.766,"presentationMaxRunP99Ms":9.89}
+✔ 50 consecutive accepted ROCm renders under continuous WebGL2 scrub (2706924.7103ms)
+```
+
+27716 WDDM samples. Median baselines per 10 jobs 3538,3538,3542,3537,3537 MiB. 50/50 jobs ended with zero Torch allocated and reserved bytes.
+Worst per-job app p95/p99 0.200/0.200 ms. 60 Hz scrub p95/p99 16.900/1000.600 ms.
+323097 matched compositor submissions and 179916 display intervals. 14 submit-to-present samples >33.4 ms. Worst latency 1000.759 ms.
+SFace min 0.986477. Cranial RMS max 0.034409. min ROI model contribution 0.001160.
+
+| Run | Elapsed ms | Baseline/peak/mean MiB | WDDM samples | Work p95/p99 ms | Scrub p95/p99 ms | Submit p95/p99/max ms | Submissions/display intervals | SFace | Cranial RMS | Gaze deltas | ROI energy |
+| ---: | ---: | --- | ---: | --- | --- | --- | --- | ---: | ---: | --- | ---: |
+| 1 | 61786 | 3553/10687/6606.36 | 613 | 0.200/0.200 | 16.900/19.900 | 9.695/9.808/10.003 | 7196/3596 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 2 | 54681 | 3529/10643/6892.96 | 544 | 0.200/0.200 | 16.900/1000.600 | 9.747/9.87/903.878 | 7188/3589 | 0.997508 | 0.001491 | 0.005113,0.007055 | 0.001885 |
+| 3 | 54158 | 3538/10618/6836.2 | 554 | 0.100/0.200 | 16.900/19.800 | 9.25/9.351/9.557 | 5468/3597 | 0.994941 | 0.031368 | 0.030657,0.011310 | 0.001605 |
+| 4 | 54041 | 3538/10618/6827.62 | 555 | 0.200/0.200 | 16.900/19.900 | 9.612/9.71/9.946 | 5111/3599 | 0.986638 | 0.033761 | 0.035979,0.008712 | 0.005381 |
+| 5 | 54166 | 3552/10633/6800.06 | 558 | 0.200/0.200 | 16.900/19.800 | 9.738/9.828/9.954 | 7198/3598 | 0.995279 | 0.029252 | 0.028577,0.009210 | 0.001456 |
+| 6 | 53992 | 3538/10629/6830.85 | 553 | 0.100/0.200 | 16.900/19.800 | 9.755/9.85/10.075 | 7206/3602 | 0.994968 | 0.029094 | 0.027786,0.011957 | 0.001874 |
+| 7 | 53769 | 3538/10632/6807.13 | 552 | 0.200/0.200 | 16.900/19.900 | 9.732/9.84/9.971 | 6580/3603 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 8 | 53712 | 3538/10633/6813.62 | 553 | 0.200/0.200 | 16.900/19.800 | 9.754/9.855/10.061 | 7198/3598 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 9 | 53921 | 3538/10619/6815.94 | 551 | 0.100/0.200 | 16.900/17.100 | 9.254/9.332/9.567 | 3599/3596 | 0.994376 | 0.031018 | 0.027957,0.008702 | 0.001462 |
+| 10 | 53748 | 3552/10633/6791.78 | 552 | 0.100/0.200 | 16.800/19.800 | 9.305/9.413/9.577 | 3600/3598 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 11 | 53704 | 3538/10616/6846.6 | 548 | 0.200/0.200 | 16.900/19.800 | 9.751/9.852/10.049 | 7196/3598 | 0.995175 | 0.028179 | 0.026185,0.009864 | 0.001522 |
+| 12 | 52526 | 3526/10687/6886.05 | 542 | 0.200/0.200 | 16.900/1000.400 | 9.766/9.89/1000.759 | 7171/3582 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 13 | 51808 | 3527/10678/6887.96 | 534 | 0.200/0.200 | 16.900/1000.300 | 9.748/9.835/583.597 | 7180/3590 | 0.996109 | 0.026633 | 0.030252,0.009219 | 0.003941 |
+| 14 | 54159 | 3539/10615/6838.72 | 555 | 0.100/0.200 | 16.900/19.900 | 9.748/9.838/10.029 | 7198/3598 | 0.998984 | 0.002684 | 0.003144,0.005064 | 0.001160 |
+| 15 | 53645 | 3537/10629/6806.68 | 549 | 0.200/0.200 | 16.900/19.800 | 9.757/9.867/10.288 | 7202/3600 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 16 | 53697 | 3537/10628/6815.24 | 553 | 0.200/0.200 | 16.900/19.900 | 9.317/9.412/9.592 | 3603/3602 | 0.997344 | 0.001766 | 0.006281,0.007277 | 0.001884 |
+| 17 | 53531 | 3538/10616/6809.66 | 549 | 0.100/0.200 | 16.900/17.000 | 9.295/9.388/9.586 | 3600/3598 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 18 | 53779 | 3551/10618/6795.88 | 550 | 0.100/0.200 | 16.900/19.800 | 9.752/9.858/10.007 | 7200/3599 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 19 | 54088 | 3538/10616/6831.8 | 558 | 0.100/0.200 | 16.800/19.700 | 9.752/9.837/10.034 | 7202/3600 | 0.994809 | 0.030990 | 0.029583,0.010415 | 0.004244 |
+| 20 | 53677 | 3551/10629/6810.42 | 552 | 0.100/0.200 | 16.900/19.800 | 9.763/9.849/10.283 | 7202/3600 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 21 | 53736 | 3547/10617/6817.38 | 551 | 0.100/0.200 | 16.900/19.800 | 9.267/9.342/9.669 | 5080/3598 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 22 | 53917 | 3551/10630/6807.31 | 553 | 0.200/0.200 | 16.900/19.800 | 9.741/9.843/10.059 | 7200/3599 | 0.989482 | 0.008762 | 0.011356,0.005427 | 0.004765 |
+| 23 | 53928 | 3537/10631/6811.31 | 554 | 0.200/0.200 | 16.900/19.800 | 9.744/9.84/10.023 | 7204/3601 | 0.995240 | 0.033433 | 0.030206,0.010869 | 0.004251 |
+| 24 | 53774 | 3537/10628/6825.33 | 554 | 0.100/0.200 | 16.900/19.700 | 9.761/9.859/10.035 | 7198/3598 | 0.997861 | 0.002014 | 0.004252,0.007563 | 0.001888 |
+| 25 | 53553 | 3537/10615/6806.39 | 550 | 0.100/0.200 | 16.900/19.700 | 9.75/9.835/10.04 | 7202/3600 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 26 | 54021 | 3537/10631/6819.13 | 555 | 0.100/0.200 | 16.900/19.800 | 9.747/9.836/10.086 | 7202/3600 | 0.997508 | 0.001491 | 0.005113,0.007055 | 0.001885 |
+| 27 | 53928 | 3548/10618/6806.93 | 553 | 0.100/0.200 | 16.900/19.900 | 9.723/9.826/10.032 | 5685/3600 | 0.995279 | 0.029252 | 0.028577,0.009210 | 0.001456 |
+| 28 | 53893 | 3550/10631/6833.67 | 555 | 0.200/0.200 | 16.900/19.900 | 9.747/9.852/10.248 | 7196/3597 | 0.986477 | 0.031154 | 0.031577,0.006057 | 0.005380 |
+| 29 | 53816 | 3550/10631/6802.5 | 552 | 0.100/0.200 | 16.900/19.800 | 9.751/9.848/10.01 | 7196/3597 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 30 | 54241 | 3537/10617/6804.96 | 556 | 0.200/0.200 | 16.900/19.900 | 9.742/9.845/10.017 | 7196/3597 | 0.997508 | 0.001491 | 0.005113,0.007055 | 0.001885 |
+| 31 | 53885 | 3551/10629/6798.99 | 551 | 0.200/0.200 | 16.900/19.800 | 9.738/9.829/10.036 | 7200/3598 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 32 | 53601 | 3550/10615/6808.07 | 553 | 0.100/0.200 | 16.900/19.900 | 9.313/9.429/9.625 | 3599/3599 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 33 | 54191 | 3551/10630/6807.55 | 559 | 0.100/0.200 | 16.900/19.900 | 9.746/9.841/10.019 | 7204/3601 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 34 | 53713 | 3537/10617/6806.09 | 551 | 0.200/0.200 | 16.900/19.800 | 9.303/9.403/9.559 | 3599/3598 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 35 | 53734 | 3537/10615/6833.25 | 553 | 0.200/0.200 | 16.900/19.700 | 9.75/9.837/10.326 | 7204/3601 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 36 | 54246 | 3537/10629/6849.76 | 561 | 0.200/0.200 | 16.900/19.900 | 9.761/9.839/10.001 | 7196/3597 | 0.986638 | 0.033761 | 0.035979,0.008712 | 0.005381 |
+| 37 | 54277 | 3537/10615/6824.07 | 559 | 0.100/0.200 | 16.900/19.700 | 9.748/9.845/10.012 | 7200/3599 | 0.994757 | 0.029972 | 0.030984,0.010616 | 0.004014 |
+| 38 | 54065 | 3551/10631/6822.03 | 556 | 0.100/0.200 | 16.900/19.800 | 9.743/9.837/10.086 | 7206/3601 | 0.986477 | 0.031154 | 0.031577,0.006057 | 0.005380 |
+| 39 | 53851 | 3537/10618/6823.93 | 550 | 0.200/0.200 | 16.900/19.800 | 9.747/9.836/10.024 | 7200/3599 | 0.994795 | 0.034409 | 0.035406,0.013554 | 0.002450 |
+| 40 | 53709 | 3537/10629/6823.51 | 553 | 0.100/0.200 | 16.900/19.900 | 9.317/9.436/9.624 | 3602/3602 | 0.986477 | 0.031154 | 0.031577,0.006057 | 0.005380 |
+| 41 | 53705 | 3551/10628/6802.6 | 552 | 0.100/0.200 | 16.900/19.700 | 9.748/9.847/10.054 | 7204/3602 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 42 | 54046 | 3537/10617/6797.74 | 559 | 0.100/0.200 | 16.900/19.900 | 9.65/9.742/10.039 | 5762/3597 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 43 | 54035 | 3537/10617/6836.06 | 558 | 0.100/0.200 | 16.900/19.900 | 9.744/9.838/10.032 | 7198/3598 | 0.994265 | 0.031838 | 0.033623,0.011065 | 0.003927 |
+| 44 | 53893 | 3537/10615/6831.74 | 556 | 0.100/0.200 | 16.900/19.900 | 9.748/9.844/10.001 | 7202/3600 | 0.990728 | 0.003756 | 0.008770,0.001828 | 0.005042 |
+| 45 | 53901 | 3550/10631/6800.79 | 555 | 0.100/0.200 | 16.900/19.900 | 9.733/9.825/9.992 | 6577/3598 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 46 | 54126 | 3537/10617/6804.55 | 558 | 0.200/0.200 | 16.900/19.900 | 9.746/9.84/10.048 | 7198/3598 | 0.997508 | 0.001491 | 0.005113,0.007055 | 0.001885 |
+| 47 | 53945 | 3537/10618/6785.73 | 555 | 0.100/0.200 | 16.900/19.800 | 9.754/9.845/10.034 | 7202/3599 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 48 | 54056 | 3537/10618/6837.61 | 558 | 0.100/0.200 | 16.900/19.700 | 9.722/9.833/9.999 | 5685/3600 | 0.988610 | 0.033741 | 0.032253,0.005821 | 0.005353 |
+| 49 | 53671 | 3537/10617/6793.03 | 553 | 0.100/0.200 | 16.900/19.800 | 9.745/9.847/10.023 | 7200/3599 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 50 | 54389 | 3550/10629/6826.18 | 558 | 0.200/0.200 | 16.900/19.800 | 9.738/9.836/9.949 | 7202/3600 | 0.997859 | 0.001619 | 0.002798,0.008210 | 0.001882 |
+
+#### Release council transport and findings
+
+Calls 20–22 submitted evidence SHA-256 `3296b2dbd5c5cbe5fabb8a70289ff80e461ab2ce766034605af17933d27b278f`. The longest outbound message was 10,908 characters and 10,934 UTF-8 bytes including its reviewer persona.
+
+| Call | Reviewer | Return | Recorded sign-off |
+| ---: | --- | --- | --- |
+| 20 | Claude Sonnet 5.5 | Output ended mid-verdict after the performance, calibration, sandbox and UI findings. | None |
+| 21 | Gemini 4 Neon | Provider reported finish reason `length` with empty review text. | None |
+| 22 | DeepSeek V4.1 Flash | Output ended in its verifier section. Subsection scores were present. | None |
+
+The council count is 22 of 30. Reported costs for these three calls were $0.032542, $0.04833 and $0.0037914. The runner now allocates 5,200 completion tokens and marks incomplete output with a failing exit code. In the submitted soak, runs 2, 12 and 13 accounted for all 14 compositor samples above 33.4 ms and the approximately one-second animation callback gaps. The median desktop adapter baseline was stable. Preview stall diagnostics now capture phase, focus and document visibility alongside each gap.
+
+The revised local build clamps slider fill coordinates and uses solid glass panel surfaces for reduced-transparency preferences. The ROCm graph now releases the active denoiser in its `finally` block and checks that the learned IP-Adapter processors survived attention slicing. The native launcher spells out suspended creation before assigning the Job and verifying the token. All eight standard commands passed after those changes. The native AppContainer render peaked at 11,355 MiB, accepted at SFace 0.998123 and cranial RMS 0.001708, and showed 9.664 ms compositor presentation p95. The sandbox again verified all 24 assets and the restricted FP16 canary.
+
+```text
+ROCm cancellation memory {"baseline":{"adapter":"luid_0x00000000_0x00012bfc_phys_0","usedMiB":3231},"after":{"adapter":"luid_0x00000000_0x00012bfc_phys_0","usedMiB":3164}}
+✔ Cancelling active ROCm denoising joins the job and returns adapter memory (89681.2289ms)
+```
+
+The next headed Edge attempt accepted all 18 HD images it generated and stopped on render 18 at 1,000.5 ms scrub p95. The captured document reported visible and focused during the approximately one-second callbacks. They were present across preparation, denoising, decoding and verification. The measured compositor window retained a 9.763 ms p95 and recorded ten samples above 33.4 ms. A Chrome commissioning run now tests whether the scheduling behavior follows the browser channel.
+
+#### Visible Chrome soak after cancellation hardening
+
+Continuous 60 Hz cheek scrub ran on the RX 9070 XT during 50 consecutive developer-host renders. The render settings alternated wrinkle values +250 and +500 on the synthetic portrait. Each render recorded 12 seconds of loss-checked Windows compositor feedback during denoising. The test pinned its Chrome window, disabled its native occlusion tracking and emulated page focus.
+
+```text
+ROCm soak summary {"count":50,"peakMiB":10852,"meanMiB":6824.674627651848,"firstBaselineMiB":3610,"lastBaselineMiB":3547,"elapsedP95Ms":54978,"presentationMaxRunP95Ms":9.791,"presentationMaxRunP99Ms":9.892}
+✔ 50 consecutive accepted ROCm renders under continuous WebGL2 scrub (2693721.7319ms)
+```
+
+27528 WDDM samples. Median baselines per 10 jobs 3578,3539.5,3534,3533.5,3545 MiB. 50/50 jobs ended with zero Torch allocated and reserved bytes.
+Worst per-job app p95/p99 0.200/0.300 ms. 60 Hz scrub p95/p99 16.900/1000.600 ms.
+328224 matched compositor submissions and 179845 display intervals. 17 submit-to-present samples >33.4 ms. Worst latency 1000.742 ms.
+SFace min 0.986237. Cranial RMS max 0.034656. min ROI model contribution 0.001160.
+
+Animation callback gaps over 250 ms were recorded alongside renderer visibility, focus and phase.
+
+```json
+{"1": [{"interval": 1000.6999999999998, "elapsedMs": 5702.300000000745, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000007, "elapsedMs": 6703.000000000746, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999985, "elapsedMs": 7703.600000000744, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6000000000004, "elapsedMs": 8704.200000000745, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.8000000000011, "elapsedMs": 9705.000000000746, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999985, "elapsedMs": 10705.600000000744, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6000000000004, "elapsedMs": 11706.200000000745, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6000000000004, "elapsedMs": 12706.800000000745, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000007, "elapsedMs": 13707.500000000746, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999985, "elapsedMs": 14708.100000000744, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7999999999993, "elapsedMs": 15708.900000000744, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6000000000022, "elapsedMs": 16709.500000000746, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999985, "elapsedMs": 17710.100000000744, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1001, "elapsedMs": 18711.100000000744, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.2999999999993, "elapsedMs": 19711.400000000744, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6000000000022, "elapsedMs": 20712.000000000746, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7999999999993, "elapsedMs": 21712.800000000745, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5, "elapsedMs": 22713.300000000745, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1001, "elapsedMs": 23714.300000000745, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.4000000000015, "elapsedMs": 24714.700000000747, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6999999999971, "elapsedMs": 25715.400000000744, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000007, "elapsedMs": 26716.100000000744, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6000000000022, "elapsedMs": 27716.700000000747, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999985, "elapsedMs": 28717.300000000745, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000007, "elapsedMs": 29718.000000000746, "hidden": false, "focused": true, "phase": "Preparing local HD…"}], "2": [{"interval": 1000.3999999999942, "elapsedMs": 24651.80000000223, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 25652.50000000224, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7999999999884, "elapsedMs": 26653.30000000223, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.4000000000087, "elapsedMs": 27653.700000002238, "hidden": false, "focused": true, "phase": "Preparing local HD…"}], "7": [{"interval": 1000.7999999999884, "elapsedMs": 3287.2999999992317, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.4000000000233, "elapsedMs": 4287.699999999255, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 5288.399999999267, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 6288.999999999243, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 7289.699999999255, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 8290.299999999232, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 9290.999999999243, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6000000000349, "elapsedMs": 10291.599999999278, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6999999999534, "elapsedMs": 11292.299999999232, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.9000000000233, "elapsedMs": 12293.199999999255, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.2999999999884, "elapsedMs": 13293.499999999243, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7999999999884, "elapsedMs": 14294.299999999232, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6000000000349, "elapsedMs": 15294.899999999267, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 16295.599999999278, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 17296.199999999255, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 18296.79999999923, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 19297.499999999243, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 20298.199999999255, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 21298.79999999923, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 22299.499999999243, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6000000000349, "elapsedMs": 23300.09999999928, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 24300.699999999255, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 25301.29999999923, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 26301.999999999243, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 437.20000000001164, "elapsedMs": 26739.199999999255, "hidden": false, "focused": true, "phase": "Generating local detail…"}], "9": [{"interval": 1000.5999999999767, "elapsedMs": 13950.599999999977, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.4000000000233, "elapsedMs": 14951, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 15951.599999999977, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 16952.29999999999, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.9000000000233, "elapsedMs": 17953.20000000001, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.3999999999651, "elapsedMs": 18953.599999999977, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 19954.29999999999, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6000000000349, "elapsedMs": 20954.900000000023, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 21955.5, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 22956.20000000001, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.8999999999651, "elapsedMs": 23957.099999999977, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.4000000000233, "elapsedMs": 24957.5, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000116, "elapsedMs": 25958.20000000001, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 26958.79999999999, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 343.70000000001164, "elapsedMs": 27302.5, "hidden": false, "focused": true, "phase": "Generating local detail…"}], "14": [{"interval": 1000.5999999999767, "elapsedMs": 2352.3999999992084, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000698, "elapsedMs": 3353.099999999278, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.2999999999302, "elapsedMs": 4353.399999999208, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000698, "elapsedMs": 5354.099999999278, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6999999999534, "elapsedMs": 6354.799999999232, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 7355.399999999208, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.9000000000233, "elapsedMs": 8356.299999999232, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.4000000000233, "elapsedMs": 9356.699999999255, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6999999999534, "elapsedMs": 10357.399999999208, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6000000000931, "elapsedMs": 11357.999999999302, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 12358.599999999278, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6999999999534, "elapsedMs": 13359.299999999232, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 14359.899999999208, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000698, "elapsedMs": 15360.599999999278, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 16361.199999999255, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6999999999534, "elapsedMs": 17361.89999999921, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000698, "elapsedMs": 18362.59999999928, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 19363.199999999255, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 20363.79999999923, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000698, "elapsedMs": 21364.4999999993, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6999999999534, "elapsedMs": 22365.199999999255, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 23365.79999999923, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000698, "elapsedMs": 24366.4999999993, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 25367.09999999928, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7999999999302, "elapsedMs": 26367.89999999921, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 350.4000000000233, "elapsedMs": 26718.29999999923, "hidden": false, "focused": true, "phase": "Generating local detail…"}], "18": [{"interval": 1013.8000000000466, "elapsedMs": 41864.80000000005, "hidden": false, "focused": true, "phase": "Generating local detail…"}, {"interval": 1000.5999999999767, "elapsedMs": 42865.40000000002, "hidden": false, "focused": true, "phase": "Generating local detail…"}, {"interval": 1000.6999999999534, "elapsedMs": 43866.09999999998, "hidden": false, "focused": true, "phase": "Generating local detail…"}, {"interval": 1000.7000000000698, "elapsedMs": 44866.80000000005, "hidden": false, "focused": true, "phase": "Generating local detail…"}, {"interval": 1000.5999999999767, "elapsedMs": 45867.40000000002, "hidden": false, "focused": true, "phase": "Generating local detail…"}, {"interval": 1000.6999999999534, "elapsedMs": 46868.09999999998, "hidden": false, "focused": true, "phase": "Generating local detail…"}, {"interval": 1000.7000000000698, "elapsedMs": 47868.80000000005, "hidden": false, "focused": true, "phase": "Generating local detail…"}, {"interval": 1000.5999999999767, "elapsedMs": 48869.40000000002, "hidden": false, "focused": true, "phase": "Generating local detail…"}, {"interval": 1000.6999999999534, "elapsedMs": 49870.09999999998, "hidden": false, "focused": true, "phase": "Generating local detail…"}, {"interval": 1000.5999999999767, "elapsedMs": 50870.69999999995, "hidden": false, "focused": true, "phase": "Decoding local detail…"}, {"interval": 1000.7000000000698, "elapsedMs": 51871.40000000002, "hidden": false, "focused": true, "phase": "Checking local detail…"}, {"interval": 1000.7999999999302, "elapsedMs": 52872.19999999995, "hidden": false, "focused": true, "phase": "Checking local detail…"}, {"interval": 1000.5, "elapsedMs": 53872.69999999995, "hidden": false, "focused": true, "phase": ""}], "19": [{"interval": 1000.5999999999767, "elapsedMs": 1837.0999999999767, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 2837.6999999999534, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000698, "elapsedMs": 3838.4000000000233, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6999999999534, "elapsedMs": 4839.099999999977, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 5839.699999999953, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000698, "elapsedMs": 6840.400000000023, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6999999999534, "elapsedMs": 7841.099999999977, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 8841.699999999953, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000698, "elapsedMs": 9842.400000000023, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 10843, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.9000000000233, "elapsedMs": 11843.900000000023, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.4000000000233, "elapsedMs": 12844.300000000047, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6999999999534, "elapsedMs": 13845, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 14845.599999999977, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000698, "elapsedMs": 15846.300000000047, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 16846.900000000023, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.6999999999534, "elapsedMs": 17847.599999999977, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 18848.199999999953, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.7000000000698, "elapsedMs": 19848.900000000023, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 20849.5, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.9000000000233, "elapsedMs": 21850.400000000023, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 22851, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.4000000000233, "elapsedMs": 23851.400000000023, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.5999999999767, "elapsedMs": 24852, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 1000.9000000000233, "elapsedMs": 25852.900000000023, "hidden": false, "focused": true, "phase": "Preparing local HD…"}, {"interval": 940.5999999999767, "elapsedMs": 26793.5, "hidden": false, "focused": true, "phase": "Generating local detail…"}]}
+```
+
+| Run | Elapsed ms | Baseline/peak/mean MiB | WDDM samples | Work p95/p99 ms | Scrub p95/p99 ms | Submit p95/p99/max ms | Submissions/display intervals | SFace | Cranial RMS | Gaze deltas | ROI energy |
+| ---: | ---: | --- | ---: | --- | --- | --- | --- | ---: | ---: | --- | ---: |
+| 1 | 55594 | 3610/10717/6816.78 | 572 | 0.200/0.200 | 16.900/1000.600 | 9.752/9.869/26.818 | 7172/3585 | 0.995279 | 0.029252 | 0.028577,0.009210 | 0.001456 |
+| 2 | 54604 | 3593/10852/6978.96 | 562 | 0.200/0.300 | 16.900/19.900 | 9.791/9.892/233.532 | 7176/3584 | 0.986638 | 0.033761 | 0.035979,0.008712 | 0.005381 |
+| 3 | 53748 | 3597/10751/6903.57 | 553 | 0.200/0.200 | 16.900/19.700 | 6.047/6.154/6.419 | 6095/3591 | 0.995240 | 0.033433 | 0.030206,0.010869 | 0.004251 |
+| 4 | 53944 | 3571/10709/6926.82 | 556 | 0.200/0.200 | 16.900/19.800 | 3.3/3.384/4.443 | 7203/3599 | 0.990429 | 0.004194 | 0.008562,0.002452 | 0.005030 |
+| 5 | 54978 | 3585/10679/6875.78 | 568 | 0.200/0.200 | 16.900/19.700 | 3.326/3.407/4.476 | 7205/3601 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 6 | 54002 | 3590/10768/6861.75 | 547 | 0.200/0.200 | 16.900/19.800 | 3.27/3.383/5.132 | 7203/3600 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 7 | 51925 | 3534/10676/6903.78 | 538 | 0.200/0.200 | 16.900/1000.600 | 9.746/9.853/441.953 | 7175/3587 | 0.995240 | 0.033433 | 0.030206,0.010869 | 0.004251 |
+| 8 | 53889 | 3558/10624/6832.59 | 553 | 0.200/0.200 | 16.900/19.800 | 9.745/9.842/10.044 | 7197/3598 | 0.990907 | 0.007823 | 0.010273,0.004469 | 0.004768 |
+| 9 | 52628 | 3568/10676/6895.53 | 537 | 0.200/0.200 | 16.900/20.000 | 9.593/9.702/1000.742 | 7180/3588 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 10 | 53392 | 3561/10625/6799.19 | 550 | 0.200/0.200 | 16.900/19.900 | 9.755/9.851/10.059 | 7204/3601 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 11 | 53705 | 3557/10627/6799.41 | 553 | 0.200/0.200 | 16.900/19.900 | 9.701/9.815/10.069 | 7199/3598 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 12 | 54189 | 3561/10639/6811.06 | 555 | 0.200/0.200 | 16.900/19.900 | 9.754/9.856/10.062 | 7202/3600 | 0.996517 | 0.002167 | 0.006706,0.008855 | 0.001873 |
+| 13 | 53624 | 3557/10638/6829.77 | 551 | 0.200/0.200 | 16.900/19.900 | 9.75/9.85/10.121 | 7203/3600 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 14 | 52257 | 3524/10664/6879.59 | 544 | 0.200/0.200 | 16.900/1000.600 | 9.65/9.797/356.576 | 7180/3589 | 0.986638 | 0.033761 | 0.035979,0.008712 | 0.005381 |
+| 15 | 53551 | 3533/10611/6793.47 | 554 | 0.200/0.200 | 16.900/19.800 | 9.749/9.866/10.054 | 7200/3599 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 16 | 53894 | 3533/10628/6810.71 | 557 | 0.200/0.200 | 16.900/19.900 | 9.705/9.814/10.023 | 7205/3601 | 0.986237 | 0.034656 | 0.035073,0.008060 | 0.005367 |
+| 17 | 53682 | 3546/10625/6802.95 | 550 | 0.200/0.200 | 16.800/19.800 | 9.75/9.844/10.077 | 7198/3598 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 18 | 54056 | 3544/10659/6796.01 | 544 | 0.200/0.200 | 16.900/20.000 | 9.745/9.848/12.721 | 7286/3558 | 0.987039 | 0.029941 | 0.031719,0.005232 | 0.005399 |
+| 19 | 54113 | 3520/10665/6856.1 | 545 | 0.200/0.300 | 16.900/1000.600 | 9.743/9.848/943.713 | 7193/3592 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 20 | 65199 | 3535/10627/6676.14 | 591 | 0.200/0.200 | 16.900/19.900 | 9.67/9.766/10.004 | 7197/3598 | 0.997508 | 0.001491 | 0.005113,0.007055 | 0.001885 |
+| 21 | 53696 | 3534/10614/6794.3 | 552 | 0.200/0.200 | 16.900/19.900 | 9.749/9.839/9.994 | 7200/3599 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 22 | 53513 | 3534/10612/6811.57 | 550 | 0.200/0.200 | 16.900/19.800 | 8.679/9.259/9.565 | 6818/3599 | 0.989359 | 0.031817 | 0.029090,0.003465 | 0.005324 |
+| 23 | 53659 | 3534/10612/6813.34 | 552 | 0.200/0.200 | 16.900/19.800 | 9.304/9.403/9.665 | 3602/3601 | 0.995425 | 0.034049 | 0.034918,0.013196 | 0.002467 |
+| 24 | 53551 | 3534/10612/6837.2 | 549 | 0.200/0.200 | 16.900/19.700 | 9.283/9.381/9.553 | 4247/3595 | 0.986477 | 0.031154 | 0.031577,0.006057 | 0.005380 |
+| 25 | 53552 | 3533/10611/6807.08 | 549 | 0.200/0.200 | 16.900/19.900 | 9.751/9.855/10.027 | 7200/3599 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 26 | 53392 | 3544/10624/6801.98 | 551 | 0.200/0.200 | 16.900/19.800 | 9.748/9.837/10.021 | 6882/3601 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 27 | 53489 | 3557/10624/6809.89 | 549 | 0.200/0.200 | 16.900/19.900 | 9.721/9.852/10.044 | 6872/3600 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 28 | 53606 | 3544/10624/6817.38 | 549 | 0.200/0.200 | 16.900/19.900 | 9.754/9.849/10.157 | 7207/3602 | 0.992230 | 0.003641 | 0.008338,0.000963 | 0.005150 |
+| 29 | 53383 | 3558/10624/6846.29 | 545 | 0.200/0.200 | 16.900/19.800 | 9.745/9.843/10.015 | 7200/3599 | 0.995240 | 0.033433 | 0.030206,0.010869 | 0.004251 |
+| 30 | 54161 | 3534/10614/6811.99 | 555 | 0.200/0.200 | 16.900/19.800 | 9.751/9.848/10.069 | 7202/3600 | 0.997508 | 0.001491 | 0.005113,0.007055 | 0.001885 |
+| 31 | 53044 | 3534/10614/6810.64 | 546 | 0.200/0.200 | 16.800/19.800 | 9.709/9.765/9.866 | 7205/3601 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 32 | 52929 | 3533/10614/6824.14 | 546 | 0.200/0.200 | 16.800/16.900 | 9.077/9.278/9.4 | 5384/3598 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 33 | 53015 | 3534/10628/6823.86 | 544 | 0.200/0.200 | 16.800/19.900 | 9.709/9.77/9.822 | 7198/3598 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 34 | 53174 | 3533/10611/6817.16 | 547 | 0.200/0.200 | 16.800/16.900 | 9.685/9.75/9.829 | 4266/3600 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 35 | 53155 | 3533/10611/6803.17 | 545 | 0.200/0.200 | 16.800/16.900 | 9.682/9.738/9.838 | 7199/3599 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 36 | 53715 | 3533/10624/6834.11 | 552 | 0.200/0.200 | 16.800/16.900 | 9.706/9.767/9.932 | 6881/3599 | 0.998984 | 0.002684 | 0.003144,0.005064 | 0.001160 |
+| 37 | 53285 | 3557/10624/6807.79 | 549 | 0.200/0.200 | 16.800/20.000 | 6.638/9.19/9.372 | 6912/3600 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 38 | 52791 | 3544/10614/6805.04 | 542 | 0.200/0.200 | 16.800/19.800 | 9.708/9.758/9.832 | 7201/3599 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 39 | 53223 | 3533/10624/6814.88 | 549 | 0.200/0.200 | 16.800/19.900 | 9.709/9.759/9.848 | 7198/3598 | 0.995240 | 0.033433 | 0.030206,0.010869 | 0.004251 |
+| 40 | 53124 | 3544/10620/6807.89 | 549 | 0.200/0.200 | 16.800/19.900 | 9.212/9.302/9.436 | 4486/3598 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 41 | 53421 | 3558/10611/6807.43 | 547 | 0.200/0.200 | 16.800/16.900 | 9.701/9.76/9.82 | 5074/3599 | 0.995425 | 0.034049 | 0.034918,0.013196 | 0.002467 |
+| 42 | 53065 | 3534/10614/6835.24 | 544 | 0.200/0.200 | 16.800/16.900 | 6.573/6.625/6.674 | 6973/3596 | 0.997508 | 0.001491 | 0.005113,0.007055 | 0.001885 |
+| 43 | 53339 | 3546/10612/6818.77 | 549 | 0.200/0.200 | 16.800/16.900 | 9.712/9.763/9.954 | 7204/3601 | 0.995425 | 0.034049 | 0.034918,0.013196 | 0.002467 |
+| 44 | 52950 | 3534/10614/6806.39 | 546 | 0.200/0.200 | 16.800/19.900 | 9.693/9.748/9.82 | 4184/3601 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 45 | 53338 | 3534/10612/6795.35 | 548 | 0.200/0.200 | 16.800/16.800 | 9.698/9.748/9.964 | 7203/3601 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 46 | 53292 | 3557/10611/6816.45 | 546 | 0.200/0.200 | 16.800/19.800 | 9.69/9.75/9.854 | 4190/3600 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+| 47 | 53501 | 3544/10612/6811.02 | 550 | 0.200/0.200 | 16.800/16.900 | 9.259/9.31/9.385 | 4165/3598 | 0.995279 | 0.029252 | 0.028577,0.009210 | 0.001456 |
+| 48 | 53773 | 3547/10624/6798.51 | 553 | 0.200/0.200 | 16.800/19.900 | 9.618/9.726/9.851 | 7199/3599 | 0.997508 | 0.001491 | 0.005113,0.007055 | 0.001885 |
+| 49 | 53099 | 3544/10614/6803.45 | 547 | 0.200/0.200 | 16.800/16.900 | 9.278/9.337/9.446 | 3601/3600 | 0.995941 | 0.027568 | 0.031764,0.009732 | 0.004018 |
+| 50 | 53018 | 3547/10628/6800.41 | 548 | 0.200/0.200 | 16.800/19.900 | 9.701/9.756/9.821 | 7198/3598 | 0.992959 | 0.008081 | 0.010649,0.005688 | 0.004899 |
+
+#### Complete Endgame Squad reviews
+
+Calls 23?25 used packet SHA-256 `869ea60a07aec6d2c6e7910bc645f6af1676d9c3054f2a2c5ec746856bc4a700`. The longest submission used 10,953 characters and 10,975 UTF-8 bytes including its reviewer persona.
+
+| Call | Reviewer | Score | Open findings |
+| ---: | --- | ---: | --- |
+| 23 | Claude Sonnet 5.5 | 7.6 / 10 | One-second scrub gaps, limited fixture coverage, cranial margin, and visual evidence. |
+| 24 | Gemini 4 Neon | 7.8 / 10 | One-second scrub gaps, possible backdrop compositor cost, and cranial margin. |
+| 25 | DeepSeek V4.1 Flash | 8.1 / 10 | One-second scrub gaps, cranial margin, and missing near-threshold, live NaN and socket positive controls. |
+
+The council count is 25 of 30. The three reported costs were $0.030808, $0.073233 and $0.001278207. None of the three reviews cleared the release. The 50-run Chrome soak passed the specified p95 criteria and recorded 134 callback gaps above 250 ms in seven jobs. It captured 17 presentation samples above 33.4 ms out of 328,224 and a worst presentation sample of 1,000.742 ms.
+
+The final warning check replaced lint's quiet flag with a zero-warning limit. All eight standard commands passed under the stricter check, including the regression check that pagehide clears owned portrait, garment and HD raster buffers. The visible native path used an activated, non-cloaked foreground window and captured 7,160 presentation samples at 9.765 ms p95. The accepted render peaked at 11,349 MiB and passed at SFace 0.997579, cranial RMS 0.001222 and ROI contribution 0.001885.
+
+#### Follow-up on preview stalls and verification margins
+
+The headed Chrome diagnostic required real document focus and stopped using focus emulation on startup. Three glass-enabled renders recorded zero presentation samples above 33.4 ms at a maximum per-render p95 of 9.724 ms. A paired solid-panel sequence reproduced the one-second callbacks on render 3 with backdrop filtering verified as `none`. Chromium counted 234 `ThrottleUndrawnFrames` decisions in that capture, and the test recorded 28 callback gaps over 250 ms. This establishes the compositor throttle despite solid panels. The test now also supports visible measurements with the workstation's normal asynchronous WebGL execution path. Native WebView2 keeps its synchronous diagnostic. [Chromium compositor decision source](https://chromium.googlesource.com/chromium/src/+/refs/heads/master/components/viz/service/frame_sinks/compositor_frame_sink_support.cc#1613)
+
+The CPU verifier prioritizes a fully qualified composite at or below 0.032 cranial RMS. It retains the first otherwise qualifying image when every stronger-margin alternative fails a different acceptance check. The hard RMS ceiling is 0.035. The trace records the measurements of the actual returned output.
+
+```text
+Aligned cross-identity mixture rejected at SFace 0.540171
+candidate cranial drift 0.091953 exceeded 0.035.
+22 verifier-owned raster copies zeroed after acceptance and rejection
+{"fixtureConfusionMatrix": {"TP": 2, "TN": 4, "FP": 0, "FN": 0}}
+Socket audit positive control: Outbound Python networking is disabled in the render worker.
+Live RX 9070 XT fault injection: The denoising phase did not follow the specified finite step sequence.
+```
+
+The NaN probe modifies the returned GPU tensor after the actual denoiser executes. The worker failed closed before decode and reported zero final Torch allocations and reservations in the passing probe. The direct probe emitted two vendor deprecation warnings. All eight standard commands passed, including 16 Python tests, 26 Node unit tests and seven integration tests. The native build and strict lint check reported zero warnings.
+
+Asynchronous WebGL reproduced one-second callback gaps after thirteen clean renders. A separate browser run delivered 2,554 trusted slider events on render five and still logged six gaps over 250 ms while the document reported visible and focused. The test stopped on the next render when trusted input fell below its required count. These tests rule out forced synchronization and synthetic slider injection as the sole causes.
+
+The native production-path soak accepted the first portrait at 11,240 MiB, SFace 0.993733, cranial RMS 0.031616 and ROI contribution 0.004178. The final image had a tonal range of 245 and the process finished with zero Torch allocated and reserved bytes. Its Tier 1 work p95 was 0.200 ms. The run stopped at the scrub gate because its callback p95 was 33.700 ms. WinForms reported only `DISPLAY11`, the 1,920×480 USB panel, in the active desktop. Windows reported that panel at 30 Hz and retained a 2,560×1,440, 300 Hz mode entry for the RX 9070 XT. The native soak requires the RX display to be available to the interactive desktop before restarting. Council usage remains 25 of 30.
+
+#### November 28 release verification
+
+The saved `final-suite-native-soak.log` records exit 0 for `npx tsc --noEmit`, `npm run lint`, `npm test`, `.venv\Scripts\python.exe -m pytest -q`, `npm run build`, `npm run build:native`, `npm run test:native`, and `npm run test:integration`. It contains 26 Node unit, 16 Python, and seven integration passes. Strict lint and the Release build reported zero warnings. The native release canary verified WebView2 bootstrap, the gallery DOM, WebGL2 portrait intake, and exact no-edit HD pixels. The existing edited native run in `native-warning-free.log` reports a restricted worker exit of 0 and a peak of 11,349 MiB. The completed standard suite, native release check, earlier headless soak, and glass/solid comparison were reused from `.runtime/qualification/`.
+
+The saved foreground comparison contains three glass runs at 9.699–9.724 ms submit-to-presentation p95 and zero samples over 33.4 ms. The first two solid runs measured 2.790 and 3.276 ms p95 with zero samples over 33.4 ms. The third solid run measured 9.627 ms p95, with two presentation samples over 33.4 ms and 28 animation callback gaps over 250 ms. The third run used a computed backdrop filter of `none`.
+
+#### Foreground Chrome 50-render soak
+
+Chrome 158.0.8127.37 accepted 50 consecutive edited renders with `CHRONOMORPH_HD_SOAK=1`, `CHRONOMORPH_HD_SOAK_RUNS=50`, and `CHRONOMORPH_HD_PRESENT=1`. The RX 9070 XT display was active at 2,560×1,440 and 300 Hz. The test used the glass interface, asynchronous WebGL2, and a 60 Hz scripted cheek scrub with alternating +250/+500 wrinkle jobs on one synthetic portrait. Each job recorded approximately 12 seconds of loss-checked Chromium compositor traces during denoising. All 50 jobs completed nine finite denoising steps. The test exited 0 after 44 minutes 59 seconds.
+
+| Measure | Result |
+| --- | ---: |
+| Accepted jobs | 50 / 50 |
+| Render elapsed time, p95 | 60.401 s |
+| Peak adapter memory | 11,081 MiB |
+| Adapter samples | 27,650 |
+| Jobs with zero final Torch allocations and reservations | 50 / 50 |
+| App frame work, worst per-job p95 / p99 | 0.200 / 0.300 ms |
+| Scrub callback cadence, worst per-job p95 / p99 | 16.900 / 20.000 ms |
+| Submit-to-presentation, worst per-job p95 / p99 / maximum | 9.740 / 9.855 / 33.215 ms |
+| Submissions that exceeded 33.4 ms | 0 / 349,993 |
+| Display feedback intervals | 179,854 |
+| Scrub callback intervals that exceeded 33.4 ms / 250 ms | 2 / 0 |
+| Min SFace / max cranial RMS / min regional contribution | 0.987039 / 0.031393 / 0.001150 |
+
+The launch-to-result range was 52.364–71.720 seconds. Median adapter baselines for each ten-job block were 3,344.5, 3,345, 3,796.5, 3,784 and 3,794.5 MiB. The largest cranial RMS was 0.003607 below the hard 0.035 limit. The accepted detail gains were 1.00 in 32 jobs, 0.60 in two, 0.36 in 14 and 0.22 in two. Timing starts at compositor submission, and the scrub used scripted input. This run exercised the Chrome developer host. The native release canary and prior edited run cover the restricted WebView2 route.
+
+The raw evidence is `.runtime/qualification/headed-soak-foreground-final.log`, SHA-256 `f170aadd416cc52c8496b8b8a6a6b0991f49fe48d527897926367780c69ed3fb`. The source manifest is `tested-source-hashes-foreground-final.json` in the same directory, SHA-256 `c9a6d3123cc635b7d805dbeba31c1092428404a44e323e6b37ef322b2c5380cf`.
+
+#### Final qualification council calls 26–28
+
+The submitted packet SHA-256 was `919ec14d3d8f102077f7a13d5c92855b61c2fa647e5d0da7cc610d03748842c0`. The largest complete message, including its persona, used 10,273 characters and 10,293 UTF-8 bytes. Each call used `scripts/council.mjs` with a 5,200-token completion limit.
+
+| Call | Reviewer | Result | Main findings |
+| ---: | --- | --- | --- |
+| 26 | Claude Sonnet 5.5 | 6.4 / 10 | Native AppContainer soak and stall budget, ambiguity in the injected-NaN log, memory counter attribution, supported refresh rate, signed installer and wheel lock. |
+| 27 | Gemini 4 Neon | Incomplete at the completion limit | Native AppContainer soak, signed installer and wheel lock, and clean-target verification. |
+| 28 | DeepSeek V4.1 Flash | 6.4 / 10 | Native AppContainer soak and stall bounds, injected-NaN wording, baseline memory attribution, and wider gain-ladder test coverage. |
+
+The three calls cost $0.135161895 combined. Council usage is 28 of 30. All three approvals remain outstanding, so the remaining two calls cannot obtain three approvals under the current cap.
+
+`gpu-nan-final.log` reports a passing fault-injection test. The test first verifies that the GPU denoiser returned a finite tensor on the isolated RX 9070 XT, then writes one NaN into that tensor. The runtime is expected to reject it at the finite-output check before decode. The test asserts that rejection, confirms that decode did not start, then asserts zero final Torch allocations and reservations. Pytest reports `1 passed, 2 warnings`. The 50 no-injection Chrome jobs independently completed and decoded their finite nine-step outputs. A same-fixture no-injection run would provide the paired control requested by Sonnet.
+
+The native `peak_committed_bytes` field comes from the Windows Job Object peak process memory counter under a 16 GiB process limit. Adapter-use MiB comes from the WDDM `GPU Adapter Memory` dedicated-use counter matched to the discrete GPU's PCI address and DXGI LUID. The 13,500 MiB ceiling applies to the adapter-wide counter. The Chrome run's 1,307 MiB first-to-last adapter baseline increase is an aggregate observation. Every job finished with zero Torch allocations and reservations. The Chrome log has insufficient process-level records to attribute the change to a particular desktop process or to driver residency. [Windows Job Object memory fields](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information) · [WDDM GPU memory accounting](https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/)
+
+The verifier regression now includes 140 controlled geometry cases. Twenty cases each force selection of the six gains or return of a retained marginal result after lower gains are rejected. The test checks the published pixels, selected gain, and zeroing of every discarded trial raster it observes. The targeted pytest run passed 140 cases and deselected six. These fixed-input cases cover the branch and buffer behavior. Independent population calibration remains open.
+
+The development stage copies the installed Python `Lib` tree alongside the virtual environment and the HD package overlay. The tested AMD Torch and torchvision distributions resolve from base Python's site-packages. The release still needs an independent wheelhouse with the exact Windows and ROCm artifacts, file hashes, an authenticated signing key, and a fresh offline install that verifies the package before media intake. The upstream source check matched the pinned MediaPipe task digest against the model listing linked by Google. Stability AI publishes its Open RAIL++-M terms for the pinned SDXL revision. The pinned Union and IP-Adapter repositories and the pinned OpenCV Zoo SFace directory list Apache 2.0. These references identify upstream notices to retain when preparing the package. [MediaPipe model listing](https://huggingface.co/litert-community/MediaPipe-FaceLandmarker) · [SDXL license](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/462165984030d82259a11f4367a4eed129e94a7b/LICENSE.md) · [Union repository](https://huggingface.co/xinsir/controlnet-union-sdxl-1.0/tree/801a4a3fa3d4c936f4feea95b98607bc6726f80c) · [IP-Adapter repository](https://huggingface.co/h94/IP-Adapter/tree/018e402774aeeddd60609b4ecdb7e298259dc729) · [SFace license](https://raw.githubusercontent.com/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_recognition_sface/LICENSE)
+
+#### Restricted WebView2 soak and paired GPU control
+
+The Release build passed with zero warnings and errors after the native canary was updated to retain a separate trace for each render. The foreground WebView2 canary accepted 50 consecutive edited renders using the capability-free AppContainer and inherited pipes on the RX 9070 XT display at 300 Hz. Each job ran the 60 Hz scripted slider scrub, passed the hard no-gap check for callbacks over 250 ms, completed with a successful restricted worker exit, and retained its own loss-checked trace. The canary and trace analysis both exited 0.
+
+| Measure | Result |
+| --- | ---: |
+| Accepted jobs | 50 / 50 |
+| Render elapsed time, p95 | 67.365 s |
+| Peak adapter memory | 11,605 MiB |
+| Peak restricted-process commit | 13.565 GiB of the 16 GiB Job Object limit |
+| Adapter samples | 62,433 |
+| Jobs with zero final Torch allocations and reservations | 50 / 50 |
+| App frame work, worst per-job p95 | 0.200 ms |
+| Scrub cadence, worst per-job p95 / p99 | 16.900 / 20.000 ms |
+| Submit-to-presentation, worst per-job p95 / p99 / maximum | 9.735 / 9.835 / 19.638 ms |
+| Submissions that exceeded 33.4 ms | 0 / 340,454 |
+| Display feedback intervals | 181,042 |
+| Min SFace / max cranial RMS / min regional contribution | 0.988483 / 0.031723 / 0.001157 |
+
+Native admission baselines ranged from 3,402 to 3,443 MiB, with ten-job medians of 3,422.5, 3,434, 3,422, 3,416.5 and 3,422 MiB. An independent sampler recorded 647 adapter and process-counter snapshots. Among the first and last 25 samples with Python dedicated memory below 512 MiB, adapter medians were 3,763.81 and 3,752.31 MiB. The Python counter median was 364.08 MiB at both ends, while the WebView2 group moved from 184.82 to 185.85 MiB. Windows process counters can include shared allocations. The native baseline stayed within a 41 MiB range. Attribution of the earlier Chrome baseline increase and the trigger for the older Chromium throttle remain open.
+
+The paired clean GPU control used the same source, target, neutral controls, and seed `210611` as the injected-NaN fixture. With the mutation disabled, the graph completed all nine steps, decoded, and passed regional and biometric verification. It reported SFace 0.814277, cranial RMS 0.006370, regional contribution 0.004126, and zero final Torch allocations and reservations. The command exited 0. Node and the Python dependencies emitted diagnostic warnings during the runtime checks.
+
+The raw native log is `.runtime/qualification/native-soak-foreground-final.log`, SHA-256 `c21109372ae1effc29d55995854f9199c6e690e3560bec28fd26693cefd1f1a4`. The build under test used `ChronoMorph.dll` SHA-256 `57a864fd404d83af381e4baabe3912b902d8997e19c5a7faf74b97cbe4ea8365`. The per-run timing and memory summary is `native-soak-foreground-metrics.json` and the paired control log is `gpu-finite-control.log`, both under `.runtime/qualification/`.
+
+The local follow-up evidence was collected after council calls 26–28. The signed installer, hash-locked wheelhouse, clean offline installation, and independent release approvals remain open. The review packet and replies are retained in `.runtime/qualification/` and the `.tmp_*` submission file was removed. Publication remains gated on the three independent approvals.
+
+#### Epoch 2 signed installer and release verification
+
+The council cap is now 40 total calls. The runner requests at most 8,192 tokens, uses low reasoning for Sonnet and Neon and disables hidden reasoning for DeepSeek. Its size guard covers the persona, verdict format and evidence together. It checks for a complete provider response and the exact score line.
+
+Epoch 2 contains 2,253 signed payload files, including the self-contained Windows x64 launcher, official fixed WebView2 158.0.4370.45, vendor-signed Node 26.13.1, Next.js standalone and workstation build, CPython 3.12.10, and 24 local model assets. Ed25519 public-key SHA-256 is `8d117b27bec5f8c2fcdb02a1ff70dbb895bcaaf4b7a9d976cebd84e63e949fdb`. Manifest SHA-256 is `fbb9670fdfb6f0c9f1996f2761aa9fe508056f69fd304f272e637de03deb5d07`. The authenticated release channel must publish the bootstrap fingerprint independently. The detached bootstrap signature verified against the pinned key and installer SHA-256 `6729883c3811c8196bffaac28a1ca81c89cdab5cccc655618cd91ea4abf55a1a`. The private key was created in the operator's Windows profile outside the repository.
+
+The wheelhouse contains 66 exact Windows CPython 3.12 inputs. Both NumPy/OpenCV selection and the gfx1201-specific AMD Torch and torchvision kernel packs were exercised from the installed closure. AMD published the ROCm metapackage as an sdist. The connected preparation pinned its SHA-256, setuptools version and source timestamp, and built a wheel for the offline installer. Installed Python resolved from the packaged interpreter and wheel directories. Epoch 1 exposed a Windows ACL issue in pip's moved output. Epoch 2 copies freshly unpacked bytes into directories that inherit the AppContainer's read-only grants. The installer verified the Ed25519 manifest and 2,253 file sizes and SHA-256 hashes before starting Python, then used local wheels with `--no-index --require-hashes --only-binary=:all:` and disabled the cache. `pip check` reported no broken requirements. Integrity cases rejected the modified manifest, a same-size damaged payload, an older genuine signed manifest, and a downgrade below the installation store's recorded epoch.
+
+The fresh temporary epoch 2 target returned the Next.js home page over loopback. Installed WebView2 accepted a real AppContainer edited ROCm render with 11,631 MiB adapter peak, 110.398 s cold elapsed, 0.200 ms app-work p95, 16.800 ms scrub p95, and no callback gaps over 250 ms. The nine denoising steps were finite. SFace was 0.997440, cranial RMS 0.001449, regional contribution 0.001880, and final Torch allocated/reserved bytes were zero. The separately installed hardware canary verified 24 asset hashes, denied a connection to a confirmed listener and a second active process, executed finite FP16 math, and initialized CPU Face Landmarker and SFace. The installed host's Windows Firewall acceptance test remains pending. The current Windows session has a filtered administrator token, and the firewall preflight reported that an elevated PowerShell session is required. The completed install ran against local inputs with pip indexes disabled and the GPU worker under AppContainer isolation.
+
+All eight standard commands passed in `release-next-build.log` and `release-final-suite.log`. Node passed 26/26 and integration passed 7/7. Pytest passed the 16 selected tests and deselected the 140 already verified gain/cleanup cases as requested. Both earlier 50-job RX 9070 XT runs and the paired no-injection control were reused from their verified logs. The workstation declares 20 signed controls and one unsigned background blur. The browser regression verifies the tested signed preview effects, and the native HD route freezes the edited RGB and control vector. [Microsoft fixed runtime catalog](https://developer.microsoft.com/microsoft-edge/api/webview2) · [CPython 3.12.10 release](https://www.python.org/downloads/release/python-31210/) · [AMD gfx1201 ROCm runtime](https://developer.amd.com/playbooks/pytorch-rocm-llms/)
+
+#### Council calls 29–31 and follow-up
+
+The epoch 2 packet SHA-256 was `70ffa7aa6da7a944c3e791ab8525c0632789df4e3f808e3dff61c33c8a4732e0`. The largest combined persona, directive and evidence used 9,656 characters and 9,671 UTF-8 bytes. All three provider responses reached the end of their critique within 8,192 tokens.
+
+| Call | Reviewer | Reported score | Main open findings |
+| ---: | --- | ---: | --- |
+| 29 | Claude Sonnet 5.5 | 4.8 / 10 | Whole-package firewall evidence, loopback bootstrap evidence, browser throttling and memory, and installed wheel-file integrity. |
+| 30 | Gemini 4 Neon | 9.4 / 10 | Elevated outbound test, callback tail and physical-input timing, browser baseline and throttle attribution, broader hardware edits. |
+| 31 | DeepSeek V4.1 Flash | 7.4 / 10 | Elevated outbound test, frame-start tail timing, Chromium throttle explanation, and support wording for 30 Hz displays. |
+
+Neon added a trailing period to its score and DeepSeek wrapped its score in bold. The original strict parser rejected both as format violations. The runner now normalizes those formatting variants to a plain final `Score: X.X / 10` line while preserving the provider's number. It continues to reject truncated or scoreless responses. Four local mocked-provider format cases passed. The three calls cost $0.09207708 combined and bring the ledger to 31 of 40.
+
+The native trace follow-up matched 340,454 presented Chromium `PipelineReporter` intervals across the existing 50 archives. Compositor frame-start-to-presentation p99.9 was 16.900 ms across the combined data and 17.030 ms for the slowest job's p99.9. Maximum was 23.353 ms. Zero samples exceeded 33.4 ms or 250 ms. That starts earlier in the compositor pipeline than the original submit-to-presentation measure. The recordings contain scripted slider events and supply no physical HID timing. Release documentation now records the 30 Hz degradation and the earlier browser throttle reproduction with the glass filter off.
+
+The fresh worker memory regression simulated both the WDDM guard error and Torch's out-of-memory outcome. Both returned the exact frozen parametric target with the labeled memory outcome. The affected Python run passed 18 tests and deselected the same 140 previously verified gain/cleanup cases.
+
+The loopback server receives bootstrap data through inherited process streams. WebView2 receives it once as an origin-checked native web message after navigation. Existing tests verify credential and wrong-origin rejection, direct worker Host rejection, the exact-origin app state, and absence of credentials in the observed startup argv and diagnostic output. Origin validation, fixed-size bearer and CSRF comparisons, process IPC, and client state together form the local ingress boundary. Cross-user isolation and physical-input latency have no new empirical run in this qualification.
+
+The wheel copied-tree check now uses each signed wheel's own authenticated `RECORD` data. It verifies the final installed file against the expected SHA-256 and byte size, preserves the metadata needed by runtime loaders, and skips the unsigned launch wrappers pip generates. A direct check against the epoch 2 installed content validated 25,520 main runtime files and 47 headless overlay files. The new installer package uses epoch 3.
+
+#### Epoch 3 release candidate and remaining gate
+
+The signed candidate at `.runtime/release-epoch-3/` contains 2,253 payload files. Manifest SHA-256 is `e51799ac18d0490892370e3b64e6fdae7c882473deea583d93293c18313ea7ff` and the detached-signed bootstrap SHA-256 is `0c933b5b395f28c31f03965c5ef90fc108ec67292efbb2c3280e598569dc5fcd`. Independent verification again passed the bootstrap signature and SHA-256. It rejected a modified manifest, mismatched signed payload bytes, the genuine epoch 2 bundle under the epoch 3 minimum, and a downgrade below the installation store's epoch. The wheel staging test rejected an altered file with unchanged size.
+
+A second fresh temporary installation verified the manifest, all 2,253 signed payload files, and 25,567 installed wheel-file hashes. The 66-wheel install ran with indexes disabled and the final copied tree passed `pip check`. The packaged Next.js server responded over loopback. The packaged WebView2 app completed its nine-step restricted edited ROCm render at 11,622 MiB adapter peak and 84.676 s elapsed, with SFace 0.986303, cranial RMS 0.031054, ROI detail 0.005356, and zero final Torch bytes. The installed diagnostic canary separately verified network and second-process denial in the GPU AppContainer, 24 model assets, finite FP16 math, and both CPU verifiers. Raw evidence is in `release-clean-local-epoch3.log`, SHA-256 `9f900e6c48c10179afc76d0c95cf2b62e646a1ae663e26424cea5a79d76c2ec6`.
+
+The epoch 3 strict firewall preflight stopped before installation because Windows requires an elevated PowerShell token. The coordinator's non-loopback TCP positive control succeeded, so it is possible to exercise denial once the temporary rules can be applied. The existing local install verifies offline inputs and the GPU sandbox boundary. Host-process firewall isolation still requires the elevated end-to-end run.
+
+The updated packet is archived as `council-epoch3-packet.txt`, SHA-256 `f3ca4e1cc2a70d2703f742536d672112ddb1697b352cd079c3c390ea7c414f5f`. It uses at most 10,340 characters and 10,355 UTF-8 bytes including the persona and score directive. Council calls remain at 31 of 40. Epoch 3 has no independent sign-offs yet. The release commit and push remain pending.
+
+#### Epoch 3 elevated outbound qualification
+
+The standard Windows elevation prompt opened an administrator PowerShell process. The clean-install harness applied 13 temporary per-executable outbound blocks before installation and preserved numeric loopback for the workstation. The coordinator successfully connected to the routed TCP reference. The installed Node executable received Windows `EACCES` at the same destination. The packaged Next.js page returned HTTP 200 on loopback. Installation verified the Ed25519 manifest, the 2,253 signed payload files and 25,567 extracted wheel-file digests. The final 66-wheel copied tree passed `pip check` with indexes disabled.
+
+The installed WebView2 app ran a real edited AppContainer render while the rules were active. It completed in 88.172 s, peaked at 11,641 MiB of adapter memory, and finished with zero Torch allocated and reserved bytes. App work p95 was 0.200 ms and the scripted scrub reported no gaps over 250 ms. The separate GPU AppContainer canary then verified all 24 asset hashes, finite FP16 math, CPU Face Landmarker and SFace, and denial of both a connection to a confirmed listener and a second active process. The elevated wrapper reported success. A separate ActiveStore query found zero rules from the qualification group after cleanup.
+
+The full transcript is `.runtime/qualification/release-clean-firewall.log`, SHA-256 `e89fcdd5d7f2229ee4a9a24169964c3b8dbf164d7b3b66f374b05c948cc62ed2`. The cleanup query is in `release-firewall-rule-cleanup.log`. These rules were scoped to the isolated test. The installer uses signed local inputs during ordinary use.
+
+The distinct live relighting check applied exposure +250 and white balance −250 through the shared browser freeze and verification path. The resulting ROCm edit completed nine finite denoising steps, peaked at 10,873 MiB and released its Torch allocations and reservations. SFace was 0.995410, cranial RMS 0.024390 and regional model contribution 0.004381. The default integration suite remained 7/7. Evidence is in `release-live-relighting.log` and `release-integration-post-firewall.log`.
+
+#### Council calls 32–34
+
+The epoch 3 firewall and relighting packet SHA-256 was `72738c2d9760144fb8b8b8e2d7a1ec50871db9c0a9f19f83c1f725ac1a7728f4`, with at most 10,699 characters and 10,714 UTF-8 bytes including persona and directive.
+
+| Call | Reviewer | Score | Main findings |
+| ---: | --- | ---: | --- |
+| 32 | Claude Sonnet 5.5 | 7.1 / 10 | Exit-code and pytest provenance, publisher pin and local epoch trust, input timing, refresh warning, and UI evidence. |
+| 33 | Gemini 4 Neon | 9.6 / 10 | Zero release blockers identified. Input timing and cadence margins, parametric garment scope and developer-only Chrome telemetry kept the score below 10. |
+| 34 | DeepSeek V4.1 Flash | 8.3 / 10 | Developer Chrome quarantine, trusted input, patterned boundary, and forward recovery after a failed upgrade. |
+
+All three responses completed. Council usage reached 34 of 40. The reviewers credited the closed firewall test. The reported combined cost was $0.097067975.
+
+#### Epoch 4 release activation and trusted input qualification
+
+The signed epoch 4 bundle contains 2,257 payload files. Manifest SHA-256 is `20e2014e358bd2e20e49a037736378708445cd827f52775ea390dfaaf14501bf`. Detached-signed installer SHA-256 is `344f2fbb67df889a41c3750cf06582711fba5e5394c11ffcfe11c4f5b743ca33`. The publisher fingerprint is 64 hex characters, grouped as `8d117b27 bec5f8c2 fcdb02a1 ff70dbb8 95bcaaf4 b7a9d976 cebd84e6 3e949fdb`. The candidate pin is stored in `release/installer/release-signing.pub`. The independently authenticated project checkout is the distribution trust anchor. The local Windows account, its profile permissions and the OS are trusted.
+
+Windows refused an earlier signed epoch, a recorded-store downgrade, a modified manifest and same-size corrupted payload bytes. The new installer runs the signed native startup canary before publishing the version. The epoch receipt and verified application become visible in the same directory rename. A failed startup leaves the prior version available. A recovery after activation uses a newer signed epoch. The elevated clean install passed with 23 outbound blocks covering staging and installed executables. The Node TCP probe received `EACCES` and Next responded on loopback. The packaged workstation refused direct developer-browser-host startup. Independent ActiveStore inspection found zero qualification rules after cleanup.
+
+| Trusted-pointer measure | Result |
+| --- | ---: |
+| Windows display mode | 300 Hz |
+| Presented browser input intervals | 712 |
+| Chromium input-generation-to-presentation p95 / p99 | 12.159 / 12.994 ms |
+| Maximum / samples >33.4 ms | 41.210 ms / 1 |
+| Worst app-work p95 | 0.100 ms |
+| Adapter peak / final Torch bytes | 11,665 MiB / 0 |
+| SFace / cranial RMS / regional contribution | 0.992959 / 0.008081 / 0.004899 |
+
+The signed visible canary used a 12-second Chromium DevTools pointer replay during real ROCm denoising. The slider observed 712 `isTrusted` input events and Chromium emitted 712 paired pointer intervals with display feedback. The test used asynchronous WebGL2 and records digital Chromium input generation through presentation. A physical USB mouse and optical display latency were outside this run. The native app now reports a sub-60 Hz display in its title bar, and the visible qualification refuses a mode below 60 Hz or unavailable mode data. The packaged GPU canary verified 24 asset hashes, finite FP16, network and second-process denial, and CPU Face Landmarker and SFace under the outbound rules.
+
+All eight explicit commands exited 0. Of the current Python cases, 20 passed and 140 were deselected deliberately to preserve the requested reuse. The selected cases include the new patterned boundary and changed-PCI-adapter cases. The verifier, worker, graph, hardware identity, HD freeze and workstation component SHA-256 values match the archived soak sources. The live HTTP test received 403 for a wrong Host with valid credentials before it sent an upload body. Browser gallery captures verified 1,440 px desktop and 390 px narrow layout, no mobile horizontal overflow, and the computed keyboard focus outline. The focus contrast on white is 5.93:1. The existing system reduced-transparency behavior remains automatic.
+
+The elevated transcript is `.runtime/qualification/release-clean-firewall-epoch4.log`, SHA-256 `a14f6470ad87a743d4ae7aa9b60727f266e986357fd9db83584979ad34808a5e`. Raw pointer trace and its summarized pairs are `release-epoch4-native-trusted-compositor.json.gz` and `release-epoch4-trusted-input.json`. Council packet SHA-256 is `9fc1b5e2963e4457166396558d263c890ad1cb8ef70575c111a0967d0e2eb33a`, with a maximum of 8,878 characters and 8,881 UTF-8 bytes including persona and directive. [Chromium event latency trace implementation](https://raw.githubusercontent.com/chromium/chromium/main/cc/metrics/event_latency_tracing_recorder.cc) · [Windows display-mode query](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-enumdisplaysettingsw)
+
+#### Council calls 35–37
+
+| Call | Reviewer | Score | Findings |
+| ---: | --- | ---: | --- |
+| 35 | Claude Sonnet 5.5 | 7.4 / 10 | Asked for the blur range decision, soft-tissue displacement with stationary cranial anchors, physical input timing, publisher trust and design evidence. |
+| 36 | Gemini 4 Neon | 9.7 / 10 | Found zero release blockers. The input tail, scope of software measurement and historical developer Chrome issue held the score below 10. |
+| 37 | DeepSeek V4.1 Flash | 7.4 / 10 | Found no mandatory sub-5 violations. Asked for the archived 140-case receipt and source match, memory margin and cancellation evidence. |
+
+All three supplied complete responses. Their reported combined cost was $0.0879809311. The full outputs are retained as `council-35-sonnet.log`, `council-36-neon.log` and `council-37-deepseek.log` in `.runtime/qualification/`.
+
+#### Final council evidence and calls 38–40
+
+The final packet SHA-256 is `dc889879c7637f33785c59eb4ea0a7f739ecbfb1be9eecfdd7d4af4ae8ac9345`, archived as `.runtime/qualification/council-38-40-packet.txt`. The largest submitted message including the persona and verdict instruction had 9,898 characters and 9,901 UTF-8 bytes. All three reviewers returned complete, independently scored responses. Their reported combined cost was $0.0920045.
+
+| Call | Reviewer | Score | Findings |
+| ---: | --- | ---: | --- |
+| 38 | Claude Sonnet 5.5 | 7.6 / 10 | Found no proven solo-user blocker. Asked for a complete fresh Python run or plain disclosure of the archive reuse, physical input timing and tail attribution, a full blur render, visual evidence at scaled DPI and a key rotation procedure. |
+| 39 | Gemini 4 Neon | 9.8 / 10 | Found zero release blockers. Deducted for the single 41.210 ms pointer interval, software-only timing, reused qualification and the historical Chrome stalls. |
+| 40 | DeepSeek V4.1 Flash | 8.4 / 10 | Found no mandatory sub-5 violations. Flagged a coverage mapping gap, the pointer tail and explicit checkout trust. |
+
+The 40-invocation cap was reached. None of the three awarded 10.0 / 10, so the release remained local and the final release commit and push did not proceed. The final raw reviews are `council-38-sonnet.log`, `council-39-neon.log` and `council-40-deepseek.log` in `.runtime/qualification/`.
+
+#### Follow-through on the final review findings
+
+The Node suite finished at 27/27 after adding a freeze and validation test for the canonical background-blur domain. The control accepts `0`, `250`, `500` and `1000` and rejects `-1` and `1001`. The live Edge fixture changed the framebuffer at the three positive values. The production specification defines this control's blur sigma as `6u` pixels on a one-sided range. ESLint and TypeScript passed again.
+
+Using fresh CPU Face Landmarker output for `public/demo/reference.webp`, the compiled preview mesh displaced cheek landmarks 234 and 454 by approximately `+6.599` and `−6.599` pixels at `−500` ticks, and by `−6.599` and `+6.599` pixels at `+500` ticks. Landmark 152 moved `−4.400` and `+4.400` pixels with paired jaw and age-jaw edits. All four cranial anchors had exact zero displacement in each check. The measurement retained only aggregate displacements in `release-nonrigid-landmark.log`.
+
+The archived gain and cleanup receipt reads `140 passed, 6 deselected in 0.38s` with SHA-256 `dd44286897cfe633ebd7bd2e9335e3ed6aa3b0f572f52dda3f9f6d1199735708`. Current digests recomputed from the six files matched the archived qualification receipt. The table maps independent, freshly executed coverage for those same sources. It does not imply fresh execution of the 140 archived cases.
+
+| Source | Freshly executed evidence |
+| --- | --- |
+| `renderer/hd_verify.py` | Selected pytest patterned boundary and CPU SFace checks. Installed edited ROCm render ran geometry, SFace and detail verification. |
+| `renderer/hd_worker.py` | Selected pytest kept the exact frozen image on both memory error paths. Installed render entered the restricted worker and returned the verified result. |
+| `renderer/hd_graph.py` | Installed edited render ran both CPU encoders, FP16 ROCm denoising and FP32 VAE decode. Qualification captured those phases, plus the distinct finite relighting run. |
+| `renderer/hd_hardware.py` | Selected pytest rejected a PCI identity change before allocation. Installed native AppContainer ran the discrete GPU canary and collected real adapter telemetry. |
+| `lib/workstation-hd.ts` | Fresh Node tests exercised validation and the blur bounds through frame freeze. Live Edge exercised retained revisions, comparison and clear. |
+| `components/workstation.tsx` | Live Edge exercised 478-landmark intake, exact reset, signed and blur slider rendering, and independent garment preview. The installed native run observed 712 trusted slider inputs during a real render. |
+
+The README now records the archive-reuse decision, the software origin of the pointer sample and its observed 41.210 ms tail, and the checkout and publisher-key trust boundary. It also documents key rotation through an independently authenticated replacement pin and higher epoch. The old offline installers retain their public key and cannot be revoked remotely. The physical input path and the cause of the single captured tail event remain unverified. The historical developer Chrome stalls remain documented with their trigger unknown.
+
+Original gallery captures and SHA-256 digests in `.runtime/qualification/`:
+
+| File | SHA-256 |
+| --- | --- |
+| `release-epoch4-desktop.png` | `cdb18e5bc9c9ebfc1ae6df99b2e82415776dafaddc98110131b0d0f22281bbea` |
+| `release-epoch4-focus.png` | `19cc56ca7704aa93d6f7facc088d40233a1eb7138ce80037c88f2836c3897a0a` |
+| `release-epoch4-mobile.png` | `e50b765476ed3e9c5b300c30fde19da4243f9d4c5e4634c94c56472dbf6188ba` |
+| `release-epoch4-scale-125.png` | `f235c14b839c6d79fb756d357a1136936716ab2f3ccb74667b08e4207e6738f0` |
+| `release-epoch4-scale-150.png` | `50c77ea73be16f90f245944b7bafc80f02678bf0586df60d4d95b606ff3cfc8b` |
+
+The final integration run passed 7/7. Chromium emulated 125% and 150% display scaling using effective viewports of 1,152 × 720 and 960 × 600 CSS pixels, respectively. Both preserved the keyboard outline and fit without horizontal overflow. The reduced-transparency preference removed the backdrop filter and changed the top bar to opaque white in the same browser test. Against white, the `#38bdf8` and `#7dd3fc` accents measured 2.14:1 and 1.67:1. The dark keyboard outline and primary text measured 5.93:1 and 17.85:1 against white, respectively. Dark `#082f49` on the `#38bdf8` fill measured 6.48:1. These ratios cover the specified pairs. The DPI test emulated browser metrics on the qualifying machine.
+
+A separate opt-in integration probe set background blur to its maximum of 1,000 ticks and ran the actual ROCm graph. The probe took 63.192 seconds including its browser and fixture setup. Denoising took 38.419 seconds, adapter usage peaked at 10,975 MiB and final Torch allocated and reserved bytes were both zero. The pose or inner-canthal sampling gate rejected the generated detail before publication, and the app displayed its frozen parametric fallback. The strict synthesized-output assertion failed. The development-browser fixture therefore demonstrates safe fallback at that setting, while accepted synthesized detail there remains unverified. The raw exit-1 transcript is `release-maximum-blur.log`, SHA-256 `7c62b0a029e54ca8048a2a547400d22bcec43c9e197a69e7a6f8b99970b91495`.
+
+#### Release qualification resumed on 2026-12-02
+
+The operator extended the lifetime council cap from 40 to 46 and explicitly directed reuse of the 50-render RX 9070 XT soak, the 140 gain and cleanup cases, and the 349,993-frame foreground Chrome soak. This pass reused the original receipts for all three. The archived soak and gain results apply to their recorded source snapshots. Five of the six hashes in the earlier coverage mapping still match. The diffusion graph changed for the defocus candidate retry and has fresh targeted ROCm evidence. The WebGL2 and Canvas2D blur implementation and native worker scheduling also changed after those soaks.
+
+| Source in the original mapping | Fresh verification on the qualification candidate |
+| --- | --- |
+| `renderer/hd_verify.py` | Selected pytest exercised CPU SFace, the deterministic verification matrix and the patterned boundary. The combined max-blur ROCm run checked the candidate and published frame. |
+| `renderer/hd_worker.py` | Selected pytest exercised the two frozen-target memory fallbacks and inherited frame handling. The max-blur ROCm run exercised edited frame ingestion and successful return. |
+| `renderer/hd_graph.py` | The max-blur ROCm run executed the CPU encoders, FP16 denoising, FP32 VAE, full candidate rejection and lower-gain candidate acceptance with zero final Torch bytes. |
+| `renderer/hd_hardware.py` | Selected pytest rejected changed PCI identity before allocation. Live ROCm selected ordinal 0 and sampled adapter-wide memory. |
+| `lib/workstation-hd.ts` | Node tested the legal blur range and frozen frame. Browser integration checked exact no-edit pixels, retained revisions and clear. |
+| `components/workstation.tsx` | Edge integration exercised real landmark detection, the WebGL2/Canvas2D renderers, blur ticks and independent garment controls, retained comparison and Clear Session. |
+
+The frozen Tier 1 target reproduced the pose or native sampling error in `release-blur-staged-diagnostic.log`. Background blur had reused a skin mask whose cutouts are intended to protect the eyes, nostrils and mouth from material edits. WebGL2 and Canvas2D now read a separate foreground mask that covers those features and the face interior. A Node regression checks the optical cutouts and a background pixel. With the corrected mask, the frozen target passed. The full generated candidate at 1,000 blur and +500 wrinkle ticks exceeded cranial RMS at 0.074586. The graph now tries smaller fractions of the same denoised residual when defocus is active and reruns the same geometry, identity, protection and contribution gates on every trial. The accepted trial used half that residual and the ordinary compositor gain of 1.00. The graph ran denoising once.
+
+| Strict maximum-blur development-browser fixture | Result |
+| --- | ---: |
+| Frozen control values | Blur 1,000 ticks, wrinkles +500 ticks |
+| Elapsed from Generate HD / graph time | 90.923 / 44.065 s |
+| Peak adapter VRAM / baseline | 10,726 / 3,645 MiB |
+| Final Torch allocated / reserved | 0 / 0 bytes |
+| Candidate SFace / cranial RMS | 0.985359 / 0.020854 |
+| Published SFace / cranial RMS / regional detail | 0.992998 / 0.012758 / 0.004768 |
+
+The strict fixture also passed the newer-revision, rendered-pixel and Clear Session checks. The transcript is `.runtime/qualification/release-maximum-blur-backoff.log`, SHA-256 `314c4842ce7b84638a67311c9e3c37895bcc8fae79b9893eb86df09f2b1b7e6c`.
+
+The archived 41.210 ms native pointer interval began 52.640 ms after the first presented drag sample. The trace placed 17.900 ms before main-thread input processing, 0.479 ms inside main-thread input processing and 17.840 ms from the compositor swap request to the GPU post-submit event. The trace identifies where the time elapsed. It leaves the scheduling cause unconfirmed. The earlier 23.353 ms maximum came from job 31 in the archived 50-render run. The frame waited 6.435 ms from main-frame request to commit and 13.356 ms from end of commit to activation. The submit-to-presentation part of that frame lasted 3.172 ms. The 28 historical developer-Chrome callback gaps remain unattributed and occurred even in a solid-panel experiment. Physical HID and photon timing remain outside the software-injected Chromium measure.
+
+The native AppContainer now starts the HD render worker at below-normal Windows CPU priority to favor interaction when work competes for CPU time. The trusted pointer canary checks all paired presented drag intervals in the loss-checked trace and fails above 16 ms p95, on any interval above 33.4 ms, or if there are fewer than 120 complete samples. The epoch 5 installed timing check passed at 300 Hz during active denoising. Its 721 presented drag intervals measured 13.148 ms p95, 13.290 ms p99 and 19.582 ms maximum. Zero exceeded 33.4 ms. Its maximum-blur render still failed the candidate geometry gate because epoch 5 preceded the lower-gain retry. The raw timing archive is `release-epoch5-native-trusted-compositor.json.gz`, SHA-256 `afddff055104530c00fb28574d193a9f9b573e45db823500cfe8d0c55d297681`.
+
+The standard native command passed after an initial Windows Smart App Control block on a local launcher build. The epoch 5 offline installer passed its signed preactivation canary and the separate loopback check. Windows Code Integrity also recorded blocks on individual Python/ROCm DLL loads during development diagnostics. The successful staged-browser render used its provisioned interpreter and the pinned runtime.
+
+All eight named commands passed on the standard qualification run. Node passed 28 cases. Python freshly passed 20 and deselected the 140 archived cases. The selected Python suite passed again after the defocus retry change. The final browser integration passed 7/7 after revising DPI capture to use the active emulated viewport. The 125% and 150% images are distinct 1,440 × 900 captures. The checks verified effective CSS widths of 1,152 and 960, the keyboard outline and absence of horizontal overflow. The archived contrast figures and the solid fallback check are unchanged.
+
+| Gallery evidence in `.runtime/qualification/` | SHA-256 |
+| --- | --- |
+| `release-epoch6-desktop.png` | `5ec8d608c33f6aad453fdcbf3be4c32d3cb44a26ec484228caa396144890c5d6` |
+| `release-epoch6-focus.png` | `71e6252b0d96869d5130a73417dfb440c88fe25efaeee524a2df230663af5dca` |
+| `release-epoch6-mobile.png` | `d6de9f4f6b63d13c8b264cd6a2d5899b0b96af0048195470820a81e567ea4a1c` |
+| `release-epoch6-scale-125.png` | `078ca35a1b8744a581ad71c7c8a5ac533b4e1b96d6f87e0f70fb1c7965d05429` |
+| `release-epoch6-scale-150.png` | `cc92fe4ebe24a1d05a5d2a00ca4c5dbe9cc8d5e4b1ffb3d7e765cb6efd39a767` |
+
+The 16 GiB Windows Job Object constrains process commit independently of the 13,500 MiB adapter-wide VRAM ceiling. The archived 50-render run observed 13.565 GiB process commit and 11,605 MiB adapter usage. Selected tests fault-injected both production fallback paths. Process commit limit enforcement has no separate forced-limit receipt. The signed bundle assumes the bootstrap checkout was independently authenticated and uncompromised. The README records that trust boundary and the recovery procedure for a compromised key. The calibration, active cancellation and NaN receipts remain historical single-workstation evidence.
+
+The epoch 6 offline candidate contains 2,257 payload files. The independently verified manifest SHA-256 is `56ed22da44df6047de44e28e6a3433e367d2a746c4d1355a6ed3da2e24f16144`. The detached-signed installer SHA-256 is `dcc806280bb0fd206c9e5d4b1eb4a13fd7a091663f4c0ba6af6cad29cddfc692`. The detached signatures and every payload SHA-256 and size passed against the pinned publisher key. The epoch 6 installer rejected an altered manifest, same-size payload corruption, a bundle predating the installer and a recorded store downgrade. The Windows elevation request for the firewall qualification was canceled before the script started. ActiveStore contained zero ChronoMorph qualification rules afterward.
+
+#### Epoch 6 installed local qualification
+
+The clean local install exited 0. It installed 66 locked wheel inputs with indexes disabled, passed the signed preactivation startup, rejected launch through the ordinary browser host and served the standalone page over loopback. The installed ROCm job passed at 1,000 blur ticks and +500 wrinkle ticks. Its restricted worker exited 0, reported zero Python socket attempts, and peaked at 14,212,370,432 committed process bytes. The separate GPU canary independently verified all 24 model assets, finite FP16 on the discrete gfx1201, CPU Face Landmarker and SFace, and network and second-process denial inside the GPU AppContainer.
+
+| Epoch 6 installed measurement | Result |
+| --- | ---: |
+| Refresh / presented Chromium drag intervals | 300 Hz / 720 |
+| Input to presentation p95 / p99 / maximum | 9.899 / 10.696 / 21.996 ms |
+| Intervals above 33.4 ms / app work p95 | 0 / 0.100 ms |
+| Native edited run / denoising graph | 77.848 / 57.755 s |
+| Peak adapter VRAM / final Torch allocated and reserved | 11,476 MiB / 0 and 0 bytes |
+| Published SFace / cranial RMS / regional contribution | 0.995116 / 0.009924 / 0.004639 |
+
+The independent trace read matched the launcher verdict. Its raw archive is `release-epoch6-native-trusted-compositor.json.gz`, SHA-256 `81d8bc2806a68e7fe56d07e50c0bc9830fc290b04c28d6169575caa25ffec885`. The signed clean local install transcript is `release-clean-local-epoch6.log`, SHA-256 `bd0a9271b57fbbc7d84e892628ea4efdbba677c6802589e9e6746fafb0b43d2a`. All eight standard commands also exited 0 on the final sources, with 28 Node, 7 integration, and 20 selected Python cases passed. The final standard log is `release-epoch6-cli-suite.log`, SHA-256 `179010d6825721bd0aae82d735c7d1a8cd3b7204bb4f895acb3002a2b77e5e17`.
+
+The epoch 6 Windows Firewall egress test awaits an administrator-approved invocation. Council usage remains 40 of 46 pending that test. The candidate stays local and `origin/main` resolves to `47a6fa6e798889a1f35abdd6659789e959e4c88a`.
+
+#### Epoch 6 Windows Firewall qualification
+
+The administrator-approved run installed the signed epoch 6 candidate with 23 temporary outbound blocks covering staging and installed executables while preserving loopback. It passed signed preactivation, offline installation from 66 locked wheel inputs, and developer browser-host refusal. The coordinator reached the routed TCP positive control, the installed Node executable received `EACCES` at the same address, and packaged Next.js served the loopback page. The verifier's cleanup logged zero remaining qualification rules. An independent Windows ActiveStore query also returned zero.
+
+| Elevated run measurement | Result |
+| --- | ---: |
+| Published max-blur and wrinkle result | Accepted synthesized HD |
+| Peak adapter VRAM / final Torch allocated and reserved | 11,551 MiB / 0 and 0 bytes |
+| Published SFace / cranial RMS / regional contribution | 0.995307 / 0.007224 / 0.004675 |
+| Presented drag intervals | 725 |
+| Independent input-to-presentation p95 / p99 / maximum | 13.049 / 13.280 / 35.205 ms |
+| Intervals above 33.4 ms | 1 |
+
+The combined verifier exited 1. The opt-in native trace checker tried to read Chromium's signed negative `display_trace_id` as an unsigned integer. The saved trace has 725 matched drag samples and integral timestamps. Independent parsing retained all paired events and confirmed a second issue, a 35.205 ms interval that exceeded the zero-outlier gate. This interval began 59.908 ms after the first paired drag. It spent 11.883 ms between the renderer compositor and main thread, 0.636 ms in input processing, and 17.998 ms between drawing and swap start. The cause of the scheduling delays remains unconfirmed. The 9.899 ms p95 / 21.996 ms maximum local receipt stands for that earlier run. The combined elevated script stopped before its separate GPU sandbox canary.
+
+The raw transcript `release-clean-firewall-epoch6.log` has SHA-256 `a889f938a3c46ae75973c7472c7a3aa57a8a2215afc4876a6c91e63961341e72`. The cleanup receipt `release-firewall-cleanup-epoch6.log` has SHA-256 `f4c20c5dfad9da4e147fd08ef2e46cca3826087c80fa94436d51ca8c5ce01f00`. The raw elevated trace `release-epoch6-native-firewall-compositor.json.gz` has SHA-256 `78dc24044b7c9c6361846e96381d252394dfabd3b8237cf181986d0cbdccecb7`.
+
+Council invocations 41–43 received the scope, verified outbound denial and cleanup, both timing receipts, the parser failure, and the one outlier. The packet `council-41-43-packet.txt` has SHA-256 `e2df57dcd7def9faff979f81e43249296d584abec1217195c3957171c0eb1bb9`. With the reviewer persona and response instructions, the largest message was 10,393 characters and 10,397 UTF-8 bytes.
+
+| Round | Reviewer | Independent verdict | Release findings |
+| --- | --- | ---: | --- |
+| 41 | Claude Sonnet 5.5 | 4.6 / 10 | Elevated trace parser failure and zero-outlier gate miss. Asked for a longer trace with stage attribution and fresh full-target GPU coverage. |
+| 42 | Gemini 4 Neon | 8.3 / 10 | Accepted gfx1201 placement, biometrics, VRAM and firewall evidence. Flagged the timing miss, parser failure, skipped elevated GPU canary and archive drift. |
+| 43 | DeepSeek V4.1 Flash | 4.1 / 10 | Accepted egress, blur and signing evidence. Flagged the parser and timing miss, and raised questions about the soft-tissue anchors, gfx1201 policy and checkout trust. |
+
+All three responses completed. Logs are `council-41-sonnet.log`, `council-42-neon.log` and `council-43-deepseek.log`. The specified GPU is the RX 9070 XT gfx1201. The rigid-anchor requirement concerns optically mobile facial tissue, and the supported runtime is the Windows workstation. The authenticated checkout remains an explicit trust assumption. These scope points leave the independent parser failure and timing miss open. The council is at 43 of 46. The release remains uncommitted and unpublished. A fix in the native diagnostic would change a binary in the signed epoch 6 payload.
+
+#### Epoch 7 candidate preparation
+
+The native launcher reads both signed and unsigned nonzero 64-bit Chromium display IDs and counts the measured negative IDs. A targeted probe invoked the compiled launcher method with 719 measured signed-negative IDs and an unsigned ID of `UInt64.MaxValue`. It accepted 720 measured intervals of 9 ms and separately reported the 35 ms warm-up fixture. The probe also called the production Job Object API with a 128 MiB limit. The unbounded control committed 192 MiB and the constrained process received Windows error 1455 for the same allocation. This exercises the cap mechanism at a reduced limit. Production retains the distinct 16 GiB commit and 13,500 MiB adapter-wide VRAM limits.
+
+The native UI and private WebView2 browser, renderer and GPU processes run AboveNormal. The launcher applies the setting to processes returned by the private WebView2 environment and updates it when that process collection changes. The AppContainer render worker runs BelowNormal and verifies its assigned class. In the trusted input canary, the same continuous drag warms up for one second before a Chromium mark starts a 15-second measured window. Both segments remain in the raw trace. The measured gate requires at least 720 complete presentation pairs, p95 at or below 16 ms and zero samples above 33.4 ms. This gate measures software pointer injection through Chromium display feedback.
+
+The repeat integration test rendered a cheek edit at 390 CSS px through the Windows workstation WebGL2 path. The same geometry compiler holds the four cranial proxies bit-exact in the portrait landmark receipt, with cheek and jaw motion measured separately. The discrete gfx1201 and checkout-trust requirements remain as documented. To address the visible control contrast finding, the thumb boundary now uses `#0369a1`, scoring 5.93:1 against white, 4.81:1 against the track base `#e2e8f0` and 5.58:1 against the light thumb fill `#eefaff`. Browser evidence covers the keyboard outline, 125% and 150% emulation and reduced-transparency fallback.
+
+All eight standard commands reached exit 0. The integration command passed 7/7 on retry after the new narrow-gallery test restored keyboard focus modality before checking the scaled focus outline. Node passed 28 cases, and Python passed 20 selected cases with 140 explicitly deselected. The completed 50-render soaks, 140 gain and cleanup cases and 349,993-frame Chrome soak were reused. The current signed HD graph has SHA-256 `f76cc0caefc3c8817513c413c89b2d4b6eb6cc7e88745b366d0796597182b6af`, identical to the epoch 6 signed graph. The archived cancellation, relighting and NaN evidence retains its earlier scope.
+
+The signed epoch 7 payload contains 2,257 entries. The manifest SHA-256 is `b004317266b07c464e7e2c0531022f54871a7f1fc5da8e690e086392fdaa751a`. The installer SHA-256 is `8ae70f5ef7304f1d5ed79c05e128510339ff6145defb7e3871450397cd42d588`. Independent checks verified both detached Ed25519 signatures and exact payload membership, sizes and hashes. The epoch 7 installer rejected a modified signature, same-size corrupt payload, an earlier epoch and a recorded store downgrade.
+
+#### Epoch 7 clean local installed qualification
+
+The signed clean local install exited 0. It installed 66 locked wheel inputs offline, passed signed preactivation and the standalone loopback check, rejected direct developer-host launch, and completed both the real maximum-blur ROCm render and the separate GPU AppContainer canary. The window ran at 300 Hz. The trace logged AboveNormal for the browser, renderer and GPU processes and BelowNormal for the restricted render worker.
+
+| Epoch 7 installed local measurement | Result |
+| --- | ---: |
+| Post-warm-up presentation pairs | 906 |
+| Input to presentation p95 / p99 / maximum | 12.832 / 13.202 / 22.119 ms |
+| Post-warm-up intervals above 33.4 ms | 0 |
+| Warm-up pairs / maximum | 60 / 23.053 ms |
+| App work p95 / fixture elapsed | 0.100 ms / 77.982 s |
+| Maximum-blur ROCm peak / final Torch allocated and reserved | 11,528 MiB / 0 and 0 bytes |
+| Published SFace / cranial RMS / regional contribution | 0.997793 / 0.006354 / 0.002790 |
+| Restricted worker peak process commit | 14,211,964,928 bytes |
+
+The independent trace reader agreed with the launcher. For the longest measured sample, the renderer-compositor to main handoff took 0.769 ms, the period after activation until submission took 7.257 ms, and drawing start to swap took 6.585 ms. The local trace observed positive Chromium display IDs. A separate replay of the archived negative-ID trace through the compiled, signed epoch 7 payload confirmed 724 measured negative IDs. That replay accepted the signed IDs and correctly rejected the preserved 35.205 ms timing outlier. It did not create a new render or timing capture.
+
+The local transcript is `release-clean-local-epoch7.log`, SHA-256 `395cd5698420435b524cac33fc3d8cf990b4ca2d4a3be56ca0359a47698aebdc`. The raw local trace is `release-epoch7-native-local-compositor.json.gz`, SHA-256 `d49b69b9477fc6321b630deb1b99b740c314cbd985704569029ed021197897e7`. Its complete stage timing is in `release-epoch7-local-receipt.json`. The signed-ID archive replay is in `release-epoch7-archived-signed-trace-probe.log`. The suite receipts are `release-epoch7-cli-suite.log`, `release-epoch7-lint-final.log` and `release-epoch7-integration-final.log`.
+
+Windows closed both UAC requests before it started the elevated verifier. ActiveStore independently reported zero remaining qualification rules. Epoch 7 firewall qualification therefore remains pending. Council usage is 43 of 46 with invocations 44–46 available for the elevated result. The signed candidate and working tree remain local.
+
+#### Epoch 7 Windows Firewall qualification
+
+The first administrator-approved run tested the verified signed payload. It installed 66 locked wheels and passed signed preactivation, the routed outbound positive control and installed Node denial with `EACCES`, alongside the packaged Next loopback response. Both the wrapper cleanup and independent Windows ActiveStore inspection found zero remaining qualification rules after 23 temporary blocks. The signed-ID parser processed all 906 negative IDs without error. The installed max-blur and wrinkle fixture accepted synthesized HD with SFace 0.998652, cranial RMS 0.008194 and regional contribution 0.002871. Adapter peak was 11,526 MiB and final Torch allocated and reserved bytes were zero.
+
+The combined verifier exited 1 because measured p95 was 16.256 ms against the 16 ms limit. The independent raw trace matched the launcher's 906 paired post-warm-up samples, 17.101 ms p99 and 32.961 ms maximum, with zero samples above 33.4 ms. The 59 separately marked warm-up samples peaked at 39.826 ms. The validator stopped before the separate GPU canary. Of the 906 measured intervals, 146 exceeded 16 ms, compared with one in the prior local run. The median receive-to-draw stage rose from 0.067 ms locally to 3.052 ms under this run, and median draw-to-swap rose from 0.761 to 3.245 ms. Renderer main processing medians were 0.306 and 0.316 ms. The trace shows where the elevated run differed. The scheduling cause remains unconfirmed.
+
+The archived transcript `release-clean-firewall-epoch7-attempt-1.log` has SHA-256 `6dbe70fd32805e433acaeba59c5734a1b809d194624758dc4c49dc8d4f4f37bf`. The raw trace `release-epoch7-native-firewall-compositor-attempt-1.json.gz` has SHA-256 `2bbb38ef05ef55d2a453d6aa926d9f21050a9dde225944050489811ba5beb793`. The cleanup receipt SHA-256 is `764b4495b78f0e8cdf820da8b13575c7a4a1d343c791b5eea6bbe5ba820beeac`.
+
+The second elevation request was canceled by Windows before the retry verifier started. The verified manifest and installer remained byte-identical. The local suite and the archived soaks and tests were reused. A final separate ActiveStore check confirmed zero leftover rules.
+
+Council rounds 44–46 received both the passing local receipt and the elevated timing failure, alongside the successful firewall, signed-ID and GPU results. The packet `council-44-46-packet.txt` has SHA-256 `2ee9ff011d62ee258e573baa3ba147a8cd136215d9935b0f70c2720435a2f216`. Its largest complete submission was 10,325 characters and 10,327 UTF-8 bytes including persona and response instructions.
+
+| Round | Reviewer | Independent verdict | Release findings |
+| --- | --- | ---: | --- |
+| 44 | Claude Sonnet 5.5 | 4.6 / 10 | Elevated timing and skipped GPU canary. Asked for explanation of signed ID variation, fresh archive coverage, direct visual evidence and a 30 Hz notice measurement. |
+| 45 | Gemini 4 Neon | 8.1 / 10 | Accepted the parser, VRAM, geometry and egress receipts. Required an elevated wrapper exit 0 with timing inside the gate and the GPU AppContainer canary executed in that run. |
+| 46 | DeepSeek V4.1 Flash | 3.8 / 10 | Elevated timing and skipped GPU canary. Questioned signed IDs, asked for the adapter ceiling failure receipt and noted the measured Windows narrow viewport scope. |
+
+The complete responses are retained in `council-44-sonnet.log`, `council-45-neon.log` and `council-46-deepseek.log`. The signed-ID capture contained 906 matched timestamp pairs, and native and independent parsers agreed. The capture offers no evidence that negative identifiers represent missing timestamps. GPU AppContainer execution passed in the prior clean local run. The separate elevated GPU canary was skipped after the timing failure. The council reached 46 of 46 without the three required 10.0 approvals. The release remains uncommitted with its worktree changes intact. No release push was made.
+
+#### Epoch 8 candidate preparation
+
+The council cap is 52, with rounds 47–52 authorized. The private WebView2 browser, renderer and GPU processes and the WinForms host now use High priority. The restricted ROCm worker stays BelowNormal. A slider input updates the latest tick synchronously and queues the existing animation callback. That callback paints and publishes the latest edit once. The native range thumb tracks input without a synchronous React state update per event. The handler performs zero layout reads, and the slider fill no longer animates through each intermediate tick. The HD freeze captures the latest tick values even if a slider update is queued. The integration regression sent four range inputs within one frame and observed one paint and the final value of +500 in the readout.
+
+The traced canary keeps the original one-second warm-up separate and uses a 17-second measured window with a minimum of 900 presented pairs. The native output gives the timing and max-blur render separate verdicts. The elevated wrapper continues through the standalone GPU AppContainer canary if the combined native subprocess fails, and always removes its qualification rules before returning a failure. A focused check injected a native timing failure into the wrapper's production gate runner and observed the subsequent standalone gate execute.
+
+Chromium's compositor obtains its display trace ID from a process-randomized global counter and stores it as a signed 64-bit value. The EventLatency recorder uses a separate generated timestamp and assigns the display ID as metadata. The sign pattern is consistent with the display process's random high bit. It conveys no timing degradation. The native and independent parsers pair events using trace track and timestamp. [Chromium global trace ID generator](https://chromium.googlesource.com/chromium/src/+/HEAD/base/trace_event/trace_id_helper.cc) · [Display trace ID assignment](https://chromium.googlesource.com/chromium/src/+/HEAD/components/viz/service/display/display.cc) · [Input latency trace recorder](https://chromium.googlesource.com/chromium/src/+/HEAD/cc/metrics/event_latency_tracing_recorder.cc)
+
+The current standard suite passed all eight commands with 29 Node cases, seven integration cases and 20 selected Python cases. A new boundary regression exercised the real adapter-guard predicate at 13,500 and 13,501 MiB and at 1,023 MiB admission headroom. Existing injected memory-error tests verified the frozen fallback. This validates the guard logic without forcing a hardware OOM. The 50-render soaks, 140 gain and cleanup cases, and 349,993-frame Chrome soak retain their original receipts and scope. The historical Windows USB panel measurement in this record was 30 Hz with 33.7 ms callback p95. Current Windows mode enumeration reports 60 Hz for the USB panel and 300 Hz for the RX display. The 30 Hz title-bar branch remains in the launcher. Current physical qualification is at 300 Hz.
+
+Epoch 8 gallery captures in `.runtime/qualification/` cover desktop, keyboard focus, 390 CSS px, and 125% and 150% display emulation. The inspected desktop capture shows the frosted topbar and panels, baby-blue highlights, and dark slider thumb borders. The integration suite measures the computed 22 px backdrop blur, 180% saturation, white fill at 0.74 opacity and light-blue border at 0.8 opacity, then confirms opaque white with reduced transparency. Desktop SHA-256 is `727ef84a479753eb3c484c6cde369fc81875bd9b7d6be04f516a2f1a8b1a4662`. The narrow capture is `803fc1ae06a202a5fcda7c3ea84c356925a506c24aaff6578c94954b3470fa77`. The two scaling hashes are `6922dad96bbbd95e35ab4e855a6e21065b80083cdf14bba889dde0819fbfa4ee` and `a86709fd35e651223720fc62e895aac81bc7f1d23d6375f8108c42d77f090e29`.
+
+#### Epoch 8 signed elevated qualification
+
+The verified manifest SHA-256 is `80f3e82a02b74bbeab670455fb43d5dede996f1ccfc835d4be1b32823e58751d`. The installer SHA-256 is `85debc3e24ee86f098a93e0c507b9f9059cf58c2963900ebee783d3eab2cb6c6`. Independent validation verified both detached signatures and all 2,257 payload paths, sizes and SHA-256 values. The fresh installer rejection suite covered signature tampering, same-size corruption, earlier epoch and recorded downgrade. The pinned GPU graph SHA-256 remains `f76cc0caefc3c8817513c413c89b2d4b6eb6cc7e88745b366d0796597182b6af`.
+
+The administrator-approved wrapper exited 0. Twenty-three temporary outbound blocks were active during staging, offline installation of 66 locked wheels, signed preactivation and post-install qualification. Installed Node received `EACCES` for the routed TCP test, while packaged Next responded on loopback. Direct developer browser-host startup was refused. The wrapper and an independent Windows ActiveStore query each confirmed zero rules remaining after cleanup. Native readback listed High for the private WebView2 browser, renderer and GPU process and BelowNormal for the restricted render worker.
+
+| Elevated gate and evidence | Result |
+| --- | --- |
+| Windows Firewall outbound and cleanup | Passed, zero retained qualification rules |
+| 300 Hz input to presentation | 1,038 measured samples, 6.520 ms p95, 6.871 ms p99, 9.690 ms maximum, none above 33.4 ms |
+| Separately marked warm-up and app work | 59 warm-up samples, 18.481 ms maximum, 0.100 ms app-work p95 |
+| Max-blur ROCm, +500 wrinkle ticks | Accepted at 80.505 s, SFace 0.996239, cranial RMS 0.005376, regional detail 0.004668 |
+| Peak adapter and cleanup | 11,549 MiB, final Torch allocated and reserved 0 and 0 bytes |
+| Standalone GPU AppContainer on same rules | Passed 24 assets, finite gfx1201 FP16, CPU verifiers, network denial and second-process denial |
+
+The signed native reporting separated timing and max-blur outcomes and both passed. The restricted render worker recorded zero Python socket attempts, exit 0 and 14,212,587,520 bytes process commit. The longest post-warm-up presentation interval included 4.692 ms compositor-to-main, 0.072 ms renderer main processing, 0.068 ms receive-to-draw and 0.767 ms draw-to-swap. This run met the 13 ms engineering target with the same 16 ms release gate. The independent reader agreed on every aggregate.
+
+The elevated transcript `release-clean-firewall-epoch8.log` has SHA-256 `93b17366658a2cd20b59d4359640683bd667d383e36830eaf19183374dfc6715`. The raw trace `release-epoch8-native-firewall-compositor.json.gz` has SHA-256 `43fbaecdb6132fbff1989ed15fec491938d4aca58ce537c12ca557bb177b10fb`. The cleanup receipt has SHA-256 `764b4495b78f0e8cdf820da8b13575c7a4a1d343c791b5eea6bbe5ba820beeac`. The all-eight standard command transcript `release-epoch8-cli-final.log` has SHA-256 `e3a9cdfd2a4835634cbebff3f1e9ba2f9d593f9feb4a408087fa4bb01b4c6c92`.
+
+Rounds 47–49 received packet SHA-256 `28dd4ce50947de3394ca618ff210bb0e8d11cfb8ec7eb531e631e6d6102186c9`. The largest complete submission including persona and response instructions was 9,150 characters and 9,152 UTF-8 bytes.
+
+| Round | Reviewer | Independent verdict | Findings |
+| --- | --- | ---: | --- |
+| 47 | Claude Sonnet 5.5 | 8.4 / 10 | No concrete blocker. Deducted for evidence reuse, the short trusted window, injected memory faults, visual evidence limited to text and hashes, and a missing subprocess exit-code receipt for the wrapper failure path. |
+| 48 | Gemini 4 Neon | 10.0 / 10 | Approved the signed Epoch 8 artifact. Found no solo-user, control, anchor, gfx1201 or security blocker. |
+| 49 | DeepSeek V4.1 Flash | 8.4 / 10 | Found zero concrete blockers. Accepted the required timing gate and scoped reuse, with deductions for software pointer timing and reused evidence. |
+
+The targeted wrapper failure probe executed the current production verifier's gate control flow with process and loopback boundaries stubbed. A native timing subprocess failure preserved the standalone GPU invocation and produced final process exit 1. The actual elevated clean pass above remains the receipt for live isolation, timing, rendering and cleanup.
+
+The native HD controller rejected an injected 13,501 MiB measurement received through its telemetry pipe before render launch, joined the telemetry child, and returned the exact frozen fallback bytes. The signed sidecar `release-epoch8-qualification-manifest.json` binds the Epoch 8 release manifest to 13 local qualification artifacts, including the full trace, transcript, cleanup and standard-suite receipts, targeted probes and actual gallery PNGs. SHA-256 is `54d749724244f2301e2cae250e58a9d99732a27a4dc42a94bb86d50eae953490`. Its separate Ed25519 signature verified against the existing release key. The focused screenshot contains 404 `#0369a1` pixels in the Clear Session crop and the color has 5.93:1 contrast against white. Both the archived and current hashes match for `hd_verify.py`, `math_core.py` and `renderer/requirements.txt`. The current gain/cleanup case invokes the verifier directly with controlled inputs, while the signed installed blur probe covers the current GPU graph. The historical tests were reused as directed.
+
+The additional 60-second desktop Edge developer-host probe was inconclusive. Only seven presentation pairs correlated from its capture, so it supplies no sustained timing claim. The 17-second elevated installed trace above remains the completed release timing measurement. Rounds 50 and 51 received the follow-up packet with SHA-256 `5851e223a6edf6fe6d8cfaa87e56abcc85f607ff37904f17c8c9f268d08206d8`. Its largest complete submission including persona was 10,610 characters and 10,612 UTF-8 bytes. The signed candidate remained byte-identical.
+
+| Round | Reviewer | Independent verdict | Findings |
+| --- | --- | ---: | --- |
+| 50 | Claude Sonnet 5.5 | 9.2 / 10 | Found zero blockers. Accepted wrapper failure handling, telemetry injection, signing and visuals. Deductions remained for duration, provenance, the test seam and offline revocation. |
+| 51 | DeepSeek V4.1 Flash | 7.4 / 10 | Accepted the stated release gates and identified no hard blocker. Deducted for duration and scope, fixture thresholds, archive reuse and the lack of a forced hardware OOM. |
+
+Complete responses for this candidate are in `council-47-sonnet.log`, `council-48-neon.log`, `council-49-deepseek.log`, `council-50-sonnet.log` and `council-51-deepseek.log`. Round 51 called Epoch 8's measured window shorter. The launcher increased that window from 15 to 17 seconds, and the actual measured sample count increased from 906 to 1,038. The supplemental desktop Edge result separately remains inconclusive. No reviewer identified a mandatory sub-5 blocker, and Neon provided the sole 10.0 approval. Council use is 51 of 52. One call is insufficient for the two outstanding independent approvals. The release candidate remains uncommitted and unpublished.
+
+#### Epoch 8 precision review, rounds 52–56
+
+The signed release manifest and installer digest signatures verified again against the pinned Ed25519 public key. The qualification sidecar signature also verified, along with all 13 files' original lengths and SHA-256 digests. The Epoch 8 elevated transcript records 23 outbound rules, denied outbound traffic, live loopback, and zero qualification rules in ActiveStore after cleanup. The 17-second, 300 Hz installed pointer capture had 1,038 measured pairs after a separate one-second warm-up. It measured 6.520 ms p95, 6.871 ms p99 and 9.690 ms maximum, with zero above 33.4 ms. The installed maximum-blur and wrinkle run returned accepted HD at 0.996239 SFace, 0.005376 cranial RMS and 0.004668 regional detail. Adapter peak was 11,549 MiB and final Torch allocated and reserved bytes were both zero. The standalone GPU AppContainer canary passed. All eight standard commands retain their recorded exit 0. No bundle, elevation test, standard command or soak was rerun for this review.
+
+The 50-job headless RX 9070 XT archive was independently read as 50 per-job records with 10,786 MiB peak, 54.573 s job elapsed p95 and zero final Torch allocations and reservations on every job. The 140 gain and cleanup passes remain a separate historical receipt. Reaggregation of the 50 foreground Chrome job records returned 349,993 submit-to-presentation intervals, 33.215 ms maximum and zero above 33.4 ms. The separate rAF callback count over 33.4 ms was two. The SFace floor is 0.55. A score of 0.567 clears that individual floor and still faces the other checks. The archived cross-identity rejection is 0.540171 at `.runtime/qualification/calibration-r3-final.log:24`.
+
+The README now gives the 17-second installed window, describes the inconclusive Edge diagnostic and distinguishes current from archived Python coverage. It explains that the qualification wrapper records individual failures, completes independent checks and cleanup, then fails if any check failed. It also states that an older profile restore can restore the installer epoch records. Compromised-root recovery is a documented operator procedure. The shipped installer was tested against signature tampering, same-size payload corruption, stale epoch and recorded downgrade. The full key replacement and profile restore sequence has no qualification receipt.
+
+| Round | Reviewer | Reported score | Finding |
+| --- | --- | ---: | --- |
+| 52 | Claude Sonnet 5.5 | 9.3 / 10 | Accepted the artifact against the declared gates. Withheld points for unseen visuals and unexplained qualification-wrapper ordering. |
+| 53 | DeepSeek V4.1 Flash | 8.7 / 10 | Corrected the Epoch 7 window comparison and found no artifact defect. Asked for explicit timing scope, archival coverage and recovery limits. The script returned exit 2 because the final numeric line lacked the required spaces around the slash. |
+| 54 | Claude Sonnet 5.5 | 9.1 / 10 | Accepted wrapper ordering after inspecting the source. Reviewed an interface-only crop and retained visual deductions for perceived telemetry legibility, focus-ring spacing and glass depth, plus limited fault-injection and recovery evidence. |
+| 55 | DeepSeek V4.1 Flash | 9.8 / 10 | Accepted the documentation changes and reported no concrete release defect or failed gate. |
+| 56 | DeepSeek V4.1 Flash | 9.7 / 10 | Reported no failed gate. Withheld approval over the unrehearsed emergency key replacement and profile-restore interaction. |
+
+The narrow gallery crop was derived from the signed 390 CSS-pixel PNG and excludes the portrait. The round 54 packet counted the encoded image against the message limit. The telemetry text uses `#475569`, which calculates to 7.58:1 against white and 7.24:1 against the light page color `#f8fafc`. The keyboard focus uses `#0369a1`, which calculates to 5.93:1 against white. Those ratios describe the source colors. The screenshot review and the reviewer’s spacing and glass-depth observations apply to the unchanged signed interface.
+
+The complete packets and responses are in `.runtime/qualification/`. Packet SHA-256s are `council-52-53-precision-packet.txt` `f53ba3cb54268d3b6b0d74cefbf04bd660acdff8386a4056e5c69d02960d8d8a`, `council-54-visual-packet.txt` `402d640caf152e1757f255baf2446659645afde667bbbb08156433e7bde17e44`, `council-55-scope-packet.txt` `4579bc091e8146e51a4b83c34dd633b346008e93d17e7c465bdf7ad48144ce2e`, and `council-56-precision-packet.txt` `6df6e212e8b62a873421fa0938b22dea7c6cf4fbf141a61412b26d27b5cf461f`. The largest complete message including the persona and image data had 10,562 characters and 10,564 UTF-8 bytes. Round 48 Gemini 4 Neon remains the single independent 10.0 / 10 sign-off with zero blockers. The latest Sonnet and DeepSeek scores are 9.1 and 9.7. The council used all 56 authorized invocations. The three-reviewer release gate remains unmet. The candidate remains uncommitted and unpublished.
+
+#### Epoch 8 recovery rehearsal and expanded fault and visual qualification
+
+The original signed Epoch 8 candidate and its 13 authenticated qualification receipts verified again. The original elevated run retains the Windows outbound block and zero-rule ActiveStore receipt, 1,038 software input-to-presentation pairs at 6.520 ms p95 and 9.690 ms maximum, accepted maximum-blur and wrinkle HD at 11,549 MiB peak with 0 final allocated and reserved Torch bytes, and a passing standalone GPU AppContainer canary. The elevated run, both 50-render soaks, the 140 gain and cleanup cases, and the 349,993-frame foreground Chrome soak were reused. The rebuilt workstation CSS, browser script and host script byte-match the signed candidate. The artifact parity receipt is `.runtime/qualification/release-epoch8-rehearsal-artifact-parity.json`, SHA-256 `ca844c069a99ef0effdf7e60ee99658b0f3aca3317a05ebda9f9b07def761899`.
+
+Round 56 called emergency key replacement and the restored-profile state a missing assurance. `release/rehearse-recovery.py` ran the production installer with two temporary Ed25519 pins and a minimum epoch raised from 8 to 9 beneath an isolated `%LOCALAPPDATA%` directory. Epoch A installed the actual signed payload with its fixture key and passed native activation. With the store missing and then with the actual old install restored, the replacement installer refused an A-signed epoch 10 with an invalid-signature error and a B-signed epoch 8 with a minimum-epoch error. Both paths exited 1 for each store state. Malformed epoch metadata independently prevented valid B from activating. After quarantine, the replacement accepted B into a fresh store, installed 66 hash-locked inputs, passed native activation, and recorded the epoch 9 manifest SHA-256. It independently rehashed all 2,257 installed signed files, covering 15,940,486,738 bytes. The temporary profile was removed. The production pin and package retained their existing identity. Receipt `.runtime/qualification/release-epoch8-recovery-rehearsal.log:5,10–19`, SHA-256 `47a1a07457015119f78e32efc5a042ae9f171a4c84a3e12f71c54dba97c52066`.
+
+Round 54 requested direct visual evidence and symmetric verification-wrapper failures. The exact production wrapper gate collector, process exit check and cleanup ran with mocked firewall operations and an actual controlled subprocess. The clean control exited 0. Native and GPU cases each injected child exit 7, and cleanup injected one remaining rule. Each full failure run exited 1, reached cleanup and suppressed the aggregate success line. The original UAC receipt remains the installed firewall qualification. Receipt `.runtime/qualification/release-epoch8-wrapper-faults.log:1–4`, SHA-256 `3695f334fbc6988f5ae60b7aff7343b323677d4326a42a9722f238c02a364971`.
+
+The signed installer rejected a single-character change to a manifest SHA-256 field at unchanged length. It also rejected a same-size corrupt payload, an earlier epoch and recorded rollback. Receipt `.runtime/qualification/release-epoch8-manifest-faults.log:1–6`, SHA-256 `6e25cb183b828eeb79370bcfbe29f80f0e06073405c36c7a1e8deb935886f21b`. The production IPC controller accepted a valid subprocess fixture. Truncated, unrecognized-discriminator and overlong replies produced exact frozen runtime fallback bytes and each reply process was joined. Previous boot bearer and CSRF proofs were refused separately and together with HTTP 403 before any body was sent. The current pair returned idle 200. The runtime fallback label was confined to its result, Clear Session reset its canvas to 1×1, and the next scene rendered with zero stale captions.
+
+The live RX 9070 XT cancellation check stopped after the first real denoising step, left no late caption, and accepted the next edited render. The same adapter measured 4,264 MiB before and 4,301 MiB after joining the canceled job, a 37 MiB change within the 256 MiB allowance used by this probe. Receipt `.runtime/qualification/release-epoch8-active-cancel.log:15,30,39–43`, SHA-256 `4e9854572444011f98888971c69421b9353d62ad76fb6bff144794a73c759e26`.
+
+| Computed geometry and paint | 1440×900 | 320×800 |
+| --- | ---: | ---: |
+| Visible controls and overlaps | 32 and 0 | 32 and 0 |
+| Scroll width | 1425 px | 305 px |
+| Clear Session focus-ring clearance | 8 px | 5.296875 px |
+| Split-divider error at 37% | 0.00484375 px | 0.00375 px |
+| Stage-to-timeline edge mismatch | 0 px | 0 px |
+| Timeline track inset and minimum tick gap | 15.25 px and 42.359375 px | 15.25 px and 4.25 px |
+
+Computed porcelain-white was `rgba(255, 255, 255, 0.74)`, with baby-blue `#38BDF8` and `blur(22px) saturate(1.8)`. The pixel probe measured a patterned red-channel span of 65 with the filter disabled and 0 with the filter enabled. Telemetry, timeline and adjustment readouts use tabular numerals. Telemetry text is `#475569` at 10.5 px with 7.5 px spacing. The Clear Session outline uses `#0369a1`, 2 px width and 3 px offset. The tier pills reflect the mutually exclusive selected state. The audit used the existing signed UI bytes.
+
+All eight standard commands exited 0. The final qualification includes 30 Node tests, 20 current Python tests with CPU SFace enabled, and nine integration tests. The 140 archived gain and cleanup parameterizations were excluded explicitly from this run. The transcript `.runtime/qualification/release-epoch8-standard-rehearsal.log` has SHA-256 `2f7dfab95f8efbea1febe46dacba84e680214585e967ffb8d30858cf8846a648`. It records the IPC assertions at lines 15–18, all eight exit codes at 3, 9, 57, 65, 102, 117, 147 and 154, and session, responsive gallery and fallback details at lines 125–137.
+
+The bootstrap transfer follow-up exercised the operator-facing detached verification path with the actual signed production Epoch 8 bootstrap and its currently published pin as the positive control. A restored profile held the previously trusted pin, authentic signed bootstrap and epoch hash. A separately authenticated-checkout fixture carried a replacement pin and verified the newly built minimum-epoch-9 bootstrap. The same verifier challenged the restored former bootstrap and returned `InvalidSignature`, exit 1. The replacement installer refused the authentic former manifest under its replaced pin. The production pin was unchanged and the isolated test profile was removed. Receipt `.runtime/qualification/release-epoch8-bootstrap-transfer.log:1,6–10`, SHA-256 `763d96deafde6c17020fd107f82547499dc949f3f7775519bd24aeccd839f241`.
+
+The added clipping audit measured the actual text glyph box in the inactive mode button. The 320 px viewport left 7.984375 px from the mode switch to the header edge, 11.5 px from the inactive text to the switch edge and 7.5 px from that text to its button edge. At 1440 px the latter two measured 19 px and 15 px. The inactive text computes to `#475569` in both layouts. Receipt `.runtime/qualification/release-epoch8-visual-clip.log:1–3`, SHA-256 `677064502a3db9ea71a8c757eb6d0ce17295daa90e359edf257f9ae232e1d35f`.
+
+Three additional live cancellation trials reached the first denoising step, canceled, joined, and left zero late captions. The same adapter's baseline was 4,536 MiB. Post-cancel readings were 4,471, 4,531 and 4,532 MiB, corresponding to −65, −5 and −4 MiB. The next job produced accepted synthesized HD at 0.992959 SFace. Its 320 px screenshot displayed 11,566 MiB in the normal telemetry chip with HD active. The test exited 0. Receipt `.runtime/qualification/release-epoch8-cancel-repeats.log:15–16,31–32,47–48,70–77`, SHA-256 `18ede0e70a4d77cf7e3d9f8b5e7e22dbba8b55e136099f0a98ba0af10d79d1c2`. The corresponding header PNG SHA-256 is `1fb6a9b0e379852a30c0c0fb7a72f8b378b49292fcd2ff48eeda5d8d4989c6f2`.
+
+The wrapper matrix expanded to seven cases. The exit-0 control reached success. Native nonzero, GPU nonzero, missing required diagnostic, actual subprocess timeout, simulated remaining rule and simulated ActiveStore query error each produced overall exit 1 without the success marker. Receipt `.runtime/qualification/release-epoch8-wrapper-expanded.log:1–7`, SHA-256 `40b3ad5a1ddded5347771707a9737c3e208eb562d8abe635f0f79f123c7f0a06`.
+
+Lint and integration also passed after the additional test assertions. The final test-source transcript `.runtime/qualification/release-epoch8-final-test-source.log` has SHA-256 `9fffcc6a5223dd441f440fc5efb8e8f911bde1950b1565ffca5af8bf20a1512a`.
+
+| Round | Reviewer | Independent verdict | Finding |
+| --- | --- | ---: | --- |
+| 57 | DeepSeek V4.1 Flash | 8.6 / 10 | Accepted the full local installation rehearsal and requested proof of the separate operator bootstrap transfer with a formerly trusted pin present in the restored profile. |
+| 58 | Claude Sonnet 5.5 | 9.3 / 10 | Accepted the fault cases. Asked for live telemetry, an objective clipping check, several post-cancel memory samples and further wrapper coverage. |
+| 59 | DeepSeek V4.1 Flash | 9.7 / 10 | Said “No specific declared gate failure remains open.” The bootstrap transfer and local installation discharged the Round 56 recovery concern. |
+| 60 | Claude Sonnet 5.5 | 9.6 / 10 | Accepted the expanded fault and trust-replacement proof. Retained spacing and sample-size deductions and noted that firewall fault sources were simulated in the unelevated matrix. |
+| 61 | DeepSeek V4.1 Flash | 9.6 / 10 | Reaffirmed closure of the recovery assurance and found no specific declared failure. Retained the distribution and measurement limits. |
+| 62 | DeepSeek V4.1 Flash | 9.4 / 10 | Requested a third-party distribution endpoint, stronger content rollback protection against a compromised replacement signer and broader cancel workload coverage. |
+
+Round 62 describes a missing B-signed epoch-8 test. The executable transcript records that exact refusal on wiped and restored stores at lines 13 and 15. The distinct scenario in its causal explanation is a signer assigning a floor-satisfying epoch to older content. The local installer authenticates the manifest and checks its declared epoch. The trusted signer controls how that version is assigned. The protective rehearsal delivered the replacement through a separate authenticated-checkout fixture. It left the actual distribution channel, production key and signed Epoch 8 artifact intact.
+
+The six fresh submissions used the capped council script. The largest complete submission was 10,866 characters and 10,870 UTF-8 bytes, including persona and any image data. Exact responses are `council-57-deepseek.log` through `council-62-deepseek.log` in `.runtime/qualification/`. Round 48 Gemini 4 Neon retains 10.0 / 10 with zero blockers for this exact candidate. Latest Sonnet is 9.6 and latest DeepSeek is 9.4. The council used all 62 authorized invocations and the release gate remains unmet. The release remains uncommitted and unpublished.
+
+#### Epoch 9 precision qualification
+
+The council cap in `AGENTS.md` is 66. Sections 1 and 4 govern a single offline PC, local installation inputs, zero external distribution endpoints, zero runtime model downloads and numeric loopback. The existing Gemini 4 Neon sign-off was locked at 10.0 / 10 in round 48 for signed Epoch 8.
+
+The production offline installer now recomputes the signed payload tree SHA-256, applies a pinned content revision and parent catalog, and rejects revoked digests before accessing the installation store. The Windows unit test signed revoked fixture content at epoch 99 using a valid replacement key. The revoked tree, wrong parent and unapproved tree all failed before store creation. The recorded revision guard rejected a content regression. The positive fixture passed authorization and file validation before reaching its intentionally absent runtime. The production catalog pins revision 9 to `1fa93c53bbc9a0d10280afa45ea2e973d79b2aac9489e59a2cb4b53ed8dc9aed`, with the signed Epoch 8 tree as parent and the Epoch 7 tree explicitly revoked. See `release-epoch9-content-policy.log`.
+
+The two new firewall-provider simulations exercised the production qualification functions. The first rolled back a tracked rule after partial creation. The second also removed an orphan that the provider created before returning its error. Both checked ActiveStore, preserved the original creation failure and left both foreign rules in place. The live elevated firewall receipt remains the Epoch 8 run. See `release-epoch9-cleanup-faults.log`.
+
+The fixed 320×800 fixture found a minimum 8.000 CSS px gap and zero overlaps across all 496 pairs of 32 visible controls. The measured mode-switch-to-header inset was 9.546875 px. The complete standard suite exited 0 for TypeScript, lint, 30 Node tests, 161 Python tests with live CPU SFace and all 140 previously archived cases included, the web and native builds, nine integration cases and the native canary. See `release-epoch9-standard.log` and `release-epoch9-pytest-full.log`. The earlier standalone spacing log failed the separate header-inset assertion and was superseded by the passing standard run after the layout correction.
+
+The staged archive initially nested the fixed WebView2 input one level deeper than the native launcher expects. The staged layout was corrected before review and signing. Rehashing 2,257 staged files confirmed byte parity with Epoch 8 for the launcher, workstation script and host, fixed WebView2, ROCm, models and wheels. The changed payload files comprise generated Next output, narrow workstation CSS and release scripts. The original elevated firewall and 6.520 ms p95 timing, maximum-blur ROCm 11,549 MiB, archived 50/50 soak, three live cancellation trials, and key-rotation and restored-profile receipts remain scoped to the historical runs.
+
+| Round | Reviewer | Independent verdict | Finding |
+| --- | --- | ---: | --- |
+| 63 | Claude Sonnet 5.5 | 9.9 / 10 | Accepted the new digest for pinning and found no concrete in-scope failing gate. The reviewer deducted for relying on supplied receipts without re-executing the suite. |
+| 64 | DeepSeek V4.1 Flash | 9.4 / 10 | Accepted the three fixes. Required an authenticated Epoch 9 manifest and a narrow layout receipt against the installed artifact. |
+
+The exact submissions and reviewer responses are stored in `.runtime/qualification/` with the corresponding round numbers.
+
+#### Signed Epoch 9 and council cap
+
+The detached installer signature and manifest signature verified against the production Ed25519 pin. Installer SHA-256 is `346a6e4485ef4997bdcc29478063520032b2d09d5e2ea22f28ea372533913d17`. Manifest SHA-256 is `1cab05e00e122d45706a7dc6ab5ecd157f9528b7f856dae09310049cb3d8fc5e`. The rehash covered all 2,257 signed paths, sizes and file digests and reproduced the exact staged tree digest. The installer authorized content revision 9, installed the 66 hash-locked wheels with indexes disabled and published the version and matching receipt after native startup. Signature tampering, same-size corruption, an earlier epoch and recorded rollback all failed in the installer rejection suite.
+
+The installed native WebView2 session ran the 320×800 layout audit with a qualification-only viewport override and the built-in synthetic example. Its 32 visible controls had 496 tested pairs, zero overlaps, an 8.000 px minimum gap and 9.546875 px of mode switch clearance to the header edge. The audit exited 0. The installed CSS matches the signed payload CSS byte for byte. The Epoch 9 local signed smoke exited 0 with packaged browser-host refusal, numeric loopback, an accepted max-blur ROCm render and a passing standalone GPU AppContainer check. The signed render peaked at 11,069 MiB, had final Torch allocations and reservations of zero, and reported SFace 0.994521, cranial RMS 0.006857 and regional detail 0.004341. The elevated firewall and trusted software-pointer timing receipts remain scoped to Epoch 8.
+
+| Receipt under `.runtime/qualification/` | SHA-256 |
+| --- | --- |
+| `release-epoch9-signed-payload.log` | `7b4da38d3771447c85dc067d5575894dabc2f7897ca620dcb60b63aa71ca9cfb` |
+| `release-epoch9-signed-rejections.log` | `5ec3d9ce5c87a0b7cf9e5156d1affb2f7cee24994709825f86877ad5d1c01a1d` |
+| `release-epoch9-signed-smoke.log` | `3b1cc0d54a9b0b5cbd62ec0a631b1c147fc9d90b45338357532f3e0e868a4985` |
+| `release-epoch9-installed-layout.log` | `652feadfa1bebb50cce664618ff729f6a7d27f504215d15ac6a71659bae68086` |
+
+The initial precision packet SHA-256 was `386b48916e7a4e784490dc63948ca922937d2ae640f957f2a8fbb6ea317f9c30`. Its largest complete message had 8,709 characters and 8,713 UTF-8 bytes. The signed follow-up packet SHA-256 was `d8f3c34e7b8f57e5a20bd78495195d546cf2849fe71282df29eace697c57eceb`. Including persona, response instructions and the face-free header crop, its largest submission had 10,825 characters and 10,829 UTF-8 bytes.
+
+| Reviewer | Latest round | Independent verdict | Finding |
+| --- | ---: | ---: | --- |
+| Gemini 4 Neon | 48 | 10.0 / 10 | Approved signed Epoch 8. This was the locked prior approval. |
+| Claude Sonnet 5.5 | 65 | 9.4 / 10 | Accepted signing, rollback prevention, cleanup and GPU evidence. Deducted for perceived active-mode text contrast and padding, viewport test scope and inherited elevated evidence. |
+| DeepSeek V4.1 Flash | 66 | 9.2 / 10 | Accepted the three fixes. Requested whole-payload catalog verification on every launcher start as additional protection for the installed store. |
+
+The signed active-mode style has dark navy `#082f49` text against a pale blue `#e0f2fe` to `#7dd3fc` gradient. The endpoint contrast ratios compute to 12.095:1 and 8.324:1. Sonnet estimated roughly 3:1 from the crop on the assumption that the label was white. The installed audit exercised the supplied English labels. The installer blocks signed relabeling of a disallowed tree before opening the store. The HD worker separately verifies pinned model files before loading them. Whole-install verification at every launch is outside the measured installer guard. These checks leave the independent review scores as recorded.
+
+All 66 authorized council rounds were used. The three-reviewer approval gate remains unmet. The signed Epoch 9 bundle and complete receipts are local. The release worktree remains uncommitted and no push was made.
+
+#### Epoch 10 signed startup and responsive qualification
+
+The council cap is 72, with rounds 67 through 72 available. The release bootstrap authorizes revision 10 and payload tree SHA-256 `40be0d08d7a72deead5621c48d20f9830b618ac053d5c95aad588deec49e309e` under signed revision 9. The manifest SHA-256 is `95d9273fa0da05b6bdf5451e466b40fc23ece015a5e7e06be1a29fa6b7e0f484` and the installer SHA-256 is `8f6184f65769b785b9ce9ddeee9d9774f14b6924bf344fd79846f08723d01788`. Both detached Ed25519 signatures passed and an independent rehash matched all 2,257 archive paths, sizes and checksums. The signed installer rejected signature tampering, same-length payload corruption, a stale epoch and recorded rollback. The wheel expansion inventory is separately authenticated by its digest in the approved manifest. The installed launcher checks that inventory in addition to the signed archive entries.
+
+The installed launcher uses the resolved binary directory, checks the signed epoch proof and verifies all installed paths and SHA-256 values before opening Node or WebView2. It rejects missing files, extra files, reparse points and digest mismatch. The automated real-launcher fixture used 2,257 signed payload files with an ephemeral verification pin and verified clean startup, same-size corruption, missing-file, extra-file and signature rejection paths. On the production-signed install, one flipped byte in `.next/BUILD_ID` made normal canary startup exit 2 with that file's SHA-256 diagnostic. After restoration the launcher exited 0 and logged 2,257 payload entries, 25,633 expanded files and 20,615,383,702 bytes verified in 7,707.004 ms. The signed local native layout canary also verified startup in 7,479.862 ms.
+
+The native mode-switch audit measures the segment boxes and text insets with WebView2. At 1440×900 and 320×800 it recorded an 8 px segment gap and zero overlap. The switch-to-header inset was 521.796875 px and 10.84375 px. At 320×800, both text insets were 8.25 px. The computed endpoint contrast was 8.323993:1 and 12.116215:1 at both sizes. The browser integration audit measured all 496 pairs across 32 controls at 320×800 and recorded an 8.000 px minimum gap and zero overlaps.
+
+All eight standard commands returned exit 0 across the final receipts. The run included 30 Node tests, 22 fresh Python tests with live CPU SFace, and nine integration tests. The native command used the provisioned fixed WebView2 after a first invocation lacked its developer runtime path. The 140 gain and cleanup parameterizations were explicitly excluded, and the archived 50-render runs and 349,993-frame Chrome run were reused without execution. The first elevated run proved outbound denial and rule cleanup. Its diagnostic standalone Next server also wrote an extra route-cache file into the installed tree, and the launcher refused it before opening the native canary. The qualification harness was corrected to exercise the same signed Node executable with a scratch copy of the standalone server files and protect the installed tree from that diagnostic side effect. The signed image was held byte-identical for the repeat.
+
+#### Epoch 10 elevated sign-off record
+
+The corrected administrator-approved repeat exited 0 against the same signed Epoch 10 bundle. Its four gates belong to that installation.
+
+| Fresh elevated gate | Result |
+| --- | --- |
+| Firewall and cleanup | 23 outbound blocks, routed TCP refused with `EACCES`, live numeric loopback, direct browser-host launch refused, and zero qualification rules in the independent ActiveStore check |
+| 300 Hz input to presentation | 1,032 measured pairs following 62 warm-up samples, 6.608 ms p95, 6.879 ms p99, 9.660 ms maximum, and zero over 33.4 ms. The independent trace parser matched all aggregates. |
+| Maximum blur and +500 wrinkle ROCm | Accepted at SFace 0.994785, cranial RMS 0.008431 and regional detail 0.004657. Peak 11,127 MiB, final Torch allocated and reserved both 0 bytes, and zero restricted socket attempts. |
+| Standalone GPU AppContainer | Verified 24 assets, finite gfx1201 FP16, CPU Landmarker and SFace, writable private cache, network denial and second-process denial |
+
+The elevated launcher verified 20,615,383,702 installed bytes in 7,316.748 ms before opening WebView2. The elevated mode-switch audit confirmed both viewport results recorded above. The wrapper transcript SHA-256 is `4bfbd1b2602630d46d2bcdf07151dcc31937c133074a13558cf7a9764c7e5527`. The raw compositor trace SHA-256 is `f2661b68d5e2d0fce920062d8638bbf224a8cc6cf6cb486917ac0bacaf4dc6aa`. The independent cleanup receipt SHA-256 is `a0a1f5ed0187f878a3ecf2c2583ce4093c711b5c3a277bb9e35975a2240ef4f3`. Complete transcripts are under `.runtime/qualification/`.
+
+The post-elevated byte readback passed from the already used installation. Regenerating the 25,633 wheel expansion entries from the signed wheel RECORDs produced an exact inventory byte match, SHA-256 `f60f45702af6a01cf8ade22441cced1aed822ab0c37654de703edbf3554d9438`. A fresh signed WebView2 header crop accompanied the Round 71 visual review. The running GPU AppContainer SID held only ReadAndExecute and Synchronize against the runtime tree, and its ACE count was zero after process close. The Windows junction fixture caused native startup to refuse the reparse point with exit 2 before UI or server. The targeted test passed.
+
+The follow-up replayed only the standalone signed GPU AppContainer canary. With its SID live, Windows resolved the cache under the user's `%LOCALAPPDATA%/Packages/chronomorphgpu…/AC` outside the signed installation. The restricted worker's cache write/read probes passed. After it exited, a new process launched the startup verifier with the signed installation as working directory. It verified all 2,257 payload and 25,633 expanded files in 6,428.225 ms and exited 0.
+
+| Round | Reviewer | Independent score | Finding |
+| --- | --- | ---: | --- |
+| 67 | Claude Sonnet 5.5 | 9.3 / 10 | Found no failed declared gate. Asked for visual and ACL evidence. |
+| 68 | Gemini 4 Neon | 10.0 / 10 | Independently approved signed Epoch 10, with no failed gate. |
+| 69 | DeepSeek V4.1 Flash | 9.8 / 10 | Found no failed declared gate. Asked about runtime writes in the signed tree and wheel inventory maintenance. |
+| 70 | DeepSeek V4.1 Flash | 9.7 / 10 | Accepted byte-identical wheel inventory regeneration. Requested a live AppContainer cache-path probe and next cold launch. |
+| 71 | Claude Sonnet 5.5 | 9.6 / 10 | Accepted the visual, operator trust boundary and ACL evidence. Asked for an executed junction rejection test and denser evidence for secondary header labels. The junction test passed after this review. |
+| 72 | DeepSeek V4.1 Flash | 9.6 / 10 | Accepted the live cache path, cache write, subsequent cold startup and junction checks. Mentioned unmeasured cross-instance cache access and first launch with an uncached NTFS filesystem. |
+
+All six Epoch 10 packets fit the council limit, including their reviewer personas and the encoded Round 71 header. The largest submission was Round 72 at 10,822 characters and 10,828 UTF-8 bytes. Exact packets and responses are under `.runtime/qualification/` with their round numbers.
+
+The 72 authorized council rounds are exhausted. The only 10.0 / 10 Epoch 10 verdict is Neon Round 68. The signed Epoch 10 bundle passed the technical gates above. The unanimous council gate remains unmet. No release commit or push was made.
+
+#### Epoch 10 cache and junction review, rounds 73–76
+
+The council cap is 76. Round 68 Gemini 4 Neon remains the independent 10.0 / 10 for signed Epoch 10. The release was not rebuilt. Local readback again matched the Epoch 10 manifest and installer hashes recorded above. The historical elevated wrapper, 50-render soaks, 140 gain and cleanup cases and 349,993 Chrome presentation intervals were reused. None of those was re-executed.
+
+A diagnostic harness loaded the installed production `ChronoMorph.dll` and used its `HdSandbox` and `DecoderSandbox.StartRestricted` implementations to create two capability-free AppContainer workers with different SIDs and different cache roots outside the signed install. Each worker wrote and read its own files in `Temp` and `comgr`. The host confirmed all four peer targets existed and held the expected text before the workers attempted separate Win32 read and write opens. Each of the eight cross-instance opens returned `ERROR_ACCESS_DENIED` (5). Own opens succeeded and both workers exited 0. Receipt `release-epoch10-cross-instance-cache.log`, SHA-256 `a235022030bbc58589d40404cbd5768f2a9635f4d556d4ac7f9f577f662036e1`.
+
+Robocopy `/J` made a complete physical copy of all 27,893 installed files into a previously nonexistent temporary directory. Its first signed launcher invocation ran the pre-UI verification path directly from that directory, with no preparatory hashing of the destination. It verified detached Ed25519 and all 2,257 signed entries plus 25,633 expanded wheel files covering 20,615,383,702 bytes in 21,946.734 ms (process wall time 22,238.680 ms). An immediate same-directory repeat verified in 6,443.516 ms. Both exited 0. The temporary copy was removed. This is a fresh-copy first-launch measurement. The system-wide metadata cache was not flushed. Receipt `release-epoch10-fresh-copy.log`, SHA-256 `3ea75b375bca3d9982f583b09ef177c75c1e5d4e94eff89f1fb83670abc4c01c`.
+
+The post-Round-71 fixture test asserted that `junction.is_junction()` was true and checked `redirected.returncode == 2` with "An installed payload entry is a reparse point" in stderr. The targeted pytest passed and the case passed again in the fresh standard suite. The actual production-signed `--canary` also exited 2 with the same diagnostic against empty and populated junction targets. The verifier checks the reparse attribute before enqueuing a directory for traversal. Receipts `release-epoch10-signed-junction.log` and `release-epoch10-populated-junction.log`.
+
+A separate check ran the same host, workstation JavaScript and stylesheet bytes as the signed package. At device pixel ratios 1.25 and 1.5, the 320×800 CSS viewport retained 32 controls, 496 unrounded pairs, an 8 CSS px minimum gap and zero overlaps. Host values `127.0.0.1:0` and `[::1]` and an Origin of `null` each produced 403 before the client sent a body. The authenticated positive control returned 200. Raster measurements from the lossless signed native WebView2 capture measured the FPS label at 7.577664:1 and Clear Session at 17.852535:1 using dominant glyph colors and adjacent white. Primary contrast and elevated results retain their original Epoch 10 receipts. The archived standalone GPU AppContainer diagnostic included a real TCP attempt that timed out against a confirmed listening endpoint. The separate restricted render completed with zero socket attempts.
+
+All eight standard commands reached exit 0 with 30 Node cases, 22 current Python cases and nine integration cases. The 140 archived parameterizations were deselected. The new standard transcript is `release-epoch10-round76-standard.log`, SHA-256 `45842893a4f3e58e4fea70cb96e0a901cc46f39fd8ad36b052d22d193bf12118`.
+
+| Round | Reviewer | Independent verdict | Finding |
+| --- | --- | ---: | --- |
+| 73 | Claude Sonnet 5.5 | 9.9 / 10 | Accepted both junction tests and found no concrete declared failure. Mentioned populated-target and secondary contrast provenance. |
+| 74 | DeepSeek V4.1 Flash | 8.7 / 10 | Accepted both requested cache and first-launch probes. Asked about fractional DPI, malformed request headers, URL isolation, thermal and collector telemetry, and repeated elevation. |
+| 75 | Claude Sonnet 5.5 | 9.9 / 10 | Accepted populated-junction ordering and native raster contrast. Found no concrete failure and retained deductions for an unexercised swap race and the measured first-launch delay. |
+| 76 | DeepSeek V4.1 Flash | 9.2 / 10 | Accepted the DPI, pre-body header checks, junction, local asset loading and cache results. Retained deductions around archived rAF behavior, network-probe presentation, single-run timing and thermal coverage. It reported no contradiction of declared product requirements. |
+
+All four packets fit the council limit including persona and encoded crops. The largest was Round 73 at 10,324 characters and 10,328 UTF-8 bytes. Complete responses and probe logs are under `.runtime/qualification/`. The 76-round cap is exhausted. The latest Epoch 10 scores are Neon 10.0, Sonnet 9.9 and DeepSeek 9.2. The unanimous release gate remains unmet. The release changes were not committed or pushed.
+
+#### Epoch 10 remaining-review evidence, rounds 77–100
+
+The council allocation is 100 rounds. Gemini 4 Neon round 68 remains the independent approval for unchanged signed Epoch 10. The manifest and installer are unchanged. The elevated wrapper, 50-render soaks, 140 gain and cleanup parameterizations and 349,993 Chrome presentation intervals were reused. This follow-up used no UAC and did not re-execute any of those archives.
+
+| Review item | Targeted verification |
+| --- | --- |
+| Sonnet 75 startup swap-race concern | The production-signed launcher encountered another process's exclusive, read-only handle on `.next/workstation-host.mjs` and exited 2 before startup with the Windows sharing violation. After the handle was released, the full startup check passed and the host script hash was unchanged. Two capability-free AppContainer workers opened the signed local model read-only. Each received Win32 access denied for write and delete opens on both the model and host script. The launcher trusts the installation owner and OS. The runtime also holds share-read handles on the pinned model files while processing. These checks cover active contention and restricted writers within that trust boundary. |
+| Sonnet 75 startup delay and DeepSeek 76 timing variance | Three first launches from separate new unbuffered copies read 20,615,383,702 signed bytes in 21,946.734, 19,821.011 and 20,050.857 ms. Immediate same-directory verification took 6,443.516, 6,409.475 and 6,082.510 ms. All passed. The README discloses the resulting range and method. The OS cache was not forcibly flushed. |
+| Sonnet 75 secondary design observations | The exact signed CSS gives Upload Portrait endpoint contrast of 12.095033:1 and 8.323993:1 and the telemetry icon 5.933639:1 against white. The signed native raster remains 7.577664:1 for FPS text and 17.852535:1 for Clear Session. The telemetry outline is decorative, and status has adjacent text. |
+| DeepSeek 76 archived rAF tails | Re-reading the archived 50 records finds both rAF callback tails over 33.4 ms in job 4. Worst per-job callback p95 and p99 were 16.9 ms and 20.0 ms. The archive retained no callback denominator. Its separate submit-to-presentation counter retained 349,993 events, 33.215 ms maximum and no tails over 33.4 ms. The test producer now records the callback denominator for future runs. |
+| DeepSeek 76 attempted network denial | A fresh, unelevated standalone GPU AppContainer canary exited 0 after its attempted TCP dial to a confirmed listening parent timed out. The connection attempt occurs before the Python socket hook. The archived elevated signed Node process separately attempted routed TCP and received EACCES, and the elevated rules were removed. The zero-attempt counter describes the separate render. |
+| DeepSeek 76 thermal coverage | ADL PMLog was sampled during a local signed max-blur render on the RX 9070 XT at PCI 3:0.0. The spot measurement does not assign temperature, thermal decay or ECC claims to the historical soak. |
+
+The first thermal spot run produced an accepted HD image and final Torch allocation and reservation of zero. Adapter-wide peak was 12,206 MiB, compared with the 13,500 MiB release ceiling and the signed canary's 12,200 MiB engineering cutoff. Its local subprocess exited 1 on that tighter cutoff. The raw telemetry and native log were retained for this trial. The signed release's original elevated 11,127 MiB result is unchanged.
+
+The spot repeat exited 0 at 12,191 MiB with SFace 0.994879 and final Torch allocated and reserved both zero. The first and second spot baselines were 4,102 and 4,093 MiB. Peaks exceeded their respective baselines by 8,104 and 8,098 MiB. The elevated test began at 2,940 MiB and rose by 8,187 MiB. These are adapter-wide measurements on a live desktop. One of the two later spot runs failed the engineering cutoff. Both met the release ceiling. The repeat recorded 88 PMLog samples, including 28 active samples, with maximum edge and hotspot temperatures of 52 °C and 79 °C, a 297 W reported board-power peak and active GFX clocks of 1,586–2,943 MHz. This API did not report throttling status.
+
+| Round | Reviewer | Independent verdict | Finding |
+| --- | --- | ---: | --- |
+| 77 | Claude Sonnet 5.5 | 9.6 / 10 | Accepted the signed artifact's stated gates. Deducted for the verify-to-use gap, startup wait, spot memory margin and archival reuse. Mentioned startup progress and visual refinements. |
+| 78 | DeepSeek V4.1 Flash | 6.8 / 10 | Retained the missing historical rAF denominator, the absence of a Windows error code in the loopback timeout, the split spot-canary outcomes and the unreported paired startup ratios. |
+
+The resumed local AppContainer test opened one listener on numeric loopback. Unconfined connections and their distinct marker bytes succeeded before and after the two restricted attempts. Both capability-free workers used the production token constructor, called the same listening address and timed out. The listener accepted no restricted connection. The test installed no Python audit hook. The separately archived signed Node attempt received `EACCES` under the elevated Windows Firewall rules. Those two tests establish their observed transport outcomes. The AppContainer test did not identify a filtering-layer return code. It also reconfirmed eight denied peer cache opens and denied write and delete opens against the installed host and model. Receipt `release-epoch10-network-controls.log`, SHA-256 `671ef86942eeee604506b6b96ba7ec4e860cff6fd76cf6231da3894123be2016`.
+
+Independent readback counted the saved short browser diagnostic's 2,998 rAF callback intervals and zero above 33.4 ms. Its deliberate stall control retained 426 intervals including an 83.1 ms tail. The original 50-job archive retains two callback intervals over 33.4 ms with an unknown total callback count. The 349,993-event archive count applies to submit-to-presentation. The startup pairs gave first-to-repeat verifier ratios of 3.40602, 3.09245 and 3.29648. The README now gives the operator the paired range and explains that the studio window opens after verification. The shipped launcher hashes with read-share handles and releases them before handing off. The startup verification assumes the installation owner and OS keep the signed tree protected across that handoff. The file contention and restricted access tests do not exercise a trusted-owner swap.
+
+The resumed standard suite completed all eight commands with exit 0, including 30 Node tests, 22 selected Python tests with live CPU SFace and nine integration tests. The 140 archived gain and cleanup cases stayed deselected. The first native attempt used the wrong developer WebView2 environment variable and exited 1. The immediate retry set `CHRONOMORPH_WEBVIEW_RUNTIME` to the provisioned fixed WebView2 directory and exited 0. The transcript `release-epoch10-resumed-standard.log` retains both results. Its SHA-256 is `238b99475ac547ff83ad04de49bcc8c7367979c3a6ffad9c159a7aff00f52a74`. Independent readback verified both Ed25519 signatures, both recorded artifact digests and the signed host's 13,500 MiB runtime guard and 1,024 MiB admission headroom.
+
+| Round | Reviewer | Independent verdict | Finding |
+| --- | --- | ---: | --- |
+| 79 | Claude Sonnet 5.5 | 8.7 / 10 | Found no declared gate failure. Deducted for silent startup, archived evidence, the failed 12,200 MiB spot cutoff and the untested trusted-owner handoff. |
+| 80 | DeepSeek V4.1 Flash | 8.3 / 10 | Accepted the functional connection test. Deductions covered the failed spot cutoff, missing historical rAF count, missing throttling status and the size of the three-pair startup sample. |
+| 81 | Claude Sonnet 5.5 | 8.6 / 10 | Found no declared stop condition. Cited startup, the spot canary cutoff, owner permissions, thermal coverage, visual evidence and the archive's narrow presentation margin. |
+| 82 | DeepSeek V4.1 Flash | 7.4 / 10 | Accepted the new rAF collector and positive control. Withheld points for network mechanism, the scope of file-access probes, absent forced OOM and thermal soak, and single-unit hardware evidence. |
+| 83 | Claude Sonnet 5.5 | 8.8 / 10 | Found no declared release failure. The signed header crop accompanied this review. Deductions covered startup, perceived glass depth, canary margin, archive reuse, idle telemetry and the installation trust boundary. |
+| 84 | DeepSeek V4.1 Flash | 8.2 / 10 | Found no failure in the declared scope. Retained memory margin, longer concurrent timing, missing historical rAF totals and thermal scope. |
+| 85 | Claude Sonnet 5.5 | 8.6 / 10 | Found no runtime budget failure. Classified the separate spot canary miss as a failure of that engineering threshold and retained firewall attribution, telemetry presentation and evidence-scope deductions. |
+| 86 | DeepSeek V4.1 Flash | 8.6 / 10 | Accepted the observable network restriction and found no failure under the workstation scope. Cited timing metric scope, canary margin, archival reuse and startup feedback. |
+| 87 | Claude Sonnet 5.5 | 8.6 / 10 | Found no declared blocker. Retained the canary miss, unidentified packet filtering layer, archival timing and coverage, and startup feedback. It also read the raster contrast ratio of the FPS label as a frame rate. |
+| 88 | DeepSeek V4.1 Flash | 8.6 / 10 | Found zero declared blocker triggers. Cited the silent startup, the retained canary miss and the limits of the startup handoff evidence. |
+| 89 | Claude Sonnet 5.5 | 8.1 / 10 | Found zero declared blocker triggers. Cited the retained canary miss, the unknown filtering event, missing startup progress and absence of an attached visual in that round. |
+| 90 | DeepSeek V4.1 Flash | 7.4 / 10 | Found no mandatory blocker. Cited the spot canary miss, unavailable throttle status, historical callback count and the interpretation of the cranial measurement. |
+| 91 | Claude Sonnet 5.5 | 8.1 / 10 | Found no mandatory blocker. Deductions covered the spot canary, timeout evidence, absent throttle telemetry, timing scope, glass depth and silent startup. |
+| 92 | DeepSeek V4.1 Flash | 8.2 / 10 | Accepted release behavior within the tested fixtures. Cited the historical archives, the engineering canary miss, thermal scope, startup and an unattached exhibit. |
+| 93 | Claude Sonnet 5.5 | 7.9 / 10 | Cited the engineering canary failure, startup, restricted connection evidence, archived timing, population error rates and inactive-mode contrast. |
+| 94 | DeepSeek V4.1 Flash | 7.8 / 10 | Accepted the distinction between geometric RMS and SFace. Cited the spot canary, startup delay and an unselected-mode contrast threshold of 8:1. Suggested simultaneous startup and malformed geometry tests. |
+| 95 | Claude Sonnet 5.5 | 8.6 / 10 | Cited the shipped canary failure, silent launch and visual hierarchy. Accepted the integrity and qualification evidence within its scope. |
+| 96 | DeepSeek V4.1 Flash | 9.3 / 10 | Found no mandatory stop. Accepted the new concurrent verification, nonfinite geometry and contrast checks. Deducted for the canary margin, silent verification and missing historical callback count. |
+| 97 | Claude Sonnet 5.5 | 9.0 / 10 | Found no mandatory stop. Cited canary margin, silent verification, archival reuse and perceived visual polish. |
+| 98 | DeepSeek V4.1 Flash | 8.9 / 10 | Found no mandatory stop. Retained packet-filtering attribution and missing startup progress as deductions. |
+| 99 | Claude Sonnet 5.5 | 8.0 / 10 | Deducted for the trusted-owner handoff test gap, timeout attribution, canary margin, silent launch, visual details and historical timing scope. |
+| 100 | DeepSeek V4.1 Flash | 9.2 / 10 | Found no mandatory stop. Passed the 13,500 MiB product ceiling and preserved the failed 12,200 MiB spot canary. Deducted for missing packet-filtering attribution, the canary miss and absent startup feedback. |
+
+A separate local headless Edge diagnostic drove the synthetic portrait for 60.0031 seconds. The host, client JavaScript and CSS each matched the signed payload by SHA-256. It retained 17,989 consecutive rAF intervals, with 3.4 ms p95, 3.6 ms p99, 3.8 ms maximum and zero above 33.4 ms. Studio work measured 0.2 ms p95 and 2.7 ms p99. A stall control retained 426 intervals including a single 83.3 ms tail. The independent reader recomputed elapsed duration, interval counts and percentiles from `release-epoch10-60s-raf-raw.json`, SHA-256 `cd29b2f6470853fb5f5963a2fbc96000a3cedab512ce56a34fafcff45ae57524`. The diagnostic had no concurrent diffusion job. It adds no samples to the separate signed WebView2 trace or the historical 50-job series. The historical producer counted transitions between its 60 Hz scrub buckets and did not persist their total.
+
+The installed directory, workstation host and pinned UNet ACL readback found three allow trustees on each: the operator, SYSTEM and Administrators. None of the three showed a temporary worker entry at readback. The separate live worker probes measured access while the isolation profiles existed. Receipt `release-epoch10-installed-acl-readback.log`, SHA-256 `a46e63ce64035827c27c70458a9b0805e745beb5f0b52837a61106ec0d2493e0`.
+
+The production-token test then read `TokenIsAppContainer` and `TokenCapabilities` directly from each spawned process. Both reported AppContainer status 1 and zero capabilities. A Windows configuration readback found neither test SID in the loopback exemption list. Unconfined positive controls reached the listener and both workers timed out, with no accepted restricted connection. The separate Python audit-hook test exercised a real connection attempt against a listening socket. Microsoft documents capability-based AppContainer network isolation and the Windows API that reports explicit loopback permissions. Receipts `release-epoch10-token-readback.log` and `release-epoch10-loopback-config-readback.log`. [Microsoft Win32 AppContainer capabilities](https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer) · [Windows loopback configuration API](https://learn.microsoft.com/en-us/windows/win32/api/networkisolation/nf-networkisolation-networkisolationgetappcontainerconfig)
+
+Re-reading the signed native spot transcripts established that both maximum-blur runs included synthetic scrubbing throughout the 78.115 and 76.762 second intervals. The studio recorded 4,673 and 4,590 app-work measurements, with app-work p95 of 0.100 and 0.200 ms. Scrub p95 was 16.9 ms and p99 was 19.8 ms in both, with no callback gaps above the spot probe's 250 ms logging threshold. These measurements cover the concurrent native render and synthetic scrub. The separate elevated signed 17-second trace remains the input-to-presentation measurement. Readback of the archived native soak found all 50 scrub durations at or above 60 seconds, maximum per-run work p95 0.2 ms and maximum per-run scrub p95 16.9 ms. Receipt `release-epoch10-concurrent-scrub-readback.log`, SHA-256 `298379a1cd66b662beb150d383f669d6912b62f4255c1fae05c5299bda928fc0`.
+
+The signed elevated fixture rejected its first defocus candidate at normalized cranial RMS 0.068610 against the 0.035 maximum. Its accepted composite had normalized RMS 0.008431, or 0.8431% of the source inner-canthal distance. This measures residual geometry after leave-one-out similarity alignment. That composite separately measured SFace cosine similarity 0.994785 against a minimum of 0.55. The fixture demonstrates both acceptance and rejection for the engineering geometry gate.
+
+The unselected HD mode label measured 7.191268:1 against the adjacent dominant background in the signed native capture. The region contained 35 exact `#475569` glyph pixels and 2,572 background pixels of `#f3faff`. Receipt `release-epoch10-inactive-mode-contrast.log` records the crop coordinates, colors and original signed-gallery capture SHA-256. The 8.324:1 figure is the measured active-gradient text ratio. The unselected label clears the W3C contrast-enhanced 7:1 benchmark for normal text. [W3C contrast-enhanced criterion](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html)
+
+Two simultaneously started signed `--verify-installation` processes were both active before the first exited. Both verified 2,257 payload and 25,633 expanded entries and exited 0 after 24,865.977 and 24,866.252 ms, with a 25,073.869 ms joint wall time. Receipt `release-epoch10-concurrent-verify.log`. The synthetic cranial probe loaded the package math and verifier files after checking their hashes against the signed manifest. A 4.40 px displacement of the held-out geometry gave a normalized 0.0346085 RMS. At 4.45 px it gave 0.0350018, above the 0.035 gate. Nonfinite landmarks and coincident reference canthi each raised `FaceError`. Receipt `release-epoch10-signed-cranial-metric.log`.
+
+#### Epoch 10 council outcome at the 100-round cap
+
+| Reviewer | Latest round | Independent verdict |
+| --- | ---: | ---: |
+| Gemini 4 Neon | 68 | 10.0 / 10 |
+| Claude Sonnet 5.5 | 99 | 8.0 / 10 |
+| DeepSeek V4.1 Flash | 100 | 9.2 / 10 |
+
+The 100-round allocation is exhausted. The highest scores during rounds 77–100 were Sonnet 9.6 in round 77 and DeepSeek 9.3 in round 96. All 22 resumed submissions used `scripts/council.mjs`. The largest complete message was round 97 at 10,313 characters and 10,319 UTF-8 bytes, including the persona, verdict instructions and encoded evidence. The exact packets, responses and packet-size readback are under `.runtime/qualification/`.
+
+The unanimous gate was not met. Both artifact signatures and exact Epoch 10 digests still match the signed release approved in round 68. The latest standard checks each reached exit 0. The separate diagnostic spot failure at 12,206 MiB remains open against the 12,200 MiB canary target. Startup feedback, packet-filtering event attribution and historical timing coverage remain in the council record. The release source remains uncommitted and no push was made. `origin/main` still reports `47a6fa6e798889a1f35abdd6659789e959e4c88a`.
+
+#### Epoch 10 final approval and startup feedback source update
+
+The operator extended the cap to 105 and requested one shared packet for the two remaining reviewers. Rounds 101 and 102 used `scripts/council.mjs` with a system rubric tied to the declared acceptance gates. The rubric requires 10.0 when every declared gate passes and no mandatory blocker exists. A lower score must identify a failed declared gate or missing required evidence. The common packet `council-101-102-epoch10-startup.txt` included the verbatim spot-canary timing and memory lines. Complete submissions including rubric and persona measured 9,701 characters and 9,719 UTF-8 bytes for Sonnet, and 9,648 characters and 9,668 UTF-8 bytes for DeepSeek.
+
+| Reviewer | Approval round | Independent verdict for signed Epoch 10 |
+| --- | ---: | ---: |
+| Gemini 4 Neon | 68 | 10.0 / 10 |
+| Claude Sonnet 5.5 | 101 | 10.0 / 10 |
+| DeepSeek V4.1 Flash | 102 | 10.0 / 10 |
+
+Both new reviewers found no mandatory blocker. Their verdicts apply to the production-signed Epoch 10 manifest and installer recorded above. The 12,206 MiB diagnostic spot remains a failed 12,200 MiB engineering canary. The 12,191 MiB diagnostic spot and 11,127 MiB elevated qualification passed their canaries. All three stayed within the 13,500 MiB product ceiling. The archived foreground Chrome records retain exactly 349,993 submit-to-presentation intervals. They retain two bucketed scrub intervals above 33.4 ms and do not contain a total requestAnimationFrame callback count. The independent 60-second diagnostic retains exactly 17,989 raw callback intervals for that diagnostic alone.
+
+The current launcher source displays an accessible native verification window before performing signature and file checks on a background task. The studio starts only after verification succeeds. The installed-launcher regression checks status emission when the window is shown and checks the verification-only output. All eight standard commands exited 0 on the updated source. The full Python run reported 162 passes with live CPU SFace. Node had 30 passes and integration had nine. Transcripts `release-startup-feedback-standard.log` and `release-startup-feedback-pytest-full.log` have SHA-256 `15147a6b06d2e7d39e0cdcf4ad264d9257a5d4658a05e6edfd807fe30740cf8e` and `69c5860c574339437decce7c1edb2bfb990168a4b185fd63860f3b94b25d38f7`. The elevated and 50-render receipts were reused. The native status was verified with a disposable fixture pin. The production Epoch 10 installer and manifest retain their original signatures and digests, so the startup-window change is present in source and outside the approved binary bundle.

@@ -1,0 +1,28 @@
+{
+  "minimum_content_revision": 10,
+  "revisions": [
+    {
+      "content_revision": 7,
+      "payload_sha256": "4a4748ad166c23f5977f2ede14f9bd4bec102445dd9e6e881014fb5ed085193c",
+      "parent_payload_sha256": null
+    },
+    {
+      "content_revision": 8,
+      "payload_sha256": "54749d88194d854762efdb2b565bcdce7db7c0851a52f97ce5c1860e2c26ea50",
+      "parent_payload_sha256": "4a4748ad166c23f5977f2ede14f9bd4bec102445dd9e6e881014fb5ed085193c"
+    },
+    {
+      "content_revision": 9,
+      "payload_sha256": "1fa93c53bbc9a0d10280afa45ea2e973d79b2aac9489e59a2cb4b53ed8dc9aed",
+      "parent_payload_sha256": "54749d88194d854762efdb2b565bcdce7db7c0851a52f97ce5c1860e2c26ea50"
+    },
+    {
+      "content_revision": 10,
+      "payload_sha256": "40be0d08d7a72deead5621c48d20f9830b618ac053d5c95aad588deec49e309e",
+      "parent_payload_sha256": "1fa93c53bbc9a0d10280afa45ea2e973d79b2aac9489e59a2cb4b53ed8dc9aed"
+    }
+  ],
+  "revoked_payload_sha256": [
+    "4a4748ad166c23f5977f2ede14f9bd4bec102445dd9e6e881014fb5ed085193c"
+  ]
+}

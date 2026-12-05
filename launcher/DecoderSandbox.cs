@@ -11,6 +11,12 @@ namespace ChronoMorph;
 
 internal sealed class DecoderSandbox : IDisposable
 {
+    private const uint CreateSuspended = 0x00000004;
+    private const uint BelowNormalPriorityClass = 0x00004000;
+    private const uint CreateUnicodeEnvironment = 0x00000400;
+    private const uint ExtendedStartupInfoPresent = 0x00080000;
+    private const uint CreateNoWindow = 0x08000000;
+
     private readonly string name = "ChronoMorphDecoder" + Guid.NewGuid().ToString("N");
     internal string Root { get; } = Path.Combine(Path.GetTempPath(), "ChronoMorphDecoder-" + Guid.NewGuid().ToString("N"));
     internal string Profile => name;
@@ -61,8 +67,24 @@ internal sealed class DecoderSandbox : IDisposable
     {
         if (!profile.StartsWith("ChronoMorphDecoder", StringComparison.Ordinal))
             throw new InvalidOperationException("Invalid decoder profile.");
+        string exe = Path.Combine(root, "node.exe");
+        string scripts = Path.Combine(root, "scripts");
+        string modules = Path.Combine(root, "node_modules");
+        return StartRestricted(root, profile, exe, new[]
+        {
+            "--permission", "--allow-addons", "--max-old-space-size=96", "--preserve-symlinks",
+            "--preserve-symlinks-main", "--allow-fs-read=" + scripts, "--allow-fs-read=" + modules,
+            Path.Combine(scripts, "decode.mjs"), operation,
+        }, job);
+    }
+
+    internal static (Process Process, Stream Input, Stream Output, Stream Error) StartRestricted(
+        string root, string profile, string exe, IReadOnlyList<string> arguments, nint job,
+        IReadOnlyDictionary<string, string>? environment = null, string? workingDirectory = null,
+        bool belowNormalPriority = false)
+    {
         Marshal.ThrowExceptionForHR(DeriveAppContainerSidFromAppContainerName(profile, out nint sid));
-        nint list = 0, capabilities = 0, handles = 0;
+        nint list = 0, capabilities = 0, handles = 0, environmentBlock = 0;
         bool initialized = false;
         try
         {
@@ -105,21 +127,23 @@ internal sealed class DecoderSandbox : IDisposable
                             },
                             AttributeList = list,
                         };
-                        string exe = Path.Combine(root, "node.exe");
-                        string scripts = Path.Combine(root, "scripts");
-                        string modules = Path.Combine(root, "node_modules");
                         string Quote(string text) => "\"" + text + "\"";
-                        var command = new StringBuilder(string.Join(" ", new[]
+                        var command = new StringBuilder(string.Join(" ", arguments.Prepend(exe).Select(Quote)));
+                        if (environment is not null)
                         {
-                            Quote(exe), "--permission", "--allow-addons", "--max-old-space-size=96",
-                            "--preserve-symlinks", "--preserve-symlinks-main",
-                            Quote("--allow-fs-read=" + scripts), Quote("--allow-fs-read=" + modules),
-                            Quote(Path.Combine(scripts, "decode.mjs")), operation,
-                        }));
-                        Check(CreateProcessW(exe, command, 0, 0, true, 0x08080004, 0, root, ref startup, out var child));
+                            string entries = string.Join('\0', environment.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+                                .Select(pair => pair.Key + "=" + pair.Value));
+                            environmentBlock = Marshal.StringToHGlobalUni(entries + '\0');
+                        }
+                        uint flags = CreateSuspended | CreateUnicodeEnvironment | ExtendedStartupInfoPresent | CreateNoWindow;
+                        if (belowNormalPriority) flags |= BelowNormalPriorityClass;
+                        Check(CreateProcessW(exe, command, 0, 0, true, flags, environmentBlock,
+                            workingDirectory ?? root, ref startup, out var child));
                         try
                         {
                             Check(AssignProcessToJobObject(job, child.Handle));
+                            Check(IsProcessInJob(child.Handle, job, out bool inJob));
+                            if (!inJob) throw new InvalidOperationException("The child was not assigned to its bounded Job Object.");
                             VerifyToken(child.Handle);
                             Check(ResumeThread(child.Thread) != uint.MaxValue);
                             var process = Process.GetProcessById(child.Id);
@@ -145,6 +169,7 @@ internal sealed class DecoderSandbox : IDisposable
             Marshal.FreeHGlobal(list);
             Marshal.FreeHGlobal(capabilities);
             Marshal.FreeHGlobal(handles);
+            Marshal.FreeHGlobal(environmentBlock);
             FreeSid(sid);
         }
     }
@@ -164,12 +189,13 @@ internal sealed class DecoderSandbox : IDisposable
         using (token)
         {
             Check(GetTokenInformation(token, 29, out uint appContainer, sizeof(uint), out _));
-            if (appContainer != 1) throw new InvalidOperationException("The decoder did not receive an AppContainer token.");
+            if (appContainer != 1) throw new InvalidOperationException("The child did not receive an AppContainer token.");
             nint buffer = Marshal.AllocHGlobal(4096);
             try
             {
-                Check(GetTokenGroups(token, 30, buffer, 4096, out _));
-                if (Marshal.ReadInt32(buffer) != 0) throw new InvalidOperationException("The decoder token has unexpected capabilities.");
+                Check(GetTokenGroups(token, 30, buffer, 4096, out uint size));
+                if (size < sizeof(uint) || Marshal.ReadInt32(buffer) != 0)
+                    throw new InvalidOperationException("The child token has unexpected capabilities.");
             }
             finally { Marshal.FreeHGlobal(buffer); }
         }
@@ -210,13 +236,13 @@ internal sealed class DecoderSandbox : IDisposable
         public int Id, ThreadId;
     }
     [DllImport("userenv.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    private static extern int CreateAppContainerProfile(string name, string displayName, string? description, nint caps, uint count, out nint sid);
+    internal static extern int CreateAppContainerProfile(string name, string displayName, string? description, nint caps, uint count, out nint sid);
     [DllImport("userenv.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern int DeriveAppContainerSidFromAppContainerName(string name, out nint sid);
     [DllImport("userenv.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    private static extern int DeleteAppContainerProfile(string name);
+    internal static extern int DeleteAppContainerProfile(string name);
     [DllImport("advapi32.dll", ExactSpelling = true)]
-    private static extern nint FreeSid(nint sid);
+    internal static extern nint FreeSid(nint sid);
     [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
     private static extern bool OpenProcessToken(nint process, uint access, out SafeFileHandle token);
     [DllImport("advapi32.dll", SetLastError = true, ExactSpelling = true)]
@@ -238,6 +264,8 @@ internal sealed class DecoderSandbox : IDisposable
         bool inherit, uint flags, nint environment, string directory, ref StartupEx startup, out ProcessInfo info);
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool AssignProcessToJobObject(nint job, nint process);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool IsProcessInJob(nint process, nint job, [MarshalAs(UnmanagedType.Bool)] out bool result);
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern uint ResumeThread(nint thread);
     [DllImport("kernel32.dll")]
