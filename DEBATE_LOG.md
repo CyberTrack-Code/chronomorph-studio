@@ -16651,3 +16651,524 @@ I’ll give it what it earns, not what the press release wants.
 
 Score: 8.6 / 10
 ~~~
+
+
+## v2.0 discovery and plan integration war room, rounds 115–120
+
+The six invocations completed. Rounds 115–117 produced 145 scored rows, deduplicated into 60 catalog items. Rounds 118–120 all returned complete permutations and complete tier, file, gate and effort ballots. The resulting matrix has 24 Core, 27 Stretch and 9 Deferred items. The blueprint integrates each unanimous Core ID.
+
+The longest complete submission was round 119 at 9,728 characters and 9,732 UTF-8 bytes. The council stopped at 120. No Epoch 10 rebuild, soak or UAC firewall test ran. Original public responses follow.
+
+### Round 115 — Claude Sonnet 5.5
+
+Provider model `anthropic/claude-sonnet-5.5`. Finish reason `stop`. Packet SHA-256 `a9630cba6147b28b68dc1d7cb37e3cc2a655a286edcc0173f93ce5a254ba65a6`.
+
+**Verbatim public response**
+
+~~~text
+Scope note: this is a planning and discovery pass. The packet has no submitted candidate build and no gate measurements, so there is no demonstrated solo-user blocker, disconnected control, mobile soft-tissue rigid anchor, gfx1201 violation, or security violation. The scoring contract says that with all declared gates passing and zero mandatory blockers the score is 10.0. I cannot name a failing measurement or missing required evidence, so I deduct nothing. Items below are optional extensions, not deficiencies.
+
+Row format: D|I|F|R|title|mechanism. D is the local ID.
+
+D1|7|8|8|Field-hash golden set|Pin SHA-256 of each wrinkle/lentigines/malar/sheen field at zero, mid and max ticks, so CPU and WebGL2 drift is caught
+D2|6|9|7|Zero-tick pixel identity test|Assert byte-identical output against v1 neutral for all five presets at delta 0 and q15 0
+D3|6|8|8|Tick-wire fuzz corpus|Boundary and negative corpus for ±1000 ticks and CMH2 68-byte framing; offline and defensive
+D4|5|8|7|CMH1/CMH2 downgrade guard|Reject a CMH2 frame relabeled as CMH1 neutral, and test the labeled-fallback path
+D5|7|6|6|Smoothstep derivative probe|Sample the finite-difference slope at age-delta endpoints to evidence C1 continuity in the q15 domain
+D6|6|7|7|Residency ledger per frame|Log texture/surface bytes against the 36/40 MiB plan, with a hard assert at the cap
+D7|7|7|8|Present-latency histogram|Per-input timestamp ring covering input to presentation, p95 ≤16 ms, retained locally only
+D8|6|7|6|Compositor contention matrix|Run the trace while the browser, a video player and the HD worker are all active
+D9|5|7|7|Thermal soak drift|Repeat the 50-run protocol on the signed v2 build and track the SFace and RMS trend
+D10|6|8|8|Region-gate coverage map|Report per-region ROI masks and the guarded-pixel fraction so no region passes by being excluded
+D11|5|7|6|Paired causal ablation|Each field on or off, with only the targeted region changing; extends the existing causal set
+D12|7|8|6|Keyboard-complete sliders|Arrow, PageUp and Home on the tick sliders, with aria-valuetext in plain language like "UV exposure +300"
+D13|6|9|5|Reduced-motion age scrub|Honor prefers-reduced-motion by snapping the scrub instead of animating it
+D14|7|7|6|Frosted baby-blue contrast audit|Check 4.5:1 on translucent panels over the worst-case render background, and add a forced-colors theme
+D15|6|8|6|Fallback chip legibility|The labeled Tier 1 and earlier-edit chips need text plus an icon, not color alone, and a live-region announcement
+D16|5|8|5|Irreversible-action confirm|Clear and cancel with an undo window, and a visible slot-occupied state for the single editable slot
+D17|6|7|5|Preset provenance chip|Show "manual preset, not inferred" copy and a signed-fixture version label on each climate preset
+D18|7|7|8|Frame-bound revision nonce|Bind the authenticated revision to hash(frozen draft) so HD cannot consume a stale or mixed draft
+D19|6|7|8|Owner-wipe residue test|Post-job scan of owned process memory for sentinel bytes, run safely in the test harness
+D20|6|8|7|Pipe-limit negative tests|Oversize, truncated and slow-drip frames at the pre-body limit; verify Job kill and cleanup
+D21|5|8|7|Token-in-URL/log scan|Static and runtime grep for the boot token in logs, crash dumps and WebView history
+D22|5|7|6|Host/Origin matrix|Exhaustive combinations: IPv6 loopback, a trailing-dot host, and differing ports must all be refused
+D23|6|6|8|Signed v2 manifest ancestry test|Epoch 11 rollback to Epoch 10 rehearsal; the startup-status source is newer than signed Epoch 10, so the rehearsal must prove the signed receipt is what is trusted
+D24|5|8|6|Receipt scope labeler|Release notes auto-tag each receipt as v1-engineering or v2-qualified, preventing reuse of the old RX/ROCm receipts
+D25|5|7|7|Dependency-endpoint egress test|Run the signed build under a firewall deny-all and assert zero outbound attempts, including DNS
+D26|6|8|6|Legacy surface fence|Prove the app/api/studio configured adapters are unreachable in installed desktop mode
+D27|5|7|6|Adapter peak watermark|Per-phase VRAM trace with ≤13500 MiB and ≥1024 MiB headroom on the final v2 graph, plus zero Torch residue at exit
+D28|5|8|5|Idle 60 s power trace|Record GPU clock and power at idle to prove the render loop sleeps when nothing changes
+D29|4|8|5|Crash-recovery UX|After a worker kill, show an operator-readable state and keep the editable slot intact
+
+Existing capabilities, so do not propose from scratch: the age/rate/trajectory modules, the CPU verifier, the frozen HD comparison, fallback labels, the AppContainer and Job isolation, signed rollback, and the startup status. Their v2 extensions are covered by D2, D18 and D23.
+
+Priority trade-offs:
+- First: D18, D23 and D2 — cheap, and they bind the new wire and release contract.
+- Second: D7, D6 and D10 — they turn the declared gates into evidence, though D10 risks narrowing scope if masks are chosen poorly.
+- Third: D12, D14 and D15 — operator ergonomics and polish; the glass-panel look is the highest contrast risk.
+- Defer: D9 and D8 — costly runs that mostly repeat the existing qualification.
+
+Score: 10.0 / 10
+~~~
+
+### Round 116 — Gemini 4 Neon
+
+Provider model `google/gemini-4-neon`. Finish reason `stop`. Packet SHA-256 `311f95836985a48316ff34915fde7708533dbeff4fa7a45dc7a8edf5adabf05a`.
+
+**Verbatim public response**
+
+~~~text
+D01|9|9|9|VRAM phase-barrier allocator audit|Enforce explicit `torch.cuda.empty_cache()` and HIP allocator snapshot checks between SDXL/ControlNet/IP-Adapter and FP32 VAE upcast in `hd_graph` to guarantee <=13,500 MiB peak and 0 B final reserved.
+D02|9|8|9|FP32 VAE tile-seam guard|Add deterministic overlap-blend tiling for the gfx1201 FP32 VAE decode phase when VRAM headroom nears 1,024 MiB, preventing OOM without triggering disallowed CPU diffusion fallback.
+D03|8|9|8|SVD/Procrustes condition-number gate|Log and bound singular-value condition numbers in `lib/` cranial fit and TPS solver; reject ill-conditioned landmark poses before they corrupt the <=0.035 four-proxy RMS gate.
+D04|8|9|7|Subsurface melanin-hemoglobin LUT|Replace linear extrinsic pigment blending in `workstation-renderer` with a precomputed Beer-Lambert spectral LUT inside the 36/40 MiB Tier 1 RGBA8 budget for physically plausible UV/SPF deltas.
+D05|8|8|8|WebGL2 16 ms frame-budget watchdog|Instrument `workstation-renderer` two-pass WebGL2 draws with timer queries or RAF-delta telemetry to auto-demote to labeled Tier 1 fallback before p95 exceeds 16 ms.
+D06|7|9|7|Anisotropic hair-sheen specular lobe|Upgrade `workstation-renderer` hair pass to a lightweight Kajiya-Kay dual-lobe specular term within existing uniform buffers, preserving neutral pixels and <=16 ms frame time.
+D07|8|9|9|CMH1/CMH2 wire-parser fuzz harness|Add deterministic boundary and malformed-header unit tests for big-endian 60-byte CMH1 and 68-byte CMH2 in `workstation-hd` and `hd_worker` pre-body framing.
+D08|9|8|9|Adapter-vs-Torch telemetry split|Emit both DXGI/ADLX adapter-level VRAM and Torch allocator counters per phase in `hd_worker` to catch non-Torch compositor/WebView2 residency bloat on Windows 11 build 26300.
+D09|7|9|8|Deterministic q15 smoothstep parity|Verify bit-exact C1 smoothstep q15 quantization parity between TypeScript (`lib/`) and Python (`math_core`) across +/-1000 UV/SPF ticks to eliminate CPU/WebGL2/HD drift.
+D10|8|9|8|Legacy surface build-time strip|Enforce a release-policy check ensuring `app/studio.tsx`, `app/api/studio/*`, and `lib/adapters.ts` cloud/dev providers are unreachable or compile-stripped in the installed desktop bundle.
+D11|8|8|9|Owner-RAM zeroization verification|Add a native test harness in `launcher/` confirming `DecoderSandbox`/`HdSandbox` secure-wipe image buffers and CMH2 payloads on cancel, clear, or Job termination.
+D12|7|9|8|Zero-network loopback probe|Add an offline qualification test verifying zero DNS queries, outbound sockets, or non-127.0.0.1 binds across `workstation-host.ts`, WebView2, and `hd_worker` during full HD runs.
+D13|8|8|8|Epoch-to-source startup-status parity|Re-sign and bind current `launcher/Program.cs` WinForms startup status into the v2 release epoch so Ed25519/SHA-256 installed-payload proofs match actual deployed binary behavior.
+D14|7|9|7|Keyboard-only scrub and preset a11y|Add ARIA live-region readouts, keyboard step-increments (+/-10, +/-100) for UV/SPF ticks, and high-contrast focus rings in `workstation.tsx` without altering canvas layout.
+D15|7|8|7|Frozen-draft diff-heatmap overlay|Provide an optional client-side pixel-delta toggle between frozen HD draft and live WebGL2/CPU preview in `workstation.tsx` to expose extrinsic-only optical shifts vs neutral geometry.
+D16|8|9|8|Clothed-silhouette seam alpha-premult|Audit `clothed-silhouette` and `garment-example.ts` for premultiplied-alpha haloing at background seams under UV/sheen deltas, enforcing exact neutral-pixel invariance outside the ROI.
+D17|7|8|8|Thermal-throttle clock stability trace|Extend the 60s idle and concurrent compositor release trace to log gfx1201 SCLK/MCLK and junction temperature during back-to-back HD jobs, proving no thermal-induced watchdog timeouts.
+D18|8|9|8|CPU FP32 verification thread pinning|Pin `hd_verify` CPU FP32 text/ViT-H/SFace threads with explicit OMP/MKL caps so background verification never starves WebView2's 60 Hz UI thread.
+D19|7|9|8|Post-filter RGBA8 banding dither|Add deterministic blue-noise or triangular dither prior to RGBA8 quantization in the Tier 1 post-filter guard to prevent 8-bit luminance banding on subtle malar/lentigines deltas.
+D20|8|8|9|Admission headroom race-condition lock|Serialize VRAM admission checks (>=1,024 MiB headroom) and worker spawn in `hd-child` with a single-flight mutex to prevent concurrent HD requests from breaching the 13,500 MiB envelope.
+D21|7|9|7|sRGB-linear roundtrip parity audit|Verify exact sRGB-to-linear-to-sRGB transfer parity between WebGL2 shaders, Canvas2D CPU fallback, and Python `hd_verify` so runtime appearance tolerances remain tight.
+D22|8|9|9|Hash-locked ROCm wheel ABI guard|Extend `release/` wheel verification to pin Windows 11 build 26300 / gfx1201 ROCm driver ABI versions alongside SHA-256 wheel hashes, blocking silent driver-update numerical drift.
+
+Priority Trade-Offs & Existing Capabilities
+- **VRAM & Numerics First (D01, D02, D08, D20, D03):** On a sole RX 9070 XT (gfx1201), adapter-level VRAM residency (WebView2 + compositor + FP32 VAE) is the primary cliff. Prioritizing phase-barrier allocator audits, tiled FP32 VAE fallback, and single-flight admission locks prevents catastrophic OOMs without touching model weights or violating the no-CPU-diffusion rule.
+- **Optical Quality vs. 16 ms Frame Budget (D04, D05, D06, D19):** Beer-Lambert LUTs and Kajiya-Kay hair sheen add high biophysical leverage inside the 36/40 MiB Tier 1 budget, but must be gated behind the D05 16 ms frame-budget watchdog so 60 Hz presentation never regresses.
+- **Release & Isolation Hygiene (D10, D11, D13, D22):** Stripping legacy `app/studio` / `lib/adapters.ts` cloud surfaces from the desktop build and closing the Epoch 10 vs. current `Program.cs` startup-status signing gap deliver high risk reduction at low engineering cost.
+- **Existing Capabilities (Do Not Rebuild):** Capability-free AppContainer/Job sandboxing (`DecoderSandbox`/`HdSandbox`), numeric 127.0.0.1 pre-body Host/Origin/bootstrap auth (`workstation-host.ts`), Ed25519/SHA-256 installed-payload and rollback verification (`InstalledPayload`, `release/`), CPU FP32 independent verification (`hd_verify`), separate Torch/adapter counters, and the v2 blueprint's C1 smoothstep q15 / CMH2 / 36-40 MiB Tier 1 architecture already exist and should only be extended or tightened, not re-architected.
+
+Score: 10.0 / 10
+~~~
+
+### Round 117 — DeepSeek V4.1 Flash
+
+Provider model `deepseek/deepseek-v4.1-flash`. Finish reason `stop`. Packet SHA-256 `bef6609e7c22648b8b21a6b26357ee563b8e899c3307cb759f7d39631ceeb877`.
+
+**Verbatim public response**
+
+~~~text
+D|9|8|7|CMH2 canonical byte oracle|Freeze a golden 68-byte CMH2 corpus (min/max/int-rollover/NaN payload/q15 terminal) in release/, byte-compared by CPU verify, WebGL2 reader and Python worker before any render; fail closed on any field drift.
+
+D|9|9|8|Frozen-target triple-render diff|Per fixture, render WebGL2, CPU/Canvas2D and HD from the same frozen draft and assert identical decoded fields and geometry; catches silent reader divergence the blueprint's shared-draft claim assumes.
+
+D|10|9|9|Adapter-peak pre-flight gate|Before denoise, compute worst-case VRAM from Tier1 residency + graph + headroom and refuse admission if >13500 MiB or <1024 MiB free; converts a post-hoc metric into a refusal.
+
+D|8|7|8|Zero-final-allocator assertion|After worker join, sample torch.cuda memory_allocated/reserved and job RSS; nonzero final reserved is a hard release gate, not a log line.
+
+D|8|8|8|Slider-spam state-machine fuzz|Drive all ±1000 integer ticks and presets at input rate with a seeded PRNG; assert exact no-op at neutral and monotone bounded deltas, no NaN in any downstream buffer.
+
+D|7|8|7|C1 monotonicity prover|Exhaustively sample age-delta × preset lattice offline to prove smoothstep C1 continuity and q15 terminal exactness; a broken transition is a qualification stop.
+
+D|9|8|8|ROI guard negative corpus|Ship corrupt/oversized/zero-area/misaligned ROI and texture fixtures that must be rejected pre-GPU; asserts the post-filter guard actually fires.
+
+D|8|9|7|CMH1 legacy round-trip|Byte-identical CMH1 read→neutral-render→rewrite test proves legacy files stay neutral after v2 additions; protects the frozen-comparison promise.
+
+D|9|8|8|Single-revision write lock|Enforce one authenticated revision writer with an owner-token file lock and atomic rename; earlier-edit labels read from immutable snapshots, never the live slot.
+
+D|7|7|7|Accessibility contrast/keyboard audit|Automated contrast check on workstation.css plus full keyboard traversal of presets/ticks/slot; report failures as blocking UX gates.
+
+D|8|8|7|16ms p95 present-trace gate|Record input-to-presentation p95 over a 60s idle-plus-concurrent-compositor trace; fail release if p95>16 ms rather than trusting a single canary.
+
+D|8|8|8|Idle/concurrent resource trace|60s idle + concurrent compositor capture of VRAM/RSS/handles proves no leak or residency creep between renders.
+
+D|7|8|7|Pre-body framing negative suite|Malformed Host/Origin/bootstrap, chunked/oversized pre-body, wrong port; must reject before body parse on numeric loopback only.
+
+D|8|7|8|AppContainer capability diff|Assert decoder/HD sandboxes hold zero capabilities and only the private inherited pipe; a diff test against the manifest catches accidental grants.
+
+D|7|7|7|Owner RAM wipe verifier|Post-join scan of job memory regions confirms wipe; unverifiable wipe is a release blocker, not best-effort.
+
+D|8|8|8|Ed25519/SHA256 tamper matrix|Bit-flip installer/content/wheel fixtures across startup and rollback paths; every mutation must refuse launch.
+
+D|7|8|7|Epoch/ancestry rollback drill|Simulate Epoch 10 → proposed v2 → rollback with ancestry check; verify no unsigned or orphaned artifact can be selected.
+
+D|8|7|7|Wheel hash-lock offline install|Re-run offline install with network/DNS blocked and hash-locked wheels; any external fetch attempt must fail the drill.
+
+D|9|8|8|Four-proxy cranial RMS harness|Held-out proper four-proxy fixtures asserting RMS ≤0.035 and independent region/contour/detail gates; a single aggregate pass is insufficient evidence.
+
+D|7|8|7|SFace cosine floor check|CPU SFace cosine ≥0.55 on held-out set, iris gaze only, explicit assertion that no identity inference path is invoked.
+
+D|8|8|7|Geometry-immutability diff|Pixel/vertex diff proving extrinsic layers change no geometry and neutral pixels are bit-exact; any drift stops qualification.
+
+D|7|7|7|Signed v2 evidence schema|Define the signed release/driver/thermal evidence record shape now so v2 qualification cannot ship with placeholder or missing receipts.
+
+D|7|8|7|Thermal/driver soak receipt|Bounded soak under RX 9070 XT gfx1201 with recorded clocks/thermals as signed evidence; absence is a documented gap, not an assumed pass.
+
+D|7|7|8|NaN/Inf buffer tripwire|Instrument skin/hair/light and HD graph outputs with a finite-sample assertion per stage; first non-finite value aborts and labels the stage.
+
+D|8|8|7|Frozen HD comparison hash|Hash the frozen 60-byte CMH1 comparison frame; any v2 change that alters it fails the "earlier comparison" guarantee.
+
+D|7|7|7|Reduced-motion/contrast toggle|Accessibility option reducing animation while preserving exact neutral pixels; verify no render divergence under the toggle.
+
+D|7|8|8|Worker watchdog kill test|Inject stalled/faulted HD child; assert watchdog terminates, wipes, releases Job and leaves zero orphan processes.
+
+D|7|8|8|Fallback-path equivalence|Force Tier1 fallback and assert labeled fallback renders deterministically and identically across WebGL2/CPU/HD; unlabeled fallback is a stop.
+
+D|8|7|7|Log redaction check|Assert no paths, image content, biometrics or tokens leak into launcher/worker logs; a redaction failure is a security gate.
+
+D|7|7|7|Dependency-endpoint absence test|Static+runtime scan proving zero outbound dependency/telemetry endpoints and no DNS resolution in any child.
+
+D|7|7|6|Texture residency eviction|Prove 36/40 MiB Tier1 textures evict deterministically between renders; residency creep is a resource gate.
+
+D|8|8|7|CMH2 wire negative bounds|Truncated, oversized, wrong-endian, wrong-version CMH2 fixtures must be rejected at parse; bounds are wire facts, not conventions.
+
+D|7|7|7|Studio vs workstation surface fence|Assert the legacy app/api/studio intake path cannot reach the installed local host or adapters; prevents accidental cloud-surface regression.
+
+D|7|8|7|Preset determinism hash|Same preset+ticks+seed must yield identical field buffers across runs and surfaces; nondeterminism is a qualification failure.
+
+D|7|7|7|Age-scrub boundary sweep|Sweep age at terminal, zero-delta and max-delta boundaries asserting C1 and exact no-op at neutral; catches off-by-one at q15 ends.
+
+D|7|7|6|HD IPC malformed-frame suite|Oversized/short/desynced IPC frames must be rejected and worker restarted cleanly without crash or partial render.
+
+D|8|7|7|Launcher startup-status provenance|Record that installed startup status is current source while approved signed Epoch 10 predates it; v2 evidence must supersede, not inherit, that receipt.
+
+D|7|7|6|CMH1→CMH2 migration receipt|Explicit signed migration record when a legacy file is upgraded; silent upgrade is a provenance gap.
+
+D|7|7|6|Handle/thread leak soak|Repeated render cycles assert stable handle/thread counts; leaks under slider spam are a lifecycle gate.
+
+D|7|8|7|Clothed-silhouette seam regression|Fixture asserting clothed mesh and background seam unchanged by optical fields; geometry boundary must hold.
+
+D|7|7|6|Cancel/clear atomicity|Cancel mid-render and clear must leave no partial texture or revision; a surviving artifact is a correctness bug.
+
+D|7|7|7|Manual-edit metadata integrity|Edit metadata round-trips exactly and cannot be spoofed to bypass revision lock; tamper is a release stop.
+
+D|7|7|6|GPU fallback prohibition check|Assert no CPU diffusion fallback can be triggered; any CPU diffusion path is a hard boundary violation.
+
+D|7|7|6|Tier1 fallback labeling audit|Every fallback render carries an exact label; unlabeled fallback fails the UX/qualification gate.
+
+D|7|7|6|Bootstrap token single-use|Replay of bootstrap auth must fail; reuse is an auth gate.
+
+D|7|7|6|Watchdog/headroom telemetry|Record admission headroom and watchdog events as signed evidence per run; missing telemetry is a documented gap.
+
+D|7|7|6|Frozen-draft immutability hash|Hash the read-only frozen draft shared by all surfaces; any mutation fails the shared-draft contract.
+
+D|6|7|6|Contrast/zoom ergonomics|Accessibility zoom and text-scale checks on workstation UI; report as UX gate, not cosmetic.
+
+D|7|7|6|Malformed image/EXIF intake|Corrupt/oversized/odd EXIF fixtures rejected at intake with ownership and framing preserved; no decoder escape.
+
+D|7|7|7|Safe decoder isolation negative|Feed adversarial-but-non-exploit malformed media into AppContainer sandbox asserting containment and clean refusal; no exploit recipes, only containment proof.
+
+D|7|7|6|Worker join timeout evidence|Join must time out deterministically and release resources; hung join is a lifecycle stop.
+
+D|7|7|6|Release rehearsal repeatability|Re-run offline install/recovery rehearsal twice with identical receipts; nondeterministic rehearsal is a qualification gap.
+
+D|7|7|6|Startup canary vs display refresh|Reconcile native canary and DisplayRefresh measurements against the 16 ms p95 gate; disagreement is a measurement integrity issue.
+
+D|7|7|6|Fallback/earlier-edit label truth|Assert earlier-edit and fallback labels reflect actual revision ancestry; mislabeling is a correctness stop.
+
+D|7|7|6|CMH2 neutral legacy parity|CMH2 neutral render must bit-match CMH1 neutral; any drift breaks the legacy promise.
+
+D|7|7|6|Optical field bounded-delta proof|Exhaustive-ish sampling proves wrinkle/lentigines/malar/sheen deltas stay within signed bounds and no-op at neutral.
+
+D|7|7|6|SPF/hydration tick exactness|Integer ticks ±1000 clamp exactly at bounds with no float drift; boundary drift is a field gate.
+
+D|6|7|6|Idle GPU residency floor|Idle after render must return to documented VRAM floor; creep is a resource gate.
+
+D|7|7|6|Job object bounded-memory assertion|Assert Job memory bound enforced under slider spam and HD render; breach is a sandbox stop.
+
+D|7|7|6|Pre-body framing on non-loopback|Any non-127.0.0.1 or non-numeric host must be refused before body; guards against accidental exposure.
+
+D|7|7|6|Zero outbound network runtime proof|Runtime capture shows no outbound sockets during full session; any egress fails the boundary.
+
+D|7|7|6|Signed epoch supersession rule|Define rule that v2 evidence must be signed after Epoch 10 and cannot inherit its approval; prevents stale-receipt reuse.
+
+D|7|7|6|Worker crash recovery state|After injected worker crash, state resets to safe idle with no partial revision committed.
+
+D|7|7|6|Texture RGBA8 post-filter guard|Assert post-filter guard rejects out-of-range RGBA8 and misaligned base level; guard firing is a hard stop.
+
+D|7|7|6|Frozen comparison frame label|Frozen HD comparison must carry an exact label and hash; unlabeled frozen frame is a UX/provenance stop.
+
+D|7|7|6|CMH2 version negotiation|Wrong-version CMH2 must be refused, not coerced; coercion is a wire-integrity stop.
+
+D|6|7|6|Slider spam memory ceiling|Sustained tick spam must not exceed adapter/RSS ceilings; breach is a resource gate.
+
+D|6|7|6|Preset no-inference assertion|Assert presets never infer climate/health; any inference path is a boundary violation.
+
+D|6|7|6|HD worker admission headroom trace|Log admission headroom at every HD admission; missing trace is a documented gap.
+
+D|6|7|6|Rollback content hash proof|Rollback restores hash-verified content only; unverified restore is a release stop.
+
+D|6|7|6|Bootstrap auth single surface|Only the installed local host consumes bootstrap auth; legacy studio route must not.
+
+D|6|7|6|CMH1 frozen read-only|CMH1 legacy files opened read-only; any write is a provenance stop.
+
+D|6|7|6|Watchdog + owner cleanup join|Owner cleanup verified after watchdog kill; orphan cleanup is a lifecycle gate.
+
+D|6|7|6|Sixteen-ms budget regression test|Automated p95 check on CI-equivalent local run; regression beyond 16 ms is a stop.
+
+D|6|7|6|Signed evidence completeness schema|Machine-checkable schema for signed v2 evidence; missing fields are a qualification gap.
+
+D|6|7|6|No-CPU-diffusion static proof|Static analysis shows no CPU diffusion entry point; presence is a hard boundary violation.
+
+D|6|7|6|Malformed CMH2 fuzz corpus|Seeded fuzz corpus of CMH2 mutations must all be rejected without crash.
+
+D|6|7|6|HD IPC backpressure|Bounded pipe with backpressure; unbounded buffering is a lifecycle risk.
+
+D|6|7|6|Adapter counter separation check|Torch vs adapter counters remain separate and correctly attributed; conflation is a measurement bug.
+
+D|6|7|6|Legacy adapter fence|Legacy dev/configured adapters unreachable from installed mode; reachability is a surface violation.
+
+D|6|7|6|Idle-presentation canary|Idle presentation measured and compared to refresh; mismatch is a measurement integrity gap.
+
+D|6|7|6|Owner-token revision lock|Revision writer requires owner token; token bypass is a correctness stop.
+
+D|6|7|6|CMH2 neutral parity across surfaces|All three surfaces agree on CMH2 neutral; disagreement is a reader-divergence stop.
+
+D|6|7|6|Fallback determinism hash|Fallback renders hash-stable across runs; nondeterminism is a qualification gap.
+
+D|6|7|6|Zero-DNS runtime proof|Runtime capture shows no DNS; any resolution fails the boundary.
+
+D|6|7|6|Signed startup supersession receipt|Startup status source vs signed Epoch 10 reconciled in a receipt; mismatch is a provenance gap.
+
+D|6|7|6|Watchdog telemetry completeness|Every watchdog event recorded with stage and outcome; missing events are a gap.
+
+D|6|7|6|Admission headroom regression|Headroom trend across renders; monotone decline is a resource stop.
+
+D|6|7|6|Rollback rehearsal receipt|Signed rollback rehearsal receipt required for v2; absence is a qualification gap.
+
+D|6|7|6|Field/q15 fixture coverage report|Coverage report proving fixtures hit every field and q15 terminal; uncovered fields are a gap.
+
+D|6|7|6|Concurrent compositor trace receipt|Signed concurrent compositor trace required; absence is a qualification gap.
+
+D|6|7|6|Idle trace receipt|Signed 60s idle trace required; absence is a qualification gap.
+
+D|6|7|6|Texture plan residency receipt|Signed Tier1 residency receipt required; absence is a qualification gap.
+
+D|6|7|6|Signed driver/thermal receipt|Signed driver/thermal evidence required for v2; absence is a qualification gap.
+
+Priority trade-offs: highest-leverage are the CMH2 byte oracle, triple-render diff, and adapter-peak pre-flight — they convert blueprint claims into falsifiable gates cheaply. Resource/lifecycle gates (zero-final-alloc, leak soaks, watchdog kill) are high-impact but need worker instrumentation; sequence after wire/field oracles. Accessibility and redaction are cheap and should ride along. Signed v2 evidence schema should be defined now so later receipts can't be faked. Defer thermal/driver soak to last since it depends on hardware availability and is a documented gap if absent, not a build blocker.
+
+Score: 9.2 / 10
+~~~
+
+### Round 118 — Claude Sonnet 5.5
+
+Provider model `anthropic/claude-sonnet-5.5`. Finish reason `stop`. Packet SHA-256 `e475afd246dcfdfe75a62814f7532b70d3dd65d8a5d8d97d1f232a8f8c5582cf`.
+
+**Verbatim public response**
+
+~~~text
+R|2,19,24,57,45,3,4,23,21,59,48,20,22,26,58,42,46,31,28,32,33,56,38,5,43,1,11,10,50,6,7,25,30,55,47,12,13,14,15,17,18,27,52,44,29,35,37,49,40,39,54,60,34,36,41,8,9,16,51,53
+C|2,19,24,57,45,3,4,23,21,59,48,20,22,26,58,42,46,31,28,32,33,56,38,5,43,1,11,10,50,6,7,25,30,55,47,12,13,14,15,17,18,27,52,44,29
+S|35,37,49,40,39,54,60,34,36,41
+D|8,9,16,51,53
+
+A|2|6|AGE+E+MI+TM|CMH1 unchanged; CMH2/q15 zero and off-face bytes identical to baseline
+A|19|8|W+HOST+UI+MI|one frozen digest and epoch/revision bound across CPU, WebGL and HD; stale digest refused; no disk write
+A|24|10|L+IP+ST|signed startup and ancestry parity; tampered startup refuses; rollback verified
+A|57|5|UI+W+TI|fallback bytes exact and labeled; CPU preview never claims 60 Hz
+A|45|6|W+P+TW|the same frozen draft yields the same digest in all three consumers
+A|3|7|HOST+IPC+TR|every header offset and length fixture accepted or refused as specified
+A|4|3|HOST+P+IPC|mislabeled CMH2 or coerced magic refused in 100% of corpus cases
+A|23|6|HOST+IG|Host/Origin/port/framing matrix rejects all bad cases before body read
+A|21|6|HOST+IG|caps, slow reads, partial IPC and backpressure end bounded, with no body processed
+A|59|4|HOST+HD+TR|bootstrap token is one-use; replay and stale use refused
+A|48|6|HS+L+ST|zero capabilities and inherited handles; Job memory cap enforced under 13500 MiB
+A|20|5|P+HD+TW|sentinels wiped on every exit path in owned buffers; RAM-only
+A|22|4|HOST+HD+IG|synthetic token/path/trait strings absent from logs and history
+A|26|5|REL+B+LOCK|zero outbound/DNS in static scan and scoped runtime check
+A|58|2|P+V+TW|no CPU diffusion route; CPU verifier SFace >=.55 preserved
+A|42|6|P+HW+TW|admission requires >=1024 MiB WDDM headroom; peak <=13500 MiB
+A|46|5|P+HD+TW|Torch allocated and reserved 0/0 at exit; parent confirms Job join
+A|31|6|P+G+HW|phase teardown and BLAS workspace leave no residual reserved memory
+A|28|5|HW+P+TW|per-phase adapter and Torch deltas recorded
+A|32|6|G+V+TW|FP32 tiling seam error within the existing gate; admitted on gfx1201
+A|33|5|MC+CR+TM|degenerate SVD/TPS inputs refused; proper held-out cranial RMS <=.035
+A|56|3|E+X+MI+TM|nonfinite samples refused; deltas stay bounded
+A|38|5|SIL+GAR+MI|off-skin and seam bytes immutable; geometry unchanged
+A|5|5|AGE+MC+TM|TS and Python q15 outputs equal at endpoints and ties
+A|43|5|GL+E+X+TM|transfer difference across CPU, WebGL and Python within a stated epsilon
+A|1|4|E+MI|seeded zero/mid/max hashes stable
+A|11|4|E+X+MI|one-hot ablation; off-mask contribution exactly zero
+A|10|4|CR+E+MI|misaligned, invalid and tiny ROI/guard cases refused or clamped
+A|50|6|V+P+TW|held-out SFace >=.55; four-proxy RMS <=.035; geometry invariant
+A|6|5|GL+ATL+MI|texture bytes <=40 MiB; resize-spam evicts correctly
+A|7|4|GL+TI|p95 input-to-present <=16 ms, idle and concurrent
+A|25|5|PR+RP+REL|evidence schema complete; v1/v2 scope tags present
+A|30|4|HD+P+TW|crash leaves idle or labeled state; no partial publication
+A|55|5|HD+P+TW|timeout triggers zeroize and join; telemetry sanitized
+A|47|4|CTRL+TI|seeded edit/cancel/Clear never publishes a stale draft
+A|12|4|UI+CTRL+CSS+DPI|every control keyboard-operable with status text
+A|13|2|UI+CSS+TI|reduced motion leaves scrub and neutral output unchanged
+A|14|4|CSS+UI+DPI|contrast >=4.5:1; forced-colors, zoom and DPR usable
+A|15|3|UI+CTRL|earlier-edit and Tier1 text, icon and announcement accurate
+A|17|2|UI+CTRL|busy-slot message shown; no undo state retained
+A|18|2|CTRL+UI|manual preset labeled with recipe and version; no inference
+A|27|3|APP+AD+L|legacy dev and cloud routes return refusal
+A|52|5|CP+PR+RP|tampered manifest, content or wheel refused
+A|44|3|HW+RT+REL|only the signed gfx1201 driver/runtime profile admitted
+A|29|3|GL+UI+TI|no idle paint loop; clock and residency at floor
+A|35|3|UI+GL|stalled preview timer labeled with fidelity status
+A|37|4|UI+W+GL|diff heatmap aligned with revision label
+A|49|4|HW+P+TW|high-water VRAM/RSS/handles/threads recorded and bounded
+A|40|3|HD+HOST|CPU pool budget keeps WebView p95 <=16 ms
+A|39|3|HW+N|clock, thermal and driver fields present in fresh trace
+A|54|5|RC+RP+B|offline hash-locked install and recovery receipt reproduces
+A|60|6|M+MM+DS|malformed media/EXIF contained; no crash and no output
+A|34|5|E+X+MI|LUT bounded, neutral exact, no clinical inference
+A|36|5|E+GL+MI|hair sheen within render and memory budget; neutral exact
+A|41|3|E+GL+MI|seeded dither stable; neutral exact
+
+Counters to peers:
+Neon puts GPU phase cleanup first, but a clean VRAM trace on an unbound frame proves nothing; binding (19, 45), startup (24) and neutral bytes (2) come first. Items 31, 28, 42, 46 and 32 are core, since they are the hard gfx1201 limits. Pigment, hair and dither (34, 36, 41) are stretch only, because they add surface area for no gate.
+
+DeepSeek's wire oracle and adapter preflight are right, and 3, 4, 23 and 21 are core. Putting evidence schema before tests inverts the order, though: schema (25) must not outrank the behavior it records. Thermal and sustained drift (9) are deferred, as are extra contention runs (8), which would only repeat qualifying evidence from 7. The owner-token disk lock (51) and CMH1 migration (53) contradict the RAM-only and read-only rules. Clear-then-undo (16) contradicts purge. All three are deferred.
+
+Overlap: 19, 45 and 37 share the digest. 46, 31 and 28 share telemetry. 55, 30 and 20 share the wipe path. 12 to 15 share the control tree.
+
+Score: 10.0 / 10
+~~~
+
+### Round 119 — Gemini 4 Neon
+
+Provider model `google/gemini-4-neon`. Finish reason `stop`. Packet SHA-256 `99397532ff52f31895bedbf9c10ee29985c00b23fd00cb1a7e015513df82cc66`.
+
+**Verbatim public response**
+
+~~~text
+R|42,46,28,31,32,33,56,2,3,4,19,45,5,1,6,7,57,58,50,38,24,44,52,26,48,20,23,21,59,27,55,30,60,49,43,10,11,40,29,25,54,22,47,35,15,17,12,13,14,18,34,41,36,37,39,8,9,16,51,53
+C|42,46,28,31,32,33,56,2,3,4,19,45,5,1,6,7,57,58,50,38,24,44,52,26,48,20,23,21,59,27,55,30,60,49
+S|43,10,11,40,29,25,54,22,47,35,15,17,12,13,14,18
+D|34,41,36,37,39,8,9,16,51,53
+
+A|42|4|P+HW+HD|Single-flight gate rejects if estimated peak >13500 MiB or WDDM free <1024 MiB
+A|46|3|P+HD+HS|Torch allocated=0 and reserved=0 on exit; parent confirms Job join and RSS drop
+A|28|4|P+HW+TW|Per-phase telemetry logs adapter VRAM, Torch alloc/res, and headroom within 1%
+A|31|5|P+G+RT|Phase teardown frees BLAS/workspace buffers; measured peak drops or holds <=13500 MiB
+A|32|6|P+G+TW|FP32 VAE tile seam delta <=0.5/255 under gfx1201 admission with zero OOM
+A|33|4|MC+CR+TM|SVD/TPS rejects cond>1e6 or degenerate anchors; held-out cranial RMS <=0.035
+A|56|3|X+E+TM|Nonfinite field/sample triggers hard abort; optical deltas strictly bounded
+A|2|3|E+X+MI+TR|CMH1 read-only; CMH2/q15 neutral=0; off-face pixels bit-exact to input
+A|3|4|E+X+TR+IG|Wire oracle validates all header offsets/lengths and rejects 100% invalid corpus
+A|4|2|E+X+TR|Mislabeled CMH2/CMH1 magic downgrade refused with explicit error code
+A|19|3|W+HD+IPC|RAM-only frozen draft SHA-256 digest and monotonic epoch/revision match
+A|45|4|GL+W+P+TI|Identical frozen draft digest consumed by CPU preview, WebGL2, and HD worker
+A|5|3|AGE+MC+MI+TM|TS/Py terminal q15 parity diff=0 across C1 endpoints and half-even ties
+A|1|3|E+X+MI+TR|Seeded quantized zero/mid/max, UV, and coverage field hashes match TS/Py
+A|6|4|GL+ATL+DPI|Texture ledger <=36 MiB steady, <=40 MiB cap under 50x resize-spam
+A|7|4|GL+DR+DPI|Trusted-to-present p95 <=16.0 ms at 60 Hz; 0 dropped frames idle/concurrent
+A|57|3|GL+UI+TI|Exact labeled frozen fallback bytes; CPU preview tested separately, never 60 Hz
+A|58|2|P+RT+TW|Zero CPU diffusion codepaths; CPU SFace verifier preserved >=0.55
+A|50|5|V+CR+TW|Held-out SFace >=0.55, 4-proxy RMS <=0.035, 0.000 vertex geometry delta
+A|38|4|SIL+GL+E|Clothed premultiplied seam alpha exact; off-skin immutable; zero geometry shift
+A|24|4|L+IP+ST|Signed startup parity, ancestry chain, and verified rollback pass 100%
+A|44|3|HW+RT+PR|Signed gfx1201 driver/ROCm ABI profile checked at boot; mismatch aborts
+A|52|4|IP+CP+RP|Tampered manifest, content, or wheel corpus refused pre-execution
+A|26|3|L+B+REL|Zero outbound sockets/DNS/downloads in static scan and scoped runtime trace
+A|48|4|HS+DS+N|AppContainer zero capabilities, 0 inherited handles, Job memory cap enforced
+A|20|3|W+P+MM+TW|Synthetic sentinel patterns zeroized in owned buffers on normal/crash exit
+A|23|3|HOST+IPC|Pre-body matrix rejects bad Host/Origin/port/framing before body read
+A|21|3|HOST+HD+IPC|Pre-body byte caps, slow-read timeout, partial IPC, and backpressure pass
+A|59|3|L+HOST+IPC|One-time bootstrap token rejects stale and replayed handoffs
+A|27|2|APP+AD+HOST|Legacy dev/cloud routes and native auth surfaces fenced/removed
+A|55|4|HD+HS+P|Watchdog kills hung worker, zeroizes, joins Job, emits sanitized telemetry
+A|30|3|UI+W+HD+TI|Worker crash transitions to labeled safe idle with zero partial publication
+A|60|4|MM+DS+M|Malformed media/EXIF corpus contained in decoder sandbox without crash
+A|49|3|HW+HD+N|Lifecycle high-water VRAM <=13500 MiB, bounded RSS/handles/threads
+A|43|3|GL+MC+MI|sRGB/linear transfer parity <=1 LSB across CPU, WebGL2, and Python
+A|10|3|X+E+TR|ROI/guard handles misaligned, invalid, and tiny support without OOB
+A|11|3|X+V+TW|One-hot optical ablation isolates channels; off-mask delta=0
+A|40|3|P+HD+HW|Measured CPU thread pool cap prevents WebView2 16 ms frame starvation
+A|29|2|GL+UI+DPI|Idle state executes 0 rAF paint loops; GPU clocks/VRAM settle to floor
+A|25|3|PR+RP+REL|Signed evidence schema enforces v1/v2 scope tags and field completeness
+A|54|4|IN+RC+REL|Offline hash-locked install/recovery reproduces identical SHA-256 receipts
+A|22|2|HOST+P+IPC|Synthetic token/path/trait strings 100% redacted from logs/history
+A|47|3|UI+W+TI|Seeded rapid edit/cancel/Clear transitions leave zero stale drafts
+A|35|2|UI+W+TI|Preview timer watchdog surfaces explicit fidelity status label
+A|15|2|UI+CTRL+TI|Earlier-edit/Tier1 text, icon, and ARIA announcements match state
+A|17|2|UI+CTRL|Busy-slot feedback operates independently without retaining cleared data
+A|12|3|UI+CTRL+TI|Full keyboard range/number/tick/preset navigation and status focus pass
+A|13|2|UI+CSS|Reduced motion disables transitions while scrub/neutral bytes stay identical
+A|14|3|UI+CSS+DPI|Glass contrast >=4.5:1, forced-colors, and 200% zoom/DPR layout pass
+A|18|2|UI+CTRL|Manual preset provenance records recipe/version with zero inference
+
+**Cross-Examination & Quantitative Reality:**
+- **Counter to Sonnet:** Putting UX polish (12–15) and frozen-frame UI ahead of gfx1201 VRAM admission (42, 46, 28) and phase teardown (31) is backwards. If FP32 VAE tiling (32) or unfreed BLAS workspaces breach 13,500 MiB or violate the 1,024 MiB WDDM floor, the workstation crashes before contrast or keyboard focus matters. I retain Sonnet's neutral parity (2), frozen binding (19, 45), and signed startup (24) in Core, while moving accessibility/UI polish (12–15, 17, 18) to Stretch and rejecting Undo-after-Clear (16) as a direct RAM-only purge violation.
+- **Counter to DeepSeek:** Evidence schemas (25) and recovery receipts (54) are Stretch bookkeeping, not prerequisites to hardware physics. You cannot schema-validate broken VRAM teardown or unconditioned SVD fits (33). I adopt DeepSeek's wire oracle (3, 4) and preflight/watchdog (42, 55) in Core, but firmly defer disk owner locks (51) and CMH1 write migration (53) as contract violations, and defer thermal/soak telemetry (8, 9, 39).
+- **Measurements vs. Predictions:** Predicted allocator or shader wins (e.g., speculative dither/pigment/hair shaders 34, 36, 41) are deferred because ROCm/gfx1201 WDDM residency is dominated by measured phase-boundary peaks (28, 31) and texture ledger caps (6). Only empirical per-phase Torch/adapter telemetry (28, 46) and 16 ms p95 present timings (7) prove headroom; unmeasured optimizations add complexity without guaranteed MiB or ms savings.
+- **Dependencies & Overlap:** `42 -> 28 -> 31 -> 32 -> 46` forms the critical VRAM spine; `19 -> 45 -> 57` binds frozen state across runtimes; `3 -> 4 -> 2 -> 1 -> 5` locks the wire/neutral math contract. Visual extras (34, 36, 41) are strictly gated behind Core completion.
+
+Score: 10.0 / 10
+~~~
+
+### Round 120 — DeepSeek V4.1 Flash
+
+Provider model `deepseek/deepseek-v4.1-flash`. Finish reason `stop`. Packet SHA-256 `bb2b33350adb5d0704e15fc3878d32535ea667762c1555da2678f61d3a07f901`.
+
+**Verbatim public response**
+
+~~~text
+R|1,2,3,23,24,46,50,57,58,4,5,6,7,10,13,19,20,25,26,27,42,44,48,52,55,56,59,60,11,15,18,21,22,28,29,30,31,32,33,37,38,40,43,45,47,49,54,8,9,12,14,17,34,35,36,39,41,16,51,53
+
+C|1,2,3,4,5,6,7,10,13,19,20,23,24,25,26,27,42,44,46,48,50,52,55,56,57,58,59,60
+S|11,15,18,21,22,28,29,30,31,32,33,37,38,40,43,45,47,49,54
+D|8,9,12,14,17,34,35,36,39,41,16,51,53
+
+A|1|6|MI+TR+IG|Seeded zero/mid/max quantized field hashes match golden vectors byte-exact across 10k iterations; UV/coverage identical.
+A|2|5|TI+MC+V|CMH1 read-only digest survives 500 open/close; CMH2/q15 zero-face bytes equal frozen fixture; off-face delta == 0.
+A|3|8|IG+TR+IPC|Header offset/length fuzz corpus 2k cases yields zero OOB reads; malformed fixtures all rejected with stable error codes.
+A|4|6|AD+V|Mislabeled CMH2-as-CMH1 refused; coercion counter == 0 across 500 downgrade attempts.
+A|5|7|AGE+MC+TM|Age C1 endpoint/ties parity TS↔Py q15 to bit-exact within 1e-6; tie count preserved.
+A|6|9|GL+ATL+TW|Resize-spam 10k events keeps slot ledger sum ≤40 MiB; eviction order deterministic; 36/40 boundary stable.
+A|7|10|GL+HOST+TI|Trusted-to-present p95 ≤16 ms across 500 frames; idle concurrent p95 ≤16 ms; refresh adapts without drop.
+A|10|7|CR+GEO+MI|ROI guard covers misaligned/invalid/tiny support; off-mask zero enforced; coverage receipt emitted.
+A|13|6|UI+CTRL+DPI|Reduced-motion toggle changes scrub visual only; neutral output digest unchanged bit-exact.
+A|19|7|W+HS+V|RAM-only draft/frame digest stable across 1k epochs; revision monotonic; no disk writes observed (procmon).
+A|20|6|W+HS+TI|Synthetic sentinels in owned buffers zeroized on every exit path (normal/err/abort); 100/100 wipe.
+A|23|8|HOST+IG+TR|Loopback Host/Origin/port/framing pre-body matrix 200 cases all pass; pre-body cap enforced.
+A|24|9|L+IP+ST|Signed startup ancestry verified; rollback rejected; parity test green on signed build.
+A|25|6|PR+RP+TI|Evidence schema completeness check passes 100%; v1/v2 scope tags present on all receipts.
+A|26|7|REL+N+B|Zero outbound/DNS/deps; static + scoped runtime qualification green offline.
+A|27|6|HOST+APP|Legacy dev/cloud routes fenced; native auth surface unreachable in production scope.
+A|42|10|W+HOST+HS|Single-flight admission recheck holds; estimates accurate ±5%; hard headroom ≥1024 MiB WDDM.
+A|44|7|HW+RT+DR|Signed gfx1201 driver/runtime ABI profile matches on 5 fresh boots; mismatch refuses.
+A|46|8|HS+P+HOST|In-worker Torch allocated/reserved == 0 at exit; parent Job join + RSS confirm.
+A|48|7|HS+MM+DS|Live capabilities == 0; inherited handles == 0; Job memory cap enforced.
+A|50|12|V+CR+X|Held-out SFace ≥0.55; four-proxy cranial RMS ≤0.035; geometry invariant bit-exact.
+A|52|9|PR+RP+WHEELS|Tamper corpus 500 cases refused; manifest/content/wheel mismatch all rejected.
+A|55|7|HS+HOST|Watchdog/timeout/zeroize/join under 200 injected stalls; sanitized telemetry only.
+A|56|7|MC+P+V|Nonfinite tripwire fires on 1k poisoned samples; optical deltas bounded.
+A|57|5|GL+TI|Frozen fallback bytes exact match; CPU preview tested separately and never claims 60 Hz WebGL2.
+A|58|5|P+HS+V|No CPU diffusion route reachable; CPU verifier preserved and functional.
+A|59|6|L+IP+ST|One-time bootstrap handoff; stale/replay rejected 200/200.
+A|60|7|DS+M|Malformed media/EXIF corpus contained; decoder sandbox no escape.
+
+S|11|6|CR+GL|Optional optical ablation one-hot matches; off-mask zero.
+S|15|5|UI+CTRL|Earlier-edit/Tier1 text+icon/announcements gated behind render/memory.
+S|18|4|CTRL+UI|Preset provenance manual only; recipe/version tagged.
+S|21|6|IG+TR|Backpressure/partial IPC handled; slow reads bounded.
+S|22|5|IPC+HS|Redaction tests for token/paths/traits/log/history.
+S|28|6|HW+AD|Per-phase adapter vs Torch/headroom telemetry emitted.
+S|29|5|GL+HOST|Idle no paint loop; clocks/residency floor enforced.
+S|30|5|HS+W|Worker crash → labeled state; no partial publication.
+S|31|6|P+RT|Phase teardown/allocator audit; BLAS workspace bounded.
+S|32|6|GL+P|FP32 VAE tiling/seam under gfx1201 admission ≥1024 MiB.
+S|33|6|CR+MC|Near-degenerate SVD/TPS condition gate; proper anchors.
+S|37|5|W+GL|Frozen/current diff heatmap with revision label.
+S|38|6|SIL+GEO|Clothed premultiplied seam/off-skin immutable; geometry unchanged.
+S|40|5|HOST+HS|CPU pool/thread budgets avoid WebView starvation.
+S|43|6|MC+GL+P|sRGB/linear/gamut parity across CPU/WebGL/Python.
+S|45|5|W+HS|Shared frozen draft across CPU/WebGL/HD conditioning.
+S|47|6|HS+W|Seeded rapid edit/cancel/Clear transitions stable.
+S|49|5|HOST+HS|VRAM/RSS/handles/threads high-water sampled.
+S|54|5|IN+RC+REL|Offline hash-locked install/recovery receipts reproducible.
+
+D|8,9,12,14,17,34,35,36,39,41,16,51,53
+
+Counterargument to Sonnet: You front-load frozen-frame/signed-startup/neutral parity, but you can't claim "preferred timing/ROI evidence over soaks" while 24/25 sit above 42 — admission headroom is the single highest-severity solo-user failure mode here and belongs above evidence-schema polish. Your undo variant (17) is contaminated by 16's conflict; don't tier it at all.
+
+Counterargument to Neon: Phase cleanup and FP32 tiling seam quality are real, but putting "existing FP32 tiling seam review" in core conflates a legacy seam with v2 optics/CMH2 gates; 32 is separable. Single-flight headroom (42) is core, your pigment/hair/dither (34/36/41) stay deferred — they can perturb neutral bytes, which is a hard destroyer.
+
+Dependencies: 3→1/4/5/21/23; 42→6/7/28/49; 46→31/55; 50→33/45; 52→54; 58→57. Overlap: 24/25/44/52/54/59 all signed-artifact chain — 24 is the gate, rest are supporting receipts.
+
+Score: 8.5 / 10
+~~~

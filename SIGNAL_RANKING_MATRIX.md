@@ -238,3 +238,142 @@ Measure both near-range and long-range performance with fixed, prespecified hori
 - Menopause-related 3D facial shape evidence includes cross-sectional age patterns. The KEEPS ancillary study followed skin wrinkles and rigidity under hormone treatment. Body composition changes after a year of hormone therapy concern a different outcome and selected cohorts. Early maturation or endocrine treatment is context-specific and poorly captured by a one-time hormone value. [Menopause and facial shape](https://doi.org/10.1002/ajpa.23878), [KEEPS skin outcomes](https://pubmed.ncbi.nlm.nih.gov/27393520/), [Body composition follow-up](https://pubmed.ncbi.nlm.nih.gov/39669495/)
 - DNA associations can be real and useful for trait research. Facial GWAS capture static shape, MC1R has replicated associations with current perceived age, and hair variants associate with features such as greying. Methylation pace and systemic aging are surrogate outcomes. Even good current-phenotype predictions can be redundant when the phenotype is directly visible, and cross-ancestry transport and access create further uncertainty. [Facial GWAS](https://pmc.ncbi.nlm.nih.gov/articles/PMC12267858/), [MC1R](https://pubmed.ncbi.nlm.nih.gov/27133870/), [Hair GWAS](https://pmc.ncbi.nlm.nih.gov/articles/PMC4773514/), [Dunedin systemic aging](https://pubmed.ncbi.nlm.nih.gov/26150497/), [Dunedin methylation pace](https://pmc.ncbi.nlm.nih.gov/articles/PMC7282814/)
 - Local skin measures may describe the phenotype well within matched acquisition conditions. They need evidence of conditional prediction beyond RGB texture and baseline skin grades. Air pollution spot associations have exposure and confounding limits. Acute fatigue effects are a capture nuisance. Controlled topical retinoid effects establish a treatment response in specific conditions and do not calibrate self-reported skincare histories. [Airborne particles](https://pubmed.ncbi.nlm.nih.gov/20664556/), [Sleep restriction appearance experiment](https://pubmed.ncbi.nlm.nih.gov/23997369/), [Topical tretinoin trial](https://jamanetwork.com/journals/jama/article-abstract/370378)
+
+
+## v2.0 engineering discovery and consensus ranking
+
+Rounds 115–117 returned 145 scored proposal rows: 29 from Sonnet, 22 from Neon and 94 from DeepSeek. The 60 IDs below retain every distinct proposal, including incompatible variants. These are v2 backlog IDs. The original C001–C136 signal channels still describe scientific evidence. All three reviewers ranked and classified all 60 IDs in rounds 118–120. The [verbatim council record](DEBATE_LOG.md#v20-discovery-and-plan-integration-war-room-rounds-115120) retains every proposal and the separate debate, file, gate and effort ballots.
+
+S, N and D denote Sonnet, Neon and DeepSeek. Each ballot cell is rank/tier, with C for Core, S for Stretch and D for Deferred. The Origins column points to the opening proposal rows in reviewer order. I/F/R are Impact, Feasibility and Risk Reduction, each on 1–10. Average repeated scores within a proposing reviewer before averaging across proposing reviewers. Missing proposals do not score zero.
+
+Composite priority combines 60% normalized mean rank and 40% normalized mean I/F/R. Rank points are 100 × (60 − mean rank) / 59. Proposal points are 100 × (mean I/F/R − 1) / 9. Resolve ties by lower mean rank and stable ID. Core is unanimous C. Stretch requires two or more C/S votes short of unanimous Core. Otherwise defer. The on-disk lock, retained Clear undo and legacy write-migration variants conflict with inherited scope and remain Deferred.
+
+Allocation: **24 Core**, **27 Stretch**, **9 Deferred / Out-of-Scope**. All accepted packages below have reviewer estimates; the published engineering hours are medians of the accepting estimates. Shared tests, v2 signing and hardware execution affect schedule separately.
+
+| Position | ID | Candidate | Origins | Sonnet | Neon | DeepSeek | Mean I/F/R | Composite / 100 | Tier |
+| ---: | ---: | --- | --- | --- | --- | --- | --- | ---: | --- |
+| 1 | #2 | Neutral and legacy byte parity | S2; D8,21,55,72,83 | 1/C | 8/C | 2/C | 6.5/8.3/6.7 | 84.70 | Core |
+| 2 | #3 | Shared byte oracle and parser corpus | S3; N7; D1,32,36,66,77 | 6/C | 9/C | 3/C | 7.1/8.1/7.8 | 84.64 | Core |
+| 3 | #46 | Final allocator and process evidence | D4 | 17/C | 2/C | 6/C | 8.0/7.0/8.0 | 82.17 | Core |
+| 4 | #42 | Fresh single-flight admission | N20; D3,88 | 16/C | 1/C | 21/C | 8.0/8.0/8.2 | 79.62 | Core |
+| 5 | #19 | Frozen lineage and compare integrity | S18; D9,25,42,47,65,82 | 2/C | 11/C | 16/C | 7.2/7.2/7.3 | 78.84 | Core |
+| 6 | #24 | New signed startup and ancestry proof | S23; N13; D17,37,62,70,86,89 | 3/C | 21/C | 5/C | 6.9/7.1/7.4 | 78.43 | Core |
+| 7 | #57 | Frozen fallback equivalence | D28,84 | 4/C | 17/C | 8/C | 6.5/7.5/7.0 | 77.85 | Core |
+| 8 | #4 | Protocol downgrade refusal | S4 | 7/C | 10/C | 10/C | 5.0/8.0/7.0 | 77.05 | Core |
+| 9 | #31 | Allocator phase barrier audit | N1 | 18/C | 4/C | 37/S | 9.0/9.0/9.0 | 76.57 | Stretch |
+| 10 | #1 | Canonical field goldens | S1; D34,90 | 26/C | 14/C | 1/C | 6.8/7.8/7.2 | 74.90 | Core |
+| 11 | #45 | Three-surface frozen-target evidence | D2 | 5/C | 12/C | 44/S | 9.0/9.0/8.0 | 74.41 | Stretch |
+| 12 | #32 | FP32 tiled-decode seam qualification | N2 | 20/C | 5/C | 38/S | 9.0/8.0/9.0 | 73.74 | Stretch |
+| 13 | #50 | Held-out identity and geometry battery | D19,20,21 | 29/C | 19/C | 7/C | 8.0/8.0/7.3 | 72.50 | Core |
+| 14 | #23 | Host/Origin/pre-body matrix | S22; D13,60 | 8/C | 27/C | 4/C | 6.0/7.2/6.2 | 72.24 | Core |
+| 15 | #5 | Continuous age and terminal q15 parity | S5; N9; D6,35,90 | 24/C | 13/C | 11/C | 6.9/7.4/6.9 | 71.74 | Core |
+| 16 | #33 | Fit-conditioning boundary | N3 | 21/C | 6/C | 39/S | 8.0/9.0/8.0 | 71.24 | Stretch |
+| 17 | #58 | No CPU diffusion route | D43,76 | 15/C | 18/C | 9/C | 6.5/7.0/6.0 | 71.22 | Core |
+| 18 | #20 | Owned-memory purge verification | S19; N11; D15 | 12/C | 26/C | 17/C | 7.0/7.3/8.0 | 71.01 | Core |
+| 19 | #28 | Per-phase adapter and Torch counters | S27; N8; D46,69,79 | 19/C | 3/C | 34/S | 6.8/7.3/7.0 | 68.87 | Stretch |
+| 20 | #56 | Finite and bounded optical fields | D24,56,57 | 22/C | 7/C | 26/C | 7.0/7.0/6.7 | 68.55 | Core |
+| 21 | #48 | Capability/handle and Job checks | D14,59 | 11/C | 25/C | 23/C | 7.5/7.0/7.0 | 68.42 | Core |
+| 22 | #26 | Zero egress and dependency proof | S25; N12; D30,61,85 | 14/C | 24/C | 19/C | 6.2/7.7/7.1 | 68.36 | Core |
+| 23 | #7 | Input-to-present and refresh harness | S7; D11,53,74,81,91,92 | 31/C | 16/C | 13/C | 6.8/7.1/7.1 | 67.22 | Core |
+| 24 | #6 | Texture ledger and eviction | S6; D31,67,93 | 30/C | 15/C | 12/C | 6.2/7.0/6.5 | 66.39 | Core |
+| 25 | #44 | Driver/runtime ABI qualification | N22 | 44/C | 22/C | 22/C | 8.0/9.0/9.0 | 65.26 | Core |
+| 26 | #21 | Bounded body/IPC backpressure | S20; D13,78 | 9/C | 28/C | 32/S | 6.2/7.8/6.8 | 63.92 | Stretch |
+| 27 | #59 | Bootstrap replay rejection | D45 | 10/C | 29/C | 27/C | 7.0/7.0/6.0 | 63.83 | Core |
+| 28 | #10 | ROI eligibility and bleed negatives | S10; D7,64 | 28/C | 36/S | 14/C | 7.0/7.8/7.5 | 63.09 | Stretch |
+| 29 | #38 | Garment seam and off-face invariance | N16; D40 | 23/C | 20/C | 41/S | 7.5/8.5/7.5 | 62.91 | Stretch |
+| 30 | #52 | Startup/content mutation matrix | D16 | 43/C | 23/C | 24/C | 8.0/8.0/8.0 | 61.62 | Core |
+| 31 | #22 | Synthetic token and diagnostic redaction | S21; D29 | 13/C | 42/S | 33/S | 6.5/7.5/7.0 | 57.85 | Stretch |
+| 32 | #27 | Legacy/native surface fence | S26; N10; D33,71,80 | 42/C | 30/C | 20/C | 6.8/8.0/6.8 | 57.32 | Core |
+| 33 | #55 | Watchdog termination and drain evidence | D27,46,51,73,87 | 34/C | 31/C | 25/C | 6.6/7.2/6.4 | 55.99 | Core |
+| 34 | #43 | sRGB transfer and gamut parity | N21 | 25/C | 35/S | 43/S | 7.0/9.0/7.0 | 55.73 | Stretch |
+| 35 | #25 | Signed evidence schema and scope | S24; D22,75 | 32/C | 40/S | 18/C | 5.8/7.5/6.2 | 54.95 | Stretch |
+| 36 | #13 | Reduced-motion interaction | S13; D26 | 37/C | 48/S | 15/C | 6.5/8.0/6.0 | 53.04 | Stretch |
+| 37 | #11 | Paired one-hot optical ablations | S11 | 27/C | 37/S | 29/S | 5.0/7.0/6.0 | 51.71 | Stretch |
+| 38 | #40 | CPU verifier scheduling budget | N18 | 49/S | 38/S | 42/S | 8.0/9.0/8.0 | 49.88 | Stretch |
+| 39 | #30 | Worker crash recovery | S29; D36,63 | 33/C | 32/C | 36/S | 5.5/7.5/5.5 | 49.74 | Stretch |
+| 40 | #60 | Malformed media and metadata containment | D49,50 | 52/S | 33/C | 28/C | 7.0/7.0/6.5 | 48.64 | Stretch |
+| 41 | #15 | Fallback and earlier-edit truth | S15; D44,54,65 | 39/C | 45/S | 30/S | 6.5/7.5/6.0 | 47.56 | Stretch |
+| 42 | #47 | Slider/cancel/clear state-machine replay | D5,41 | 35/C | 43/S | 45/S | 7.5/7.5/7.0 | 47.47 | Stretch |
+| 43 | #49 | Owned resource high-water and recovery | D12,39,67 | 48/S | 34/C | 46/S | 7.0/7.3/6.7 | 44.29 | Stretch |
+| 44 | #29 | Idle quiescence and residency floor | S28; D58 | 45/C | 39/S | 35/S | 5.5/7.5/5.5 | 43.64 | Stretch |
+| 45 | #12 | Keyboard-complete scenario edits | S12; N14; D10 | 36/C | 47/S | 50/D | 7.0/8.0/6.7 | 43.59 | Stretch |
+| 46 | #35 | Preview watchdog and fidelity status | N5 | 46/S | 44/S | 54/D | 8.0/8.0/8.0 | 43.31 | Stretch |
+| 47 | #18 | Manual preset provenance | S17; D68 | 41/C | 50/S | 31/S | 6.0/7.0/5.5 | 42.62 | Stretch |
+| 48 | #37 | Aligned local comparison heatmap | N15 | 47/S | 54/D | 40/S | 7.0/8.0/7.0 | 41.37 | Stretch |
+| 49 | #54 | Repeatable locked offline install | D18,52 | 51/S | 41/S | 47/S | 7.5/7.0/6.5 | 40.56 | Stretch |
+| 50 | #14 | Frosted contrast/text-scale accessibility | S14; D10,26,48 | 38/C | 49/S | 51/D | 6.8/7.0/6.3 | 39.67 | Stretch |
+| 51 | #34 | Bounded pigment optical LUT | N4 | 53/S | 51/D | 53/D | 8.0/9.0/7.0 | 38.91 | Deferred |
+| 52 | #41 | Deterministic active-only dither | N19 | 55/S | 52/D | 57/D | 7.0/9.0/8.0 | 36.53 | Deferred |
+| 53 | #17 | Occupied-slot feedback | S16 | 40/C | 46/S | 52/D | 5.0/8.0/5.0 | 36.46 | Stretch |
+| 54 | #36 | Anisotropic hair sheen | N6 | 54/S | 53/D | 55/D | 7.0/9.0/7.0 | 35.73 | Deferred |
+| 55 | #51 | Disk-based owner lock variant | D9 | 59/D | 59/D | 59/D | 9.0/8.0/8.0 | 33.61 | Deferred |
+| 56 | #39 | Clock and thermal evidence | N17; D94 | 50/S | 55/D | 56/D | 6.5/7.5/7.0 | 33.11 | Deferred |
+| 57 | #9 | Future sustained stability soak | S9; D23,94 | 57/D | 57/D | 49/D | 5.8/7.2/6.8 | 30.58 | Deferred |
+| 58 | #8 | Extra offline compositor contention | S8 | 56/D | 56/D | 48/D | 6.0/7.0/6.0 | 30.48 | Deferred |
+| 59 | #53 | Explicit legacy write migration | D38 | 60/D | 60/D | 60/D | 7.0/7.0/6.0 | 25.19 | Deferred |
+| 60 | #16 | Undo after Clear Session | S16 | 58/D | 58/D | 58/D | 5.0/8.0/5.0 | 24.26 | Deferred |
+
+### Accepted engineering packages
+
+File targets include the two planned extrinsic modules. The gate column reconciles inconsistent ballot wording with existing v2 requirements. GPU and release checks that require an actual v2 build are future qualification.
+
+| ID | Tier | Exact source and test paths | Acceptance gate | Median hours |
+| ---: | --- | --- | --- | ---: |
+| #2 | Core | `lib/workstation-hd.ts`, `lib/age-trajectory.ts`, `lib/extrinsic-aging.ts`, `tests/workstation-math.test.ts`, `renderer/test_math_core.py`, `renderer/extrinsic_aging.py`, `renderer/test_transport.py`, `tests/workstation-integration.mjs`, `renderer/math_core.py`, `renderer/hd_verify.py` | Legacy CMH1 stays read-only. CMH2 neutral or equal-age and zero-support paths preserve canonical bytes exactly. | 5 |
+| #3 | Core | `lib/workstation-hd.ts`, `scripts/workstation-host.ts`, `scripts/hd-child.ts`, `renderer/hd_worker.py`, `launcher/HdSandbox.cs`, `tests/hd-ipc.test.ts`, `renderer/test_transport.py`, `lib/extrinsic-aging.ts`, `renderer/extrinsic_aging.py`, `renderer/test_ingress.py` | Exact 60/68-byte headers, raster maxima and native boot/relay cap match across TS, Python and native tests; wrong-endian, reserved, truncated, overflow and invalid versions fail closed. | 7 |
+| #46 | Core | `renderer/hd_graph.py`, `renderer/hd_worker.py`, `scripts/hd-child.ts`, `renderer/test_hd_worker.py`, `launcher/HdSandbox.cs`, `scripts/workstation-host.ts` | Worker records Torch allocated/reserved 0/0 before exit; parent verifies Job join and handle release. Missing counters are not treated as zero. | 5 |
+| #42 | Core | `scripts/workstation-host.ts`, `scripts/hd-child.ts`, `renderer/hd_hardware.py`, `renderer/hd_worker.py`, `renderer/test_hd_worker.py`, `lib/workstation-hd.ts`, `launcher/HdSandbox.cs` | Take one owned admission lease and recheck actual gfx1201 WDDM telemetry before spawn; reject headroom below 1,024 MiB or total above 13,500 MiB. Estimates do not replace measurement. | 6 |
+| #19 | Core | `lib/workstation-hd.ts`, `components/workstation.tsx`, `scripts/workstation-host.ts`, `tests/workstation-math.test.ts`, `scripts/hd-child.ts`, `tests/hd-ipc.test.ts`, `launcher/HdSandbox.cs`, `renderer/hd_verify.py` | Hash the immutable frame in RAM; require the active epoch, scene and single wire revision to match. Invalid or revoked results wipe; matching earlier drafts remain labeled. | 7 |
+| #24 | Core | `release/installer/Program.cs`, `release/rehearse-recovery.py`, `launcher/Program.cs`, `launcher/InstalledPayload.cs`, `tests/test_installed_startup.py` | A future new signed v2 fixture verifies startup-status binary provenance, allowed ancestry, rollback rejection and authenticated recovery; do not rebuild Epoch 10. | 9 |
+| #57 | Core | `scripts/hd-child.ts`, `scripts/workstation-host.ts`, `components/workstation.tsx`, `lib/workstation-hd.ts`, `tests/workstation-integration.mjs`, `lib/workstation-renderer.ts` | Faulted HD returns the exact labeled frozen Tier 1 bytes. Verify CPU/Canvas2D parity separately and never credit that fallback as WebGL2 60 Hz. | 5 |
+| #4 | Core | `lib/workstation-hd.ts`, `scripts/workstation-host.ts`, `renderer/hd_worker.py`, `tests/hd-ipc.test.ts`, `lib/extrinsic-aging.ts`, `renderer/extrinsic_aging.py`, `renderer/test_transport.py`, `lib/adapters.ts`, `renderer/hd_verify.py` | Reject cross-magic relabeling or unknown recipe. The exact per-version frame length and validation rules never coerce to neutral. | 3 |
+| #31 | Stretch | `renderer/hd_worker.py`, `renderer/hd_graph.py`, `renderer/hd_hardware.py`, `renderer/hd_runtime.py` | Measure current phase and BLAS teardown, final 0/0 and scoped adapter peaks; cache calls alone are not proof of safety. | 6 |
+| #1 | Core | `lib/extrinsic-aging.ts`, `tests/workstation-math.test.ts`, `renderer/extrinsic_aging.py`, `renderer/test_transport.py`, `renderer/test_ingress.py` | Canonical serialized q15 and quantized UV goldens match across repeats at zero, mid and max ticks, including support and coverage. | 4 |
+| #45 | Stretch | `lib/workstation-hd.ts`, `renderer/hd_worker.py`, `renderer/test_hd_worker.py`, `lib/workstation-renderer.ts`, `tests/workstation-integration.mjs`, `launcher/HdSandbox.cs` | Compare canonical RGB/recipe/revision/depth conditioning digests across CPU, WebGL2 and HD input. Qualify generated HD through the independent verifier. | 5 |
+| #32 | Stretch | `renderer/hd_graph.py`, `renderer/hd_verify.py`, `renderer/test_hd_worker.py`, `renderer/hd_worker.py`, `lib/workstation-renderer.ts` | Compare small FP32 tiled/untiled fixture seams and qualify full-size tiled peaks, headroom, finite output and existing identity/region gates. | 6 |
+| #50 | Core | `renderer/math_core.py`, `renderer/hd_verify.py`, `lib/cranial-alignment.ts`, `renderer/hd_worker.py`, `renderer/test_hd_worker.py`, `renderer/extrinsic_aging.py` | Independent held-out CPU SFace ≥0.55, proper four-proxy RMS ≤0.035 and existing region, contour and detail gates. Optical edits do not change geometry or rigid anchors. | 6 |
+| #23 | Core | `scripts/workstation-host.ts`, `renderer/test_ingress.py`, `tests/hd-ipc.test.ts`, `renderer/test_transport.py` | Authenticated numeric loopback works; invalid Host, Origin, authority, port or framing is refused before reading the body or starting work. | 6 |
+| #5 | Core | `lib/age-trajectory.ts`, `renderer/math_core.py`, `renderer/test_math_core.py`, `tests/workstation-math.test.ts` | Require analytical and sampled C1 on the continuous response, then exact TS/Python q15 integers with symmetric ties away and signed endpoint fixtures. | 5 |
+| #33 | Stretch | `renderer/math_core.py`, `lib/cranial-alignment.ts`, `renderer/test_math_core.py` | Test near-rank-deficient, reflected and ill-conditioned poses using proper four-proxy alignment and existing thresholds. | 5 |
+| #58 | Core | `renderer/hd_worker.py`, `renderer/hd_verify.py`, `renderer/test_hd_worker.py`, `renderer/hd_runtime.py`, `launcher/HdSandbox.cs` | Only isolated gfx1201 runs learned diffusion. No CPU diffusion route; CPU feature extraction and disjoint verification are preserved. | 2 |
+| #20 | Core | `renderer/hd_worker.py`, `scripts/hd-child.ts`, `launcher/HdSandbox.cs`, `renderer/test_hd_worker.py`, `lib/workstation-hd.ts`, `launcher/MediaChild.cs`, `tests/workstation-integration.mjs` | Synthetic sentinels in owned buffers are cleared on finish, failure, cancel, Clear and close, without production memory dumps or retained undo data. | 5 |
+| #28 | Stretch | `renderer/hd_hardware.py`, `renderer/hd_worker.py`, `renderer/test_hd_worker.py`, `lib/adapters.ts` | Separate raw WDDM adapter and Torch allocated/reserved counters with phase, headroom and missing-sample status. | 5 |
+| #56 | Core | `lib/extrinsic-aging.ts`, `renderer/extrinsic_aging.py`, `tests/workstation-math.test.ts`, `renderer/test_math_core.py`, `renderer/math_core.py`, `renderer/hd_worker.py`, `renderer/hd_verify.py` | Reject nonfinite optical values at compile and sample/verification boundaries. Enforce the approved signed gamut and ROI caps with correct fallback. | 3 |
+| #48 | Core | `launcher/DecoderSandbox.cs`, `launcher/HdSandbox.cs`, `launcher/MediaChild.cs`, `launcher/Program.cs`, `tests/test_installed_startup.py`, `scripts/native-canary.ps1` | Actual decoder and HD tokens hold zero capabilities and only allowlisted inherited IPC handles. The configured Job limit and cleanup across synthetic faults pass. | 6 |
+| #26 | Core | `scripts/verify-offline-release.ps1`, `scripts/build_offline_release.py`, `requirements.lock`, `launcher/Program.cs`, `scripts/native-canary.ps1` | Static installed-route inspection and scoped future local observation show zero outbound sockets, DNS or downloads; authenticated numeric loopback remains functional. | 5 |
+| #7 | Core | `launcher/Program.cs`, `launcher/DisplayRefresh.cs`, `scripts/native-canary.ps1`, `lib/workstation-renderer.ts`, `tests/workstation-integration.mjs`, `tests/mode-switch-audit.mjs`, `scripts/workstation-host.ts` | Two 60 s idle/concurrent windows on the target display require input-present p95 ≤16 ms, app-work p95 <16 ms and ≥99% pairing; retain p99, unpaired and dropped counts. | 4 |
+| #6 | Core | `lib/workstation-renderer.ts`, `lib/workstation-atlases.ts`, `tests/workstation-math.test.ts`, `tests/mode-switch-audit.mjs`, `renderer/test_hd_worker.py` | Ledger and actual driver residency stay within 40 MiB at source swaps, 1,000 scrub events and 20 resizes; prove release-before-allocate. | 5 |
+| #44 | Core | `release/wheels.json`, `release/verify-installer.py`, `renderer/hd_hardware.py`, `renderer/hd_runtime.py`, `scripts/verify-offline-release.ps1`, `release/installer/ReleaseProof.cs`, `launcher/DisplayRefresh.cs` | Bind tested Windows, driver and ROCm ABI to the signed compatibility profile. Unsupported configuration refuses HD with explicit safe Tier 1, without claiming qualification. | 3 |
+| #21 | Stretch | `scripts/workstation-host.ts`, `renderer/test_ingress.py`, `scripts/hd-child.ts`, `tests/hd-ipc.test.ts`, `renderer/test_transport.py` | Synthetic oversized/slow/partial input hits limits and drains, with no decoder/GPU work on invalid body. | 6 |
+| #59 | Core | `launcher/Program.cs`, `scripts/workstation-host.ts`, `scripts/hd-child.ts`, `renderer/test_transport.py`, `tests/hd-ipc.test.ts`, `launcher/InstalledPayload.cs`, `tests/test_installed_startup.py` | One-time private native boot handoff cannot replay across boot or route. Live auth remains available for legitimate same-boot requests. | 4 |
+| #10 | Stretch | `lib/cranial-alignment.ts`, `lib/extrinsic-aging.ts`, `tests/workstation-math.test.ts`, `renderer/extrinsic_aging.py`, `renderer/test_transport.py`, `lib/workstation-mesh.ts` | misaligned, invalid and tiny ROI/guard cases refused or clamped | 4 |
+| #38 | Stretch | `lib/clothed-silhouette.ts`, `components/garment-example.ts`, `tests/workstation-math.test.ts`, `lib/workstation-renderer.ts`, `lib/extrinsic-aging.ts`, `lib/workstation-mesh.ts` | Clothed and premultiplied seam fixtures preserve mesh and exact off-support bytes under resize and feather. | 5 |
+| #52 | Core | `release/installer/ContentPolicy.cs`, `release/installer/ReleaseProof.cs`, `release/verify-installer.py`, `launcher/InstalledPayload.cs`, `release/wheels.json` | Synthetic signed fixtures reject changed signature, content or wheel bytes before execution, including same-size changes; valid checks retain size, ancestry and profile. | 5 |
+| #22 | Stretch | `scripts/workstation-host.ts`, `scripts/hd-child.ts`, `renderer/test_ingress.py`, `renderer/hd_worker.py`, `tests/hd-ipc.test.ts`, `launcher/HdSandbox.cs` | No synthetic token/path/trait markers appear in sanitized outputs; avoid capturing real credentials or production biometric dumps. | 4 |
+| #27 | Core | `lib/adapters.ts`, `scripts/workstation-host.ts`, `launcher/Program.cs`, `app/api/studio/route.ts` | Legacy configured providers and developer routes cannot consume native bootstrap authority or run from the installed desktop entry point. | 3 |
+| #55 | Core | `scripts/hd-child.ts`, `launcher/HdSandbox.cs`, `renderer/hd_worker.py`, `renderer/test_hd_worker.py`, `scripts/workstation-host.ts` | Synthetic stalled and failed workers time out, terminate, join and wipe before slot reuse. No partial render or unbounded queue survives, and diagnostics are sanitized. | 5 |
+| #43 | Stretch | `lib/workstation-renderer.ts`, `lib/extrinsic-aging.ts`, `renderer/extrinsic_aging.py`, `renderer/test_math_core.py`, `renderer/math_core.py`, `tests/workstation-math.test.ts`, `renderer/hd_worker.py` | Use sRGB/linear ramps and dark/white gamut fixtures; retain current active-preview p95 ≤2 codes and max ≤4 and exact neutral-path checks. | 5 |
+| #25 | Stretch | `release/installer/ReleaseProof.cs`, `release/verify-installer.py`, `scripts/verify-offline-release.ps1`, `tests/workstation-integration.mjs` | Check signed artifact, revision, driver, protocol, scope, results and receipt hashes. Stale v1 evidence cannot prove v2 qualification. | 5 |
+| #13 | Stretch | `components/workstation.tsx`, `components/workstation.css`, `tests/workstation-integration.mjs`, `lib/workstation-controls.ts`, `tests/mode-switch-audit.mjs` | reduced motion leaves scrub and neutral output unchanged | 2 |
+| #11 | Stretch | `lib/extrinsic-aging.ts`, `renderer/extrinsic_aging.py`, `tests/workstation-math.test.ts`, `renderer/hd_verify.py`, `renderer/test_hd_worker.py`, `lib/cranial-alignment.ts`, `lib/workstation-renderer.ts` | one-hot ablation; off-mask contribution exactly zero | 4 |
+| #40 | Stretch | `scripts/hd-child.ts`, `scripts/workstation-host.ts`, `renderer/hd_worker.py`, `renderer/hd_hardware.py`, `launcher/HdSandbox.cs` | CPU pool budget keeps WebView p95 <=16 ms | 3 |
+| #30 | Stretch | `scripts/hd-child.ts`, `renderer/hd_worker.py`, `renderer/test_hd_worker.py`, `components/workstation.tsx`, `lib/workstation-hd.ts`, `tests/workstation-integration.mjs`, `launcher/HdSandbox.cs` | crash leaves idle or labeled state; no partial publication | 4 |
+| #60 | Stretch | `lib/photos.ts`, `launcher/MediaChild.cs`, `launcher/DecoderSandbox.cs` | malformed media/EXIF contained; no crash and no output | 6 |
+| #15 | Stretch | `components/workstation.tsx`, `lib/workstation-controls.ts`, `tests/workstation-integration.mjs` | earlier-edit and Tier1 text, icon and announcement accurate | 3 |
+| #47 | Stretch | `lib/workstation-controls.ts`, `tests/workstation-integration.mjs`, `components/workstation.tsx`, `lib/workstation-hd.ts`, `launcher/HdSandbox.cs` | seeded edit/cancel/Clear never publishes a stale draft | 4 |
+| #49 | Stretch | `renderer/hd_hardware.py`, `renderer/hd_worker.py`, `renderer/test_hd_worker.py`, `scripts/hd-child.ts`, `scripts/native-canary.ps1`, `scripts/workstation-host.ts`, `launcher/HdSandbox.cs` | Report owned CPU/RSS/handle/thread and separately scoped WDDM peaks over matched lifecycles; distinguish leaks from legitimate baseline changes. | 4 |
+| #29 | Stretch | `lib/workstation-renderer.ts`, `components/workstation.tsx`, `tests/workstation-integration.mjs`, `tests/mode-switch-audit.mjs`, `scripts/workstation-host.ts` | no idle paint loop; clock and residency at floor | 3 |
+| #12 | Stretch | `components/workstation.tsx`, `lib/workstation-controls.ts`, `components/workstation.css`, `tests/mode-switch-audit.mjs`, `tests/workstation-integration.mjs` | every control keyboard-operable with status text | 3.5 |
+| #35 | Stretch | `components/workstation.tsx`, `lib/workstation-renderer.ts`, `lib/workstation-hd.ts`, `tests/workstation-integration.mjs` | Expose preview fidelity state on supported timing faults; qualify WebGL2 independently of CPU fallback. | 2.5 |
+| #18 | Stretch | `lib/workstation-controls.ts`, `components/workstation.tsx` | manual preset labeled with recipe and version; no inference | 2 |
+| #37 | Stretch | `components/workstation.tsx`, `lib/workstation-hd.ts`, `lib/workstation-renderer.ts` | diff heatmap aligned with revision label | 4.5 |
+| #54 | Stretch | `release/rehearse-recovery.py`, `release/verify-installer.py`, `scripts/build_offline_release.py`, `release/installer/Program.cs`, `scripts/verify-offline-release.ps1` | Future clean offline install and recovery reproduce stable artifact and receipt fields after excluding legitimate run IDs and timestamps. | 5 |
+| #14 | Stretch | `components/workstation.css`, `components/workstation.tsx`, `tests/mode-switch-audit.mjs` | contrast >=4.5:1; forced-colors, zoom and DPR usable | 3.5 |
+| #17 | Stretch | `components/workstation.tsx`, `lib/workstation-controls.ts` | busy-slot message shown; no undo state retained | 2 |
+
+### Cross-examination decisions
+
+- Sonnet prioritized frozen binding, new signed startup evidence and neutral parity. Neon prioritized measured gfx1201 admission, allocator phases and independent adapter/Torch telemetry. DeepSeek prioritized the byte oracles and hard preflight. The work order puts short deterministic fixtures before interpreting hardware or signed-release receipts and retains both admission and signing as ship gates.
+- Byte binding and handoff are RAM-only. Clear purges immediately and CMH1 is read-only. The three incompatible variants remain visible in rows #16, #51 and #53, with no implementation or effort committed.
+- Keep q15 ties away, distinguish actual WDDM admission from predictive estimates, permit only explicitly intended pipe handles, and separate 0/0 Torch evidence from parent process joining. No voter estimate overrides the inherited hard thresholds.
+- Additional stylization, repeat-soak or thermal suggestions follow their individual tier decisions. Existing required qualification in the blueprint retains its scope.
