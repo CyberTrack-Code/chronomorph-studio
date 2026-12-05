@@ -11295,3 +11295,4836 @@ The operator extended the cap to 105 and requested one shared packet for the two
 Both new reviewers found no mandatory blocker. Their verdicts apply to the production-signed Epoch 10 manifest and installer recorded above. The 12,206 MiB diagnostic spot remains a failed 12,200 MiB engineering canary. The 12,191 MiB diagnostic spot and 11,127 MiB elevated qualification passed their canaries. All three stayed within the 13,500 MiB product ceiling. The archived foreground Chrome records retain exactly 349,993 submit-to-presentation intervals. They retain two bucketed scrub intervals above 33.4 ms and do not contain a total requestAnimationFrame callback count. The independent 60-second diagnostic retains exactly 17,989 raw callback intervals for that diagnostic alone.
 
 The current launcher source displays an accessible native verification window before performing signature and file checks on a background task. The studio starts only after verification succeeds. The installed-launcher regression checks status emission when the window is shown and checks the verification-only output. All eight standard commands exited 0 on the updated source. The full Python run reported 162 passes with live CPU SFace. Node had 30 passes and integration had nine. Transcripts `release-startup-feedback-standard.log` and `release-startup-feedback-pytest-full.log` have SHA-256 `15147a6b06d2e7d39e0cdcf4ad264d9257a5d4658a05e6edfd807fe30740cf8e` and `69c5860c574339437decce7c1edb2bfb990168a4b185fd63860f3b94b25d38f7`. The elevated and 50-render receipts were reused. The native status was verified with a disposable fixture pin. The production Epoch 10 installer and manifest retain their original signatures and digests, so the startup-window change is present in source and outside the approved binary bundle.
+
+
+## Numbered council transcript archive for the release cycle
+
+Rounds 1–7 and 9–12 already appear in the original Phase 0, Sprint 1 and Sprint 2 verbatim transcript sections. Round 8 returned no visible review. The index below identifies those existing records. Rounds 13–102 follow in sequence from the original saved command streams, including provider errors, incomplete responses and any shell diagnostics originally captured. An incomplete or empty provider return has no omitted continuation in this archive.
+
+| Rounds | Existing in-file transcript sections |
+| --- | --- |
+| 1–3 | Phase 0 verbatim transcripts for Sonnet, Neon and DeepSeek |
+| 4–6 | Sprint 1 verbatim transcripts for Sonnet, Neon and DeepSeek |
+| 7–9 | Sprint 2 limited-packet fragments for Sonnet and DeepSeek, with Neon's empty Round 8 recorded in the Sprint 2 council ledger |
+| 10–12 | Sprint 2 full verbatim transcripts for Sonnet, Neon and DeepSeek |
+
+### Round 13 — Claude Sonnet 5.5
+
+Recovered from the retained Sprint 3–4 council command output.
+
+~~~text
+**Score: 3.5 / 10.** This is a conditional hold. The cap below 5.0 applies because the packet shows a gfx1201 qualification gap and a likely disconnected control. The evidence also does not support the spec's central claim, which is a real edited ROCm output on the executed path.
+
+## Reproducible blockers
+
+**B1. The edited ROCm path is unqualified (the headline blocker).**
+- The packet says the edited browser ROCm run timed out and fell back at the watchdog, and the rerun is still underway.
+- None of the executed tests exercise an edited generation passing verification. The listed tests cover the anchor, the parametric fallback, a stale result, and cancellation during upload.
+- The 150 s watchdog behavior is therefore evidenced only as a failure.
+- Because of this, the peak ≤13,500 MiB and ≥1,024 MiB WDDM headroom requirements are unverified end to end.
+
+**B2. A likely disconnected control (`renderer/hd_graph.py` ~L196–198).**
+- `geometry = max(abs(controls[i]) for i in (0, 2, 3, 4))` is the last visible code. The comment says signed edits reach the graph only via warped RGB and Canny.
+- Control indices 1 and 5+ are not in the max, and the visible code never uses `controls` for them. I could not confirm in this excerpt that every control reaches the output.
+- Canny is computed on `padded`, which comes from the **target** pixels. The edit is therefore carried by the frozen target, not the signed control.
+- Each control needs a test showing that changing it changes the output.
+
+**B3. A silent fallback to the target loses the explicit-fallback requirement (`hd_worker.py` L100–118).**
+- On `OSError`, `ValueError` or `Exception`, `run_job` returns `target_bytes` with a label such as "runtime" or "verification-or-assets".
+- The spec asks for an explicit parametric fallback. The excerpt shows only a progress trace string and a tag, so I cannot confirm the user is shown that fallback.
+- `except Exception` also folds ROCm OOM, a hang and a bug into "runtime".
+- It is not clear that cancellation, which may arrive as `BaseException`, is joined before replacement.
+
+**B4. `hd_verify.py` L203–206: the cleanup path is unsafe.**
+- `except BaseException: output.fill(0)` is cut off in this excerpt, and I cannot see whether it re-raises.
+- If it does not re-raise, it would return or continue with a zeroed frame.
+- `output.fill(0)` zeroes the buffer that has already been composed, and it is never confirmed to be a copy. If `output` aliases `target`, this destroys the exact neutral source or frozen target.
+
+**B5. Verification thresholds depart from the spec.**
+- The cranial RMS gate is normalized by `reference_separation`, and its value cannot be verified here. The spec asks for **held-out** RMS ≤0.035 (`MAX_CRANIAL_RMS` is defined elsewhere). The code compares the candidate to the goal landmarks, not a held-out set.
+- The SFace threshold of 0.55 and the contour tolerance of 0.11 are labeled "engineering" values. They have no calibration evidence, and the packet says calibration is not implied.
+- The regional ROI delta checks are called in `regional_checks`, but I cannot see their thresholds.
+- A mismatch between `.008` in `shape_metrics` and the 0.035 limit is not explained.
+
+**B6. The frozen Tier 1 pixel comparison is not shown (`hd_worker.py`).**
+- The `flags & 1` anchor branch compares only the source with the target, i.e. no-edit equality.
+- The spec says generated output is compared with frozen Tier 1 pixels. The excerpt shows no such comparison for the edited path.
+- The `flags & 2` "garment" branch returns the target with no verification at all. A returned tag does not show that the garment edit is safe.
+- No mobile soft-tissue anchor evidence is visible.
+
+**B7. Memory evidence is partial (`hd_graph.py`).**
+- The budget check covers only the VAE stage: `max_memory_reserved` ≤4000 MiB, which is PyTorch-reserved memory, not adapter-wide.
+- `memory.check()` is invoked, but I cannot see whether it enforces adapter-wide ≤13,500 MiB and ≥1,024 MiB headroom through DXGI.
+- The VAE is moved to the CPU while UNet and ControlNet are on the GPU. During the phase switch, `vae` is passed into `UnionPipeline` while on the CPU. I cannot see how the FP32 VAE decode is phased back onto the GPU.
+- The `step` callback does not check the watchdog or a cancel flag. It checks only memory, so cancellation inside denoising is not shown.
+
+**B8. Security evidence is only partial.**
+- 13 pytest tests include "auth wire", but I see no code for the order of bootstrap, Host, Origin, bearer and CSRF checks before the bounded body read, nor for the numeric ephemeral loopback binding.
+- Pinning via `CreateFile` share mode 1 (read sharing) plus a later `verify` is good, but the `verify`-then-use window is not shown to be closed. Pinned handles are held open,
+OpenRouter cost USD 0.026264
+~~~
+
+### Round 14 — Gemini 4 Neon
+
+Recovered from the retained Sprint 3–4 council command output. The provider produced no visible review. The saved transport output follows.
+
+~~~text
+file:///C:/Users/offic/ChronoMorph-Studio/scripts/council.mjs:42
+if (!answer) throw new Error("The reviewer returned no usable text.");
+                   ^
+
+Error: The reviewer returned no usable text.
+    at file:///C:/Users/offic/ChronoMorph-Studio/scripts/council.mjs:42:20
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v26.13.1
+~~~
+
+### Round 15 — DeepSeek V4.1 Flash
+
+Recovered from the retained Sprint 3–4 council command output. The provider produced no visible review. The saved transport output follows.
+
+~~~text
+file:///C:/Users/offic/ChronoMorph-Studio/scripts/council.mjs:42
+if (!answer) throw new Error("The reviewer returned no usable text.");
+                   ^
+
+Error: The reviewer returned no usable text.
+    at file:///C:/Users/offic/ChronoMorph-Studio/scripts/council.mjs:42:20
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v26.13.1
+~~~
+
+### Round 16 — Claude Sonnet 5.5
+
+Recovered from the retained Sprint 3–4 council command output.
+
+~~~text
+OpenRouter cost USD 0.020768
+Score 3.0 / 10
+
+**Decisive blockers**
+
+1. **No accepted generated edited portrait (core product blocker).** The latest real edited-portrait run reached the 13,526 MiB sampled adapter peak against the 13,500 MiB ceiling. The worker stopped and returned the labeled parametric fallback. The 16-step completion used stand-in embeddings in a component test, not the real graph. There is no warm latency, no full-graph calibration, and no accepted HD output, so the primary HD path does not work on the target hardware.
+
+2. **Hard GPU-memory violation, and the margin is structural.** The 13,526 MiB peak exceeds the 13,500 MiB ceiling. The code caps the HIP fraction at `CEILING - max(1750, used) - 1200`, but the check is adapter-wide sampling every 50 ms. Short spikes between samples can be missed, so the ceiling is not provably enforced. The only completed run used a 13,269 MiB peak, which leaves just 231 MiB of headroom under the ceiling. The sliced-attention, sequential-CFG and cache-release changes (`empty_cache` on every pair) trade away latency. No 150 s watchdog result exists for the real graph, and the failed run took 89 s before stopping.
+
+3. **Qualification evidence is missing.** None of the following has been demonstrated:
+   - 50+ render soak.
+   - Concurrent 60 s preview scrub.
+   - Physical display latency.
+   - Independent calibration of the held-out RMS ≤0.035 threshold and the regional thresholds (.008, .015, .012, .006, .00035). These are hard-coded and unvalidated.
+   - Perceptual judgement.
+
+   The regional and protected-pixel checks are therefore untested on any real generated output.
+
+4. **Release and security gates have no evidence.**
+   - There is no signed installer, no hash-locked wheels and no custody evidence.
+   - There is no OS GPU sandbox. The Python socket audit layer is in-process only and is not a boundary.
+   - The `hd-child.ts` catch block turns every failure into a fallback, including worker crashes and memory-limit errors. The fallback is labeled, but this masks failures and could hide a security-relevant fault from qualification. `result?.pixels.fill(0)` is good hygiene, but `active.exited !== 0` combined with a broad catch gives no failure taxonomy.
+
+5. **Scope gaps.** There is no measured depth or side-view path and no native camera or export qualification. The garment path is a deterministic parametric fallback only. Mobile soft-tissue anchoring is not evidenced as compliant, although the anchor set in `shape_metrics` is correctly restricted to the four rigid anchors.
+
+**What is credible**
+- The 24 asset hashes, lint, TypeScript, and the 26 npm, 13 Python and 7 integration tests passed.
+- Real SFace on CPU ran on a synthetic portrait only.
+- The gfx1201 adapter was identified by LUID and PCI.
+- Same-age signed slider ticks, neutral bytes and cancel behavior were integration-tested.
+- WebView2 no-edit HD pixels were verified.
+- The `shape_metrics` leave-one-out RMS is sound, with finite checks, a pose gate and a laterality check.
+
+These results are component and integration evidence only. The physical and native tests executed only the no-edit and failure paths, not an accepted edit.
+
+**Gate outcome:** The ceiling breach and the absence of any accepted edited render cap the score below 5.0. The score is 3.0 because the engineering foundations and honest fallback labeling are solid, but the product's central feature is not shown to work. A 10.0 would require zero remaining blockers.
+~~~
+
+### Round 17 — Gemini 4 Neon
+
+Recovered from the retained Sprint 3–4 council command output.
+
+~~~text
+OpenRouter cost USD 0.03153
+Score 4.2 / 10
+
+The engineering foundation is solid—asset hashing, TypeScript/lint, unit/integration suites, native build, WebView2 no-edit canary, loopback secret/port validation (`scripts/hd-child.ts`), and held-out anchor RMS math (`renderer/math_core.py`) are verified. However, `AGENTS.md` mandates a score below 5.0 because a decisive solo-user and gfx1201 blocker prevents any real edited HD portrait from completing, alongside multiple unmet release gates.
+
+### Decisive Blockers & Evidence
+
+1. **gfx1201 Adapter Ceiling Breach / No Accepted Edited HD Render (Solo-User Blocker)**
+   - **Evidence:** In the latest real edited-portrait browser run (89 s), loading verified assets with real CPU text/ViT-H embeddings and gfx1201 FP16 UNet + ProMax + IP-Adapter reached **13,526 MiB** sampled adapter usage against the **13,500 MiB** hard ceiling (`renderer/hd_graph.py:MemoryMonitor`). The worker aborted and returned the frozen parametric fallback.
+   - **Impact:** Zero accepted generated edited portraits, zero warm-latency measurements, and zero full-graph verification runs exist. The 13,269 MiB passing run was only a component test using stand-in text/image embeddings, not the full browser-to-worker graph.
+
+2. **Missing Soak, Concurrency, and Physical-Native Qualification**
+   - **Evidence:** No evidence exists for the required 50+ render soak, concurrent 60 s preview scrub qualification, or physical display latency. Scope is limited to the engineering face path and deterministic parametric garment fallback; depth/side-view end-to-end and native camera/export paths are unqualified.
+
+3. **Unmet Security, OS Sandbox, and Offline Custody Gates**
+   - **Evidence:** Outbound network blocking is only enforced at Python's socket audit layer. There is no OS GPU sandbox, no signed offline installer, and no hash-locked wheel/custody release evidence.
+
+4. **Uncalibrated Verification Thresholds & Missing Perceptual Gate**
+   - **Evidence:** Because no real edited HD output has completed, `renderer/hd_verify.py:regional_checks` thresholds (color `0.008`, material `0.015`, frequency `0.012`, low-drift `0.006`, contribution `0.00035`) have no independent full-graph calibration or perceptual judgement evidence.
+
+### Path to Gate Closure
+Reduce real-graph gfx1201 peak adapter memory safely below 13,500 MiB (leaving WDDM headroom), demonstrate accepted edited HD portraits end-to-end in WebView2, then execute the 50+ render/60 s scrub soak, OS sandbox + signed offline installer/custody packaging, and independent threshold/perceptual calibration.
+~~~
+
+### Round 18 — DeepSeek V4.1 Flash
+
+Recovered from the retained Sprint 3–4 council command output. The provider produced no visible review. The saved transport output follows.
+
+~~~text
+OpenRouter cost USD 0.001155852
+file:///C:/Users/offic/ChronoMorph-Studio/scripts/council.mjs:43
+if (!answer) throw new Error("The reviewer returned no usable text (" + (data.choices?.at(0)?.finish_reason ?? "unknown") + ").");
+                   ^
+
+Error: The reviewer returned no usable text (length).
+    at file:///C:/Users/offic/ChronoMorph-Studio/scripts/council.mjs:43:20
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v26.13.1
+~~~
+
+### Round 19 — DeepSeek V4.1 Flash
+
+Recovered from the retained Sprint 3–4 council command output.
+
+~~~text
+OpenRouter cost USD 0.0016734
+**Score: 4.0 / 10**
+
+Per AGENTS.md this is below 5.0: a real-user (solo workstation) blocker remains, plus a physical/native GPU budget violation.
+
+**Decisive blockers**
+
+1. **Adapter ceiling violated on the real edited-portrait run.** Latest browser run sampled 13,526 MiB against the 13,500 MiB hard ceiling (`CEILING`). `MemoryMonitor.poll` raises `VideoMemoryError` past `peak > CEILING`, so the run that "completed at least one step" did so with the guard tripping/being masked, and the only returned frame was the frozen parametric fallback. No accepted edited portrait, warm latency, or full-graph calibration exists. This is a solo-user blocker — the product's headline path has never succeeded end-to-end.
+
+2. **Software token/budget substitution for a hardware gate.** The only successful 16-step SDXL run used "stand-in text and image embeddings" in a component test, with sliced attention + sequential CFG and lowered reserve/Torch peaks (13,269 MiB sampled, 9,022 MiB Torch). That is a component test, not the product path; it does not clear the ceiling on the real graph, and does not establish Tier 1 fidelity (`<=0.035` held-out RMS) on genuine embeddings.
+
+3. **`SequentialCfgUnion.forward` is a correctness-shaped shortcut, not verified equivalence.** It concatenates negative/positive halves into one tensor and returns a 2-tuple. There is no executed evidence that this reproduces the frozen Tier 1 revision's numerics or preserves ControlNet-Union conditioning ordering through `super().forward`. On GPU this is exactly where the two fused-backend invalid-value errors occurred; math-only unsliced exceeded budget. So the working path is the least-validated one.
+
+4. **Regional/threshold gates uncalibrated.** `hd_verify.regional_checks` and `shape_metrics` implement real held-out RMS and regional fidelity logic, but there is no independent threshold calibration or perceptual judgement evidence. The frozen revision, protected-pixel, and four-anchor (`133, 362, 6, 197`) checks are executed only against the fallback/synthetic path, not an accepted HD edit.
+
+**Not blockers (correctly scoped, executed):** SHA-256 asset verification, TS/lint, 26 npm + 13 Python tests including real CPU SFace 112×112 and the live Python HTTP boundary, 7 integration tests, native build 0 warnings with WebView2 158.0.4370.45 no-edit HD pixels, signed slider ticks/neutral bytes/cancel/stale revisions, and the isolated RX 9070 XT / gfx1201 / 16,304 MiB / matched LUID 12d58 evidence with FP32 VAE 1268/3750 MiB.
+
+**Still open (correctly declared):** signed installer/hash-locked wheels, OS GPU sandbox, physical display latency, concurrent 50+ soak, depth/side-view and native camera/export qualification, and calibration/custody release gates. The Python socket audit covers outbound calls but is not the OS sandbox.
+
+To reach 10.0: a real edited-portrait run must complete under 13,500 MiB with genuine embeddings, clear published regional/hold-out RMS thresholds on the frozen Tier 1 revision, and then the distinct signed custody and calibration gates must pass.
+~~~
+
+### Round 20 — Claude Sonnet 5.5
+
+Saved command transcript from council-20-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.032542
+At line:2 char:1
++ node scripts/council.mjs sonnet .tmp_agy_prompt.txt 2>&1 | Tee-Object ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.032542:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**CROSS-EXAMINATION: ChronoMorph Studio release evidence**
+
+**Opening statement:** Strong exhibit, but the defense has submitted a transcript that contradicts its own headline. Let me proceed in order.
+
+---
+
+**1. The 60 Hz scrub numbers are the smoking gun.**
+- "Zero frames over 33 ms" appears in the single-job native compositor feedback.
+- The soak says otherwise: **14 submit-to-present samples >33.4 ms, worst latency 1000.759 ms, scrub p99 = 1000.600 ms.** A one-second stall is a visible freeze, not jitter.
+- The per-run `present-p95` column (≈9.7 ms) and the "app p95/p99 0.200 ms" figures flatter the result by measuring the wrong thing. The p99 of 1000 ms is the real number.
+- 14 out of 323,097 is a small fraction, but you didn't explain the cause. Is it a WDDM TDR-adjacent stall, a job-boundary hiccup (model load or release_gpu with `clear_blas`), or a window-state artifact? Unexplained tail outliers coinciding with a test that **disables native window occlusion** are suspicious. Tell me when they occur.
+
+**2. Cranial RMS: the gate is nearly touched.**
+- Max 0.034409 against a 0.035 limit. That's 1.7% headroom, and run 39 nearly failed. Runs 4, 36 and 48 sit at 0.0337 to 0.0338.
+- The distribution is bimodal (0.0015 to 0.008 vs 0.027 to 0.034), with identical repeated values like 0.027568 (×12) and 0.008081 (×9). This suggests deterministic seeds or a cached path, so "50 independent renders" is really a handful of distinct outcomes. A threshold with this little margin on a **single synthetic source** is not evidence of generalization.
+- The rejected candidate showed drift 0.0920, so the gate does discriminate. Good. But the margin on accepted runs worries me.
+
+**3. Acceptance fixture is tiny.**
+- Confusion matrix TP2/TN3/FP0/FN0 is five samples. A perfect score on five items proves nothing statistically. The identity swap similarity of 0.189 vs threshold 0.55 is a comfortable gap, but one swap is an anecdote.
+- Accepted SFace min 0.986 vs a 0.55 floor is so far above the threshold that it's likely not tuned against realistic hard cases.
+
+**4. Sandbox and token claims.**
+- Credit: capability-free token, one-process bounded Job Object, network denial, second-process denial, `restricted_socket_attempts=0`, and the new `IsProcessInJob` assertion closing the gap between spawn and assignment. That hunk is the right fix.
+- Prosecution points:
+  - "Network denial: **timeout** to confirmed listener" is a timeout, not an explicit refusal. A filter that drops packets and a listener that is simply slow look the same. Show me the failure mode distinguishing them.
+  - The check runs *after* the child exists. Was it created suspended, or can it execute before assignment? If it wasn't `CREATE_SUSPENDED` or created via a job-attached attribute list, there's a window.
+  - The token error-message rename ("decoder" → "child") is cosmetic, fine, but confirms the sandbox is now generic. Is the integrity level and AppContainer status proven, or only "no capabilities"? Zero capabilities is not the same as low integrity.
+  - Peak committed 14.5 GB in a restricted process: is the Job memory limit set, and what is it?
+- "19 verifier-owned raster copies zeroed" is good hygiene. The `owned.callback(registered.fill, 0)` hunk is the right kind of fix, but a callback on the cleanup path must also run on exceptions. One line of diff doesn't show that.
+
+**5. Memory and leak discipline.**
+- Torch allocated/reserved = 0 on 50/50 jobs, baseline drift 3553 → 3550 MiB: **airtight.** Clean.
+- But the baseline wobbles between 3526 and 3553, with a bimodal pattern. Minor, and plausibly the compositor.
+- The refactor moves the denoiser to CPU placement with hooks (`assert_module(unet, CPU, FP16)`), and `del` plus `release_gpu(clear_blas=True)`. I want proof `placement.release()` runs in a `finally`. Otherwise one exception leaks.
+- Elapsed p95 of 54 s per render with 3 stages of CPU↔GPU shuttling is slow but honest.
+
+**6. Test hygiene.**
+- Runs 1 and 12 and the first wall time (61.8 s) show warm-up, fine.
+- The soak is a **developer-host, one synthetic source, one edit family**. Not a release matrix. "local release evidence" overstates it.
+- The caption has a mojibake character (`�`) in "Generated HD illustration � local ROCm...". **That is a UTF-8 encoding bug in shipped UI text.** For a product demanding gallery polish, that's a defect.
+
+**7. Design review (the diff is all I have).**
+- Good: `backdrop-filter: blur(22px) saturate(180%)`, shared glass token with specular plus ambient shadows, clamped padding, grouped inspector, age ticks, and `rangeFill` anchored fills. Consistent surface language.
+- Concerns:
+  - No `-webkit-backdrop-filter` fallback and no `@supports` or reduced-transparency fallback. Under WebView2 it's fine, but accessibility needs a solid fallback.
+  - The context line `button.clear { border-color: #746158; color: #efc9b8; }` is a warm brown/salmon in a supposedly **baby-blue on frosted white** system. That's palette drift.
+  - Blur 22 px on five large panels stacked over a WebGL canvas is exactly the kind of cost that explains scrub tail latency. Test it by disabling the blur and re-running.
+  - "Wrinkles" and "pigment" sliders sit in "Skin & Aging" with seven fields, so the group is overloaded. No screenshot evidence was given, so I can't confirm baby-blue.
+  - `rangeFill` has no guard when `maximum === minimum` (division by zero → NaN).
+
+---
+
+**Verdict:** Engineering discipline is real: strict gates, zeroed buffers, verified Job assignment, cl
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 21 — Gemini 4 Neon
+
+Saved command transcript from council-21-neon.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.04833
+At line:2 char:1
++ node scripts/council.mjs neon .tmp_agy_prompt.txt 2>&1 | Tee-Object - ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.04833:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+file:///C:/Users/offic/ChronoMorph-Studio/scripts/council.mjs:56
+if (!answer) throw new Error("The reviewer returned no usable text (" + (data.choices?.at(0)?.finish_reason ?? 
+"unknown") + ").");
+                   ^
+
+Error: The reviewer returned no usable text (length).
+    at file:///C:/Users/offic/ChronoMorph-Studio/scripts/council.mjs:56:20
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v26.13.1
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 22 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-22-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.0037914
+At line:2 char:1
++ node scripts/council.mjs deepseek .tmp_agy_prompt.txt 2>&1 | Tee-Obje ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0037914:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# ChronoMorph Studio — Endgame Persona Review
+
+**"THE CYNICAL CHAOS & EDGE-CASE ASSASSIN"**
+
+---
+
+Alright, let's cut the throat here. You submitted a **receipt stack**, not a build. That's a tactical mistake—I asked for a build, you gave me a candlelit museum tour with a bow on top. But whatever, I'll take the bait. Let's see how badly I can shatter this thing.
+
+## 1. The `rangeFill` Helper — Tries to be Cute, Forgets Its Job
+
+```ts
+const percent = (tick: number) => (tick - minimum) / (maximum - minimum) * 100 + "%";
+return { "--fill-start": percent(Math.min(value, anchor)), "--fill-end": percent(Math.max(value, anchor)) } as CSSProperties;
+```
+
+**Trap 1 — `minimum === maximum`.** Slider gets pinned to a single-value range (age 85, single-gender toggle, whatever). `maximum - minimum = 0`. Division by zero returns `Infinity` or `NaN`. CSS custom property becomes `"Infinity%"` or `"NaN%"`. Browsers silently drop the prop, fill bar collapses to zero width. **No crash, no console warning.** You ship a UI regression to production and never know.
+
+**Trap 2 — `value` outside `[minimum, maximum]`.** Bleeding-edge slider with a stale persisted value from a previous schema migration. `Math.min(value, anchor)` clamps one side, `Math.max` clamps the other, but the *percent* calc doesn't clamp. You get `"--fill-start: 240%"` and the fill bar leaks out of its container. Fast-look says "rendering bug," you spend 4 hours in DevTools for a one-line fix.
+
+**Trap 3 — non-monotonic anchor.** If someone later changes `anchor` semantics to be *above* `value`, your `Math.min/Math.max` silently flips which edge gets `fill-start`. The bar inverts. No error, no test catches it because the test only checks `value >= anchor`.
+
+**Trap 4 — TypeScript.** `as CSSProperties` is a **lie**. You're casting a plain object with string-index keys, and TS happily eats it. `CSSProperties` doesn't know about custom props, so this cast is a sledgehammer to shut the compiler up. Fine in practice, but "type-safe" it is not.
+
+**Verdict:** Survives happy-path. Fails silently on every edge. **6.5/10.**
+
+---
+
+## 2. `inspectorGroups` as `as const` — The Frozen Lie
+
+```ts
+const inspectorGroups = [...] as const;
+```
+
+`as const` gives you literal types on the *arrays*, yes. But the fields are just strings. Nothing prevents a downstream `for (const f of group.fields)` from iterating over a string that no longer exists in the underlying controls map. You want real safety? Define a union type `type ControlField = "cheek" | "definition" | ...` and derive the arrays from it. Otherwise someone deletes `"density"` from the control registry, the inspector still renders a dead slider, and the user drags it to zero effect.
+
+**Trap 5:** Render the inspector with a control field that no longer exists → silent no-op slider. **Nothing in your test suite catches this.** I'd bet money.
+
+**Verdict:** Cosmetic type safety. **5/10.**
+
+---
+
+## 3. `DecoderSandbox.cs` — Good Job, One Cheap Shot
+
+```csharp
+if (!inJob) throw new InvalidOperationException("The child was not assigned to its bounded Job Object.");
+```
+
+The `IsProcessInJob` check is a **genuinely good defensive move**. Credit where it's due — you're verifying the Job Object actually took, not just that `AssignProcessToJobObject` returned true. That's the kind of paranoia I respect.
+
+But then:
+
+```csharp
+if (Marshal.ReadInt32(buffer) != 0) throw new InvalidOperationException("The child token has unexpected capabilities.");
+```
+
+**Trap 6 — TOCTOU on a capability token.** You read the token once. Between the read and the actual restricted-process launch, the token is still settable by anyone with `TOKEN_ADJUST_PRIVILEGES` on the child. You need `DuplicateTokenEx` + `SetTokenInformation(TokenIntegrityLevel, ...)` in a **single atomic sequence**, or `CreateRestrictedToken` with a `DISABLE_MAX_PRIVILEGE` flag at launch. The check-then-use pattern on a mutable privileged resource is the kind of thing that ends up in a CVE.
+
+I don't know your full sequence from the hunks shown, so maybe you already do this. But the fact that this assertion is your *only* line of defense visible here is a red flag.
+
+**Trap 7 — `Marshal.ReadInt32(buffer)` without aligning or length-checking.** If `buffer` is a `byte[]` allocated with 1 byte, `ReadInt32` reads past the end. Allocator-dependent; on some heaps you get garbage; on others, access violation. Narrow, but real.
+
+**Verdict:** Real effort, one probable TOCTOU, one micro-trap. **7.5/10.**
+
+---
+
+## 4. `hd_graph.py` — The Interesting One
+
+This is where you actually did something worth reviewing.
+
+```python
+adapter_processors = {
+    name: processor for name, processor in unet.attn_processors.items()
+    if isinstance(processor, IPAdapterAttnProcessor2_0)
+}
+if not adapter_processors:
+    raise RuntimeError("The denoiser is missing its learned IP-Adapter processors.")
+```
+
+**Good.** Fail-fast when the IP-Adapter isn't wired. That's the correct behavior — silent fallback to a plain UNet would produce *plausible but wrong* renders. You chose loud death over quiet drift. Respect.
+
+```python
+pipe.enable_attention_slicing(1)
+unet.set_attn_processor(unet.attn_processors | adapter_processors)
+del adapter_processors
+```
+
+**Trap 8 — ordering assumption.** You call `enable_attention_slicing(1)` *then* restore the adapter processors. If `enable_attention_slicing` is a no-op when slicing is already enabled (common pattern in Diffusers), fine. But if it *re-installs* generic processors unconditionally in a future Diffusers version, your `|` merge will overwrite the detached processors with the generic ones, and your sanity check above (`not adapter_processors`) already passed. **Silent regression on dependency upgrade.** Pin the diffusers version or assert *after* the merge.
+
+**Trap 9 — `unet.attn_processors | adapter_processors`.** This is dict union. Python 3.9+. If you're running 3.8 anywhere in CI or a user environment, `TypeError`. I assume you're 3.10+ given the rest of the stack, but this is exactly the kind of thing that bites in a "we support Python 3.8" enterprise install.
+
+**Trap 10 — `placement = DenoiserPlacement((unet, union))` then `add_hook_to_module` *after* `assert_module(unet, CPU, FP16)`... wait.**
+
+Look at the order again:
+
+```python
+placement = DenoiserPlacement((unet, union))
+add_hook_to_module(unet, placement)
+add_hook_to_module(union, placement)
+assert_module(unet, CPU, FP16)
+assert_module(union, CPU, FP16)
+```
+
+The comment block above says *"Diffusers installs generic processors during slicing. Restore the learned adapter projections..."* and then you move modules back to CPU. If `assert_module` is validating device+dtype **after** placement hooks are wired, and placement hooks do device migration lazily on forward, then this assertion is checking the *pre-forward* state. Fine. But if `add_hook_to_module` triggers a `.to(...)` eagerly in some code path, you've just told torch to move weights to CPU and immediately asserted they're on CPU — a tautology. I can't tell without `assert_module`'s source. That's a **review-blocking ambiguity**.
+
+```python
+placement.release()
+del pipe, unet, union, placement, scheduler, maps, result, tokens, pooled, features
+del tensor, latent_cpu, generated_latent
+release_gpu(clear_blas=True)
+```
+
+**Good.** Explicit tuple deletion + `clear_blas` on the ROCm path. This is exactly how you avoid the classic "torch says it freed 11 GB but the driver says 0 bytes returned" dance. The VRAM soak evidence (`torchFinalAllocatedBytes: 0, torchFinalReservedBytes: 0`, 50/50 clean endings) backs it up. Real engineering.
+
+**Trap 11 — `del` doesn't guarantee GC.** If any of those names is captured in a closure or a traceback frame still alive in a log handler, the `del` is a no-op for memory. The traceback from any earlier exception during the run would hold `result`, `tokens`, etc. reference-chained. The 50/50 clean result *in the happy path* proves nothing about the exception path. **Kill a job mid-denoise and check VRAM.**
+
+**Verdict:** The best code in the diff. Still has two version-coupling landmines and one unprovable-on-exception-path cleanup. **7/10.**
+
+---
+
+## 5. `hd_verify.py` — The Line That Does Nothing
+
+```python
+owned.callback(registered.fill, 0)
+```
+
+This is a regression test **dressed as production code**, or production code **dressed as a test hook**. Which is it? Because if it's production, you've got a callback wired into the verifier that zeroes "registered fill" — whatever that is — on every verify. That's a side effect in a verification path.
+
+**Trap 12 —
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 23 — Claude Sonnet 5.5
+
+Saved command transcript from council-23-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.030808
+At line:2 char:1
++ node scripts/council.mjs sonnet .tmp_agy_prompt.txt 2>&1 | Tee-Object ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.030808:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**VERDICT FROM THE BENCH**
+
+The craft is strong, but the evidence file contains admissions against interest that you can't wave away. I'll go through them in order.
+
+**EXHIBIT A: The headline you buried**
+
+"50 consecutive accepted ROCm renders" is true, but your own summary shows:
+- 60 Hz scrub p99 of **1000.600 ms**, with a worst submit-to-present latency of **1000.742 ms**. That is a one-second freeze on a surface whose whole premise is real-time scrubbing.
+- 17 submit-to-present samples over 33.4 ms.
+- Animation gaps over 250 ms in 7 of 50 jobs (jobs 1, 2, 7, 9, 14, 18, 19), up to 26 per job. That's a pattern, not noise.
+- "Root cause unconfirmed."
+
+Honest reporting earns credit. The per-job p95 of 9.7 ms is real, but a p95 can't hide a 1-second stall from a user. The gaps span multiple HD phases, so it isn't one denoising bug. My suspects are GPU contention with the compositor under WDDM, a TDR-adjacent scheduling stall, or the Chrome window being throttled despite the "visible and focused" report. You disabled native window occlusion for the test, which means the test environment is already not the product environment. Until you bisect it, I count it as an open defect, not a footnote.
+
+**EXHIBIT B: Cranial drift ceiling**
+
+The max cranial RMS is 0.034656 against a 0.035 limit, so run 16 passed with **1% headroom**. Several runs sit at 0.0334 to 0.0340. That cluster against a hard threshold suggests the gate is being brushed, not comfortably cleared. A threshold-hugging distribution plus a deterministic-looking repeat of values (0.027568 appears about 20 times, 0.008081 about 10) tells me seeds or inputs are collapsing to a few modes. Fifty runs that are really about six distinct outcomes is weaker coverage than "50" implies.
+
+**EXHIBIT C: Security posture**
+
+Genuinely good:
+- Capability-free token plus a one-process bounded Job Object.
+- Network denial confirmed against a live listener (not merely "no error"), and `restricted_socket_attempts=0`.
+- A second-process denial and 24 verified assets.
+- 19 verifier-owned raster copies zeroed on both acceptance and rejection.
+- The new `IsProcessInJob` check closes a real TOCTOU-style gap, where a child that escapes assignment would otherwise run unbounded.
+- The confusion matrix includes a true negative for identity swap (similarity 0.189) and a cranial warp, not just happy paths.
+
+Cross-examination:
+- The confusion matrix is **5 fixtures**. TP 2 / TN 3 is a smoke test, not a classifier validation. Don't print "FP 0 FN 0" as if it means something statistically.
+- Zeroing is asserted, but nothing shows it was verified post-hoc, and the compiler or allocator may elide dead stores.
+- The `peak_committed_bytes` of 14.5 GB for a restricted process is large. Is the Job Object memory cap above that, or absent?
+- "Developer-host GPU route" means the GPU sandbox canary is not the same trust boundary as the production render path. State plainly what the real render process can reach.
+
+**EXHIBIT D: The diff**
+
+- The `try/finally` with `placement.release()` is correct, since the release now happens on exception.
+- Replacing the hardcoded `16` step check with `int(NOMINAL_STEPS * STRENGTH)` is fine (30 × 0.55 = 16.5, truncated to 16). But your soak reports **nine realized steps**, not 16, and the trace shows `289…33`. Something differs between this diff and the soak path. Either the scheduler remaps, or the diff isn't what ran. Reconcile that.
+- Explicit `del` of `latent_cpu` and `generated_latent`, plus `clear_blas=True`, matches the clean baseline return (3610 → 3547 MiB). Good. Note that baseline drifts by about 60 MiB. That's fine, but it is a drift.
+- The failing-closed `result` check happens after `finally`, which is sound.
+
+**EXHIBIT E: Design**
+
+The CSS is where I'm least satisfied. Real credit for the `@supports` fallback and `prefers-reduced-transparency`, which is more than most shops do. But:
+- I see `var(--glass)`, `--specular` and `--ambient`, and **no baby-blue anywhere in the hunk**. The existing context line uses a brown-ish `#746158` and `#efc9b8` for `.clear`. That is a warm palette, not frosted white and baby-blue.
+- The fallback is flat `#fff`, which loses the blue tint and the depth cues entirely.
+- No evidence of contrast ratios, focus rings or screenshots. "Gallery DOM" passing is not visual proof.
+- `blur(22px) saturate(180%)` on five stacked panels while the GPU renders is a plausible cause of the compositor stalls in Exhibit A. Test the scrub with `backdrop-filter` off before blaming ROCm.
+
+**What is airtight**
+- Cancellation returns adapter memory (3231 → 3164 MiB).
+- Zero Torch allocated or reserved bytes across all 50 jobs.
+- Median baselines stay flat across 27,528 WDDM samples, so there is no leak trend.
+- All eight standard commands pass, and the failure modes are honestly disclosed.
+
+**Score: 7.6 / 10.0**
+
+Security and memory discipline are near 9. The unexplained 1-second stalls, the threshold-hugging and clustered results, the thin classifier fixture set, and a stylesheet that doesn't show the promised baby-blue glass cost the rest. Bisect the stalls with backdrop-filter disabled, widen the fixtures, and this clears 9.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 24 — Gemini 4 Neon
+
+Saved command transcript from council-24-neon.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.073233
+At line:2 char:1
++ node scripts/council.mjs neon .tmp_agy_prompt.txt 2>&1 | Tee-Object - ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.073233:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+### 1. RX 9070 XT (`gfx1201`) ROCm VRAM Envelope & Memory Hygiene
+* **Native Restricted Fixture:** Peak **11,349 MiB** (baseline 3,232 MiB; denoising peak 11,349 MiB; decoding 9,674 MiB; verifying 5,674 MiB). Headroom below the 13,500 MiB ceiling is **2,151 MiB**.
+* **50-Run Concurrent Soak:** Peak **10,852 MiB** (mean 6,824.67 MiB; headroom **2,648 MiB**). Decile baseline medians (`3578 -> 3539.5 -> 3534 -> 3533.5 -> 3545 MiB`) confirm **zero WDDM/ROCm allocation drift** across 27,528 samples.
+* **Reclamation & Teardown:** `torchFinalAllocatedBytes = 0` and `torchFinalReservedBytes = 0` across 50/50 soak jobs and the native fixture. Active-denoise cancellation cleanly returned adapter memory (`3,231 MiB -> 3,164 MiB`). The `finally: placement.release()` guard, explicit tensor deletion, and `release_gpu(clear_blas=True)` are structurally sound.
+* **Verdict:** **PASS.** Memory physics are tight and leak-free.
+
+---
+
+### 2. CPU/GPU Tensor Placement & Compute Conditioning
+* **Offload Discipline:** Text features (`1.128 s`) and ViT-H features (`1.636 s`) execute on CPU, keeping the RX 9070 XT free for the UNet/ControlNet denoising graph (`torch_allocated_mib=6187`, `torch_reserved_mib=6456`).
+* **SDPA & Step Budget:** `SDPBackend.MATH` enforces `finiteFP16: true` determinism on `gfx1201`, and the diff replaces hardcoded `30 * 0.55 = 16` steps with `NOMINAL_STEPS * STRENGTH` yielding **9 realized steps** (`289..33`). Even at 9 steps, wall-clock `elapsedP95Ms` is **54,978 ms** (with Run 20 spiking to **65,199 ms**, +11.5 s above median). That variance indicates WDDM scheduler preemption or unprofiled host/device synchronization stalls.
+* **Sandbox Enforcement:** `IsProcessInJob` verification in `DecoderSandbox.cs`, `restricted_socket_attempts=0`, `secondProcessDenied=true`, and zeroing of 19 verifier-owned raster copies are airtight.
+
+---
+
+### 3. Biometric & Procrustes Conditioning (`SFace` / Cranial RMS)
+* **Offline Canary:** Confusion matrix `TP=2, TN=3, FP=0, FN=0`. Rejects identity swap (`0.189492 < 0.55`) and cranial/anchor corruption (`0.091953`, `0.099173 > 0.035`).
+* **Soak Drift Exposure:** While `SFace` stays locked (`min 0.986237`), **cranial RMS is riding the cliff edge of the `0.035` rejection gate**.
+  * Run 16 hit **`0.034656`** — a margin of **`0.000344` (0.98%)** from outright failure.
+  * Ten of the 50 runs exceeded `0.0334` (`0.033433` to `0.034656`), oscillating bimodally against runs at `0.001491–0.008081`.
+  * Passing 50/50 with a 3.4e-4 margin is not stable Procrustes conditioning; it is statistical luck waiting for a single seed perturbation to trigger a false rejection.
+
+---
+
+### 4. 16.67 ms (60 Hz) Render Physics — Critical Failure
+* **Native WebView2 Preview:** Acceptable. App `workP95 = 0.200 ms`, compositor presentation `p95 = 9.765 ms`, `p99 = 9.980 ms`, `over33Ms = 0` (though `maxMs = 22.695 ms` still breaches a single 16.67 ms frame).
+* **Concurrent Chrome 60 Hz Scrub Soak:** **Catastrophic frame-pacing breakdown.**
+  * **60 Hz scrub `p95 = 16.900 ms`** — already over the 16.67 ms budget.
+  * **60 Hz scrub `p99 = 1000.600 ms`** — a **60x** violation of the 60 Hz frame envelope.
+  * **Worst submit-to-present latency: `1000.742 ms`** (17 samples `> 33.4 ms`).
+  * **134 animation stalls `> 250 ms`** concentrated across 7 jobs (`{"1":25,"2":4,"7":25,"9":15,"14":26,"18":13,"19":26}`).
+  * **"Root cause unconfirmed."** Shipping unconfirmed 1-second compositor freezes under WDDM/ROCm contention is unacceptable.
+* **Compositor Bloat Added in Diff:** `workstation.css` introduces `backdrop-filter: blur(22px) saturate(180%)` across five persistent UI surfaces (`.topbar`, `.source-panel`, `.adjustments`, `.timeline`, `.loupe`). A 22 px Gaussian backdrop blur forces multi-pass GPU render-target readbacks on every compositor frame—directly competing with ROCm compute queues and WebGL2 scrub on the same `gfx1201` command processor.
+
+---
+
+### Summary Verdict
+VRAM containment and leak hygiene on `gfx1201` are exemplary. However, **1,000.6 ms p99 scrub freezes with an unconfirmed root cause**, **22 px `backdrop-filter` compositor bloat**, and **cranial RMS hovering 0.000344 below the 0.035 rejection ceiling** disqualify this build from top marks.
+
+**Score: 7.8 / 10.0**
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 25 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-25-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.001278207
+At line:2 char:1
++ node scripts/council.mjs deepseek .tmp_agy_prompt.txt 2>&1 | Tee-Obje ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.001278207:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Alright, let me actually read this goddamn wall of evidence before I start sharpening knives.
+
+**The Good (grudgingly):**
+
+You actually ran all eight commands and they're all zero. That already puts you ahead of 90% of the "trust me bro" builds I get handed. Native build 0 warnings/0 errors, 26/26 TS tests, 15/15 pytest, 7/7 integration. Fine.
+
+The ROCm memory discipline is the thing I want to break and can't: 50/50 jobs ended with `torchFinalAllocatedBytes: 0` and `torchFinalReservedBytes: 0`, and the cancellation test shows adapter memory actually *returning* (3231 → 3164 MiB). That's the hardest thing to fake in a PyTorch diffusers pipeline and you didn't fake it. Run 1 proof shows `torch_allocated_mib=6187 torch_reserved_mib=6456` mid-flight, then zero at the end. That `finally: placement.release()` plus `release_gpu(clear_blas=True)` is doing real work, not vibes.
+
+The verifier evidence is what actually makes me sit up. You have a **confusion matrix**: TP:2, TN:3, FP:0, FN:0. You have an independent *rejection* path — identity swap at 0.189492 and cranial warp drift 0.091953 exceeding your 0.035 threshold, and passthrough rejected. That means your accept criteria aren't just "does it look nice," there's a falsifiable boundary and you tested the wrong side of it. The 19 zeroed raster copies after both acceptance *and* rejection is the kind of paranoia I usually have to demand people add. You added it yourself. Fine.
+
+The sandbox canary is legit: capability-free token, one-process bounded Job Object, `secondProcessDenied: true`, `restricted_socket_attempts=0`, network denial confirmed via timeout to a confirmed listener. And the new `IsProcessInJob` check in DecoderSandbox.cs is exactly the right hole to plug — you were trusting the assignment instead of verifying it. Good.
+
+The CSS `@supports not (backdrop-filter)` and `prefers-reduced-transparency` fallbacks show someone thought about the boring users. Rare. Appreciated.
+
+**The Ugly (now the fun part):**
+
+**One:** `presentationMaxRunP99Ms: 9.892` is beautiful. `60 Hz scrub p95/p99 16.900/1000.600 ms` is a **1000ms p99** on the scrub thread. And you have **17 submit-to-present samples >33.4ms with a worst latency of 1000.742ms**. You wrote that down yourself. That's a full second of a frame being late during live scrubbing under denoising load. Not in the native path — in the Chrome 60 Hz concurrent path. You're getting away with it because your *renders* are lossless-checked and correct, but a user scrubbing during an HD job will feel that hitch. It's real and it's in your own data.
+
+**Two:** `Animation gaps >250 ms by job {"1":25,"2":4,"7":25,"9":15,"14":26,"18":13,"19":26}` and then — my favorite line in this whole document — **"Root cause unconfirmed."** 26 stalls over 250ms on job 19 and job 14, and you shipped that as a footnote. That's not a footnote, that's a bug report. Either the occlusion disable isn't catching everything, or the compositor is starving the Chromium window during denoise, or scheduler priority is being stolen. "Unconfirmed" is not a root cause. You don't get to hand me 179,845 display intervals and then shrug at the 17 that are a full second late.
+
+**Three:** `candidate cranial drift 0.091953 exceeded 0.035` in the acceptance fixture, but your soak shows `Cranial RMS max 0.034656` in run 16 — that's 0.000344 from your failure threshold. 34 millithou from the wall. On a 50-run soak. With n=50 you have zero statistical power to say you're not going to cross 0.035 on run 51 under slightly different thermal or driver conditions. Your rejection test proves the *mechanism* works, but your margin is a hair. I want a margin study, not a single max value and a hope.
+
+**Four:** `restricted_process_exit=0x00000000 peak_committed_bytes=14566432768` — 14.5 GB committed for a native preview process. And `admissionHeadroomMiB: 15419`. You're one leak away from an admission failure on a machine with less VRAM. The peak VRAM is 11,349 MiB out of ~18,651 MiB effective. That's fine for a 16GB card, not fine for a 12GB card, and the code will just... admit and die? Where's the graceful degradation story when headroom < peak?
+
+**Five:** `restricted_socket_attempts=0` is great, but where's your positive control that the socket *would* have been attempted if you hadn't restricted it? Zero attempts on a sandbox that never tries is a tautology. You need the canary that *tries* to reach out and gets told no, otherwise you've proven the sandbox does nothing because nothing needed doing.
+
+**Six:** `min ROI model contribution 0.001160` against a `>= 0.00035` floor is a 3.3× margin — good. But `SFace min 0.986237` against a `>= 0.55` floor is a **1.79× margin over a threshold you set 79% below your actual minimum**. Either your floor is so loose it's not testing anything, or you have no adversarial identity case in the soak. The identity swap test hit 0.189, which is fine, but that was one synthetic swap. Where's the *near-miss* swap — 0.5–0.6 range — that proves the 0.55 boundary is where you think it is?
+
+**Seven:** No NaN injection in the actual soak. You talk a big edge-case game and your `isfinite()` check is there, but I don't see a test that deliberately feeds a NaN latent, a zero-variance control map, or a degenerate crop and verifies the rejection path *fires* with the right diagnostics. `finiteFP16: true` in the canary is a *health check*, not an adversarial test.
+
+**Eight:** `wall-ms` medians are ~53,000ms with a `elapsedP95Ms: 54978`. Run 20 is 65,199ms — a 19% outlier with no flagged cause. A single 20-second regression on a soak job and no note. That's the kind of thing that compounds.
+
+**The verdict:**
+
+This is not a toy. The memory lifecycle, the verifier boundary, the sandbox, and the fact that all eight commands are actually green with real numbers behind them — this is a build that someone bled on. I tried to find the fake and I couldn't find the main one.
+
+But you gave me:
+- A 1000ms p99 scrub stall under load **you documented and didn't fix**.
+- 26 animation gaps >250ms per job in the worst case with **"root cause unconfirmed"** written in your own hand.
+- A 0.034656 vs 0.035 acceptance margin on a 50-run soak **with no headroom analysis**.
+- `SFace >= 0.55` that your actual data clears by ~80% **and no near-miss adversarial test to justify the floor**.
+- A canary `0 socket attempts` **with no positive control**.
+- Zero NaN/degenerate-input injection **in the soak**, only in the unit fixture.
+
+The native path is genuinely strong. The Chrome concurrent path has a documented, unresolved latency hole you're papering over with "loss-checked correctness." Correct pixels at 1000ms of latency is still a bad product.
+
+**Score: 8.1 / 10.0**
+
+You earned the 8. The −1.9 is for shipping a soak report where the most alarming line is literally `Root cause unconfirmed`, a p99 scrub latency that would get you roasted in review, and a verifier margin so thin that one thermal event from now you're failing jobs in production with no idea why. Fix the scrub stalls, run the NaN injection for real, add the near-miss identity case, prove the socket canary fires, and do a margin study — then come back and I'll give you the 9.5.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 26 — Claude Sonnet 5.5
+
+Saved command transcript from council-26-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.04313
+At line:2 char:1
++ node scripts/council.mjs sonnet .tmp_agy_prompt.txt 2>&1 | Tee-Object ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.04313:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# ChronoMorph Studio: Final Review (Zero-Trust Prosecutor & Design Director)
+
+I'm ruling only on the evidence supplied. I could not re-execute anything, and I could not verify the manifest hash `c9a6d312…80cf` against any artifact. It is a claim, not proof.
+
+## Verdict: NOT RELEASABLE as claimed. Conditional pass after the blockers below.
+
+## Release blockers
+
+**B1. The fault-injection evidence contradicts the safety claim.**
+The log reads "Live RX 9070 XT fault injection: The denoising phase did not follow the specified finite step sequence." Elsewhere the NaN probe is described as rejecting before decode with zero Torch bytes left. Those two statements are incompatible unless the first is the expected rejection message. As written, it reads as a failed live probe.
+- **Required:** the raw fault-injection transcript showing the injected fault, the exact rejection code path, an exit status, and a post-state with zero allocated and reserved bytes. Also a negative control showing the same probe passing on a clean run.
+
+**B2. There is no native restricted production-path soak.**
+The 50-run soak used the Chrome developer host. The release uses WebView2 with inherited pipes and a capability-free AppContainer worker. The document admits this does not count. The native evidence is a single edited run, plus a pilot that failed the scrub gate on a 30 Hz monitor.
+- **Required:** 50 consecutive accepted renders on the release executable, in the AppContainer with the Job limit, on the stated 2560×1440 @ 300 Hz display. Include per-run peak memory, presentation p95/p99, and zero residual Torch bytes.
+
+**B3. Memory headroom is dangerously thin and the data are inconsistent.**
+- Chrome soak peak is 11,081 MiB. Native peak is 11,349 MiB. The worker monitor ceiling is 13,500 MiB. The native trace shows `peak_committed_bytes=14,566,432,768` (about 13.9 GiB), which exceeds that ceiling if the two figures are comparable. They may measure different things (commit versus WDDM dedicated), but the evidence doesn't say so.
+- The source shows `limit = (CEILING - max(1750, used) - 1200)`, with magic constants and no derivation.
+- Baselines are inconsistent (2,491 MiB first, 3,798 MiB last, and medians of 3,344 to 3,796). That is baseline drift of about 1.3 GiB across the soak, which smells like a leak or fragmentation. Peaks step up at run 4 and run 18 and never come back down.
+- **Required:** an explanation of commit versus WDDM figures, and a leak analysis showing the baseline drift is the OS or other processes. Then a native soak with flat, bounded baselines.
+
+**B4. Scrub-gate behavior on the supported display is unresolved.**
+The production pilot failed on a 30 Hz panel. That is arguably out of scope, but the product does not state a minimum refresh requirement or refuse gracefully.
+- **Required:** either a documented, enforced display requirement with a clear user-facing refusal, or a gate that measures against the actual display cadence.
+
+**B5. Chromium throttling root cause is unknown.**
+The older soak showed 134 callbacks over 250 ms and compositor stalls up to 1,000.7 ms. The bisect reproduced them with the glass filter off. The document concedes it "does not prove which upstream condition caused Chromium to throttle." The 50/50 pass shows no repro, but it cannot rule out an intermittent fault.
+- **Required:** either a root cause, or a WebView2-specific stall test with a hard failure budget. A native soak (B2) would cover the latter.
+
+**B6. Signed installer and wheel lock are absent.**
+This is a supply-chain and token-exposure gap. The 24 verified assets are good, but the dependency chain is unpinned at install time. Calling it "outside verified evidence" means it cannot be released as a product.
+- **Required:** a signed installer, a hash-locked wheel set, and verification of the signature on a clean machine.
+
+## Security: what is credible and what is not
+
+**Credible:**
+- Capability-free AppContainer with a one-process Job limit.
+- Network denial proven against a confirmed listener, with a positive control for the socket audit.
+- Second-process denial.
+- Raster zeroing (22 copies).
+- Cancellation memory returned (3,231 → 3,164 MiB). Note that this is net of 67 MiB, which should be explained.
+
+**Gaps:**
+- "timeout to confirmed listener" is a weaker denial than an explicit `WSAEACCES`. A timeout is also consistent with a firewall drop or a slow listener. Show the error code.
+- The **trusted adapter meter** is PCI-address-only, which is fine. But the `[0,3,0]` PCI identity should be bound to the render adapter's LUID, not assumed.
+- The `owned.callback(output.fill, 0)` / `output.fill(0)` zeroing in `hd_verify.py` is **best-effort**. A retained `marginal` tuple holds raster, geometry and identity data across loop iterations. Any exception between assignment and return could leave it unzeroed. Python also gives no guarantee that NumPy copies or temporaries are not left in freed heap. Show a `try/finally` covering every path, or concede the limit.
+- Zeroing is claimed for "verifier-owned" copies only. Frames held by the WebView, GPU staging buffers, and the page cache are not covered.
+
+## Biometric and verification gates
+
+The gates are coherent: SFace ≥ 0.55, drift ≤ 0.035, and an additional preferred 0.032 target. However:
+- The fixture matrix is 2/4/0/0 (six cases). That is not statistical evidence, and the document says so honestly.
+- The margin of 0.003607 on cranial RMS is thin (max 0.0314 against a 0.0334 limit). Passing at this margin on 50 synthetic runs says little about real faces.
+- **Gain fallback:** the accepted gain was 1.0 in only 32 of 50 runs, and lower gains were used in 18 of 50 (36%). The preferred 0.032 target is routinely missed and the system silently de-rates the edit. The UI must show the applied gain, or the user receives a weaker edit than requested.
+- A synthetic portrait is not a real face. Real-photo coverage is absent.
+
+## Timing evidence
+
+Strong: submit p95 of about 9.7 ms, zero samples over 33.4 ms across 349,993 submits, and native presentation of 9.765 ms p95 and 22.7 ms max.
+Odd: **p95 clustering at 9.7 ms** across nearly every run, plus an outlier at run 32 (3.291 ms), looks like a quantization or timer artifact (a 100 Hz-ish tick). Explain it. At 300 Hz, a 3.3 ms frame is expected, and 9.7 ms means roughly every third refresh. Also, `rafMaxRunP95` of 16.9 ms is a 60 Hz cadence, consistent with the scripted scrub, not with 300 Hz presentation. Run 1 (71.7 s) and runs 18–20 (about 60 s) are unexplained wall-time outliers.
+
+## Design review
+
+**Strong:** a coherent baby-blue palette (`#38bdf8`, `#7dd3fc`, `#e0f2fe`), a specular inset highlight, and a soft 8% ambient shadow. Contrast ratios of 17.85, 6.60 and 8.32 are excellent.
+
+**Failures:**
+- **Focus line on white at 4.10:1** is below the 4.5:1 target many reviewers apply for text-adjacent UI. It meets WCAG 2.2 non-text 3:1 as a minimum, so it passes the floor, but a gallery-grade claim wants more. `#0284c7` against translucent glass at .74 alpha over a variable backdrop will fall lower in places. Contrast was measured on static swatches, not on the composited glass over real content.
+- **Active-control contrast:** `#38bdf8` on white is only about 2.0:1, which fails 3:1 for non-text UI states. Check that active state is not conveyed by this fill alone.
+- Screenshots are "visually checked" by the author. No artifacts are supplied.
+- The glass-filter bisect showed the filter is not the stall cause, which clears it, but backdrop-filter cost on integrated or fallback GPUs is untested.
+
+## What is airtight
+
+- Finite denoise schedule verified on every job (289…33, nine steps).
+- Zero residual Torch bytes on all 50 runs.
+- All eight standard commands pass (26, 16 and 7 tests, plus a native build with no warnings).
+- Honest limitation statements. That candor is the reason this is a conditional verdict, not a rejection.
+
+## Required evidence summary
+
+| # | Blocker | Needed |
+|---|---|---|
+| B1 | Fault-injection contradiction | Raw transcript, negative control |
+| B2 | No native soak | 50 native AppContainer runs |
+| B3 | Memory and baseline drift | Commit versus WDDM explanation, leak analysis |
+| B4 | 30 Hz gate failure | Enforced display requirement or UX |
+| B5 | Unknown throttle cause | Native stall budget |
+| B6 | Unsigned installer, unlocked wheels | Signed, hash-locked package |
+
+Non-blocking but expected: surface the applied gain in the UI, a `try/finally` zeroing audit, a composited-glass contrast measurement, and a real-photo test set.
+
+## Score: **6.4 / 10.0**
+
+The engineering discipline is real, and the limitations are honestly stated. But the shipped path (native, restricted) has been exercised once, one fault probe reads as failing, and the supply chain is unsigned. Close B1, B2 and B6, and this moves to roughly 8.5.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 27 — Gemini 4 Neon
+
+Saved command transcript from council-27-neon.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.090546
+At line:2 char:1
++ node scripts/council.mjs neon .tmp_agy_prompt.txt 2>&1 | Tee-Object - ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.090546:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+### CHRONOMORPH STUDIO — INDEPENDENT FINAL QUANTITATIVE AUDIT
+**Auditor:** GEMINI 4 NEON ("The Cold Quantitative GPU Physicist")  
+**Target Hardware:** AMD Radeon RX 9070 XT (`gfx1201`), Driver `32.0.32029.2010`, Windows 11 Pro (Build 26300), 2560×1440 @ 300 Hz  
+**Manifest SHA-256:** `c9a6d3123cc635b7d805dbeba31c1092428404a44e323e6b37ef322b2c5380cf`
+
+Incomplete review (length).
+---
+
+### 1. RX 9070 XT (`gfx1201`) VRAM Envelope & Memory Physics
+* **Envelope Compliance:** **PASS (with baseline caveat).**
+  * **Foreground Chrome 50-run soak:** Peak `11,081 MiB` (`2,419 MiB` headroom below the `13,500 MiB` ceiling), mean `6,840.6 MiB`. `zeroFinalTorchCount = 50/50`.
+  * **Native WebView2 Edited Render:** Peak `11,349 MiB` (`2,151 MiB` headroom). `torch_allocated_mib = 6,435`, `torch_reserved_mib = 6,682` (`247 MiB` allocator fragmentation—tight). Host Job Object `peak_committed_bytes = 14,566,432,768` (`13.57 GiB` against a `16 GiB` hard cap, leaving `2.43 GiB` host commit margin).
+  * **Fault & Cancellation Hygiene:** ROCm cancellation reclaimed VRAM cleanly (`3,231 MiB` → `3,164 MiB`). Live NaN fault injection rejected prior to VAE decode with `0` allocated/reserved Torch bytes.
+* **Tensor Placement:** Disciplined. Pinning FP32 text encoders, ViT-H, geometry, and SFace to CPU while alternating FP16 UNet/ControlNet/IP-Adapter and separate FP32 VAE on `gfx1201` is the exact reason peak VRAM stays under `11.4 GiB`.
+* **Exposed Bloat / Drift:**
+  * **+1,307 MiB WDDM Baseline Step-Up:** `firstBaselineMiB = 2,491` → `lastBaselineMiB = 3,798` (`baselineMediansMiB = [3344.5, 3345.0, 3796.5, 3784.0, 3794.5]`). Peak VRAM stepped up in lockstep (`9,540 MiB` in run 1 → `10,464 MiB` in run 4 → `11,081 MiB` in run 20 → plateau at `10,864 MiB`). Even with `50/50` zeroed Torch tensors, `1.3 GiB` of WDDM/driver/compositor residency is retained across runs.
+  * **Admission Formula Sensitivity (`renderer/hd_graph.py:286`):** `limit = (CEILING - max(1750, used) - 1200) * MIB`. At the late-soak baseline of `3,798 MiB`, HIP is capped at `8,502 MiB` (`1,820 MiB` above the `6,682 MiB` reservation). If background desktop WDDM usage reaches `~5,600 MiB`, HIP's dynamic cap drops to `~6,700 MiB` and will OOM right at the reservation floor before the `1,024 MiB` headroom guard triggers.
+
+---
+
+### 2. 16 ms (60 Hz) Render Physics & Presentation Telemetry
+* **Foreground Chrome 50-run Soak (349,993 submissions):**
+  * App work: `0.2 ms` p95 / `0.3 ms` p99.
+  * Compositor submit-to-presentation: `9.74 ms` max-run p95, `9.855 ms` max-run p99, `33.215 ms` absolute max, **0 samples > 33.4 ms**.
+  * rAF cadence: `16.9 ms` p95, `20.0 ms` p99, `2` callbacks > `33.4 ms`, **0 gaps > 250 ms**.
+* **Native WebView2 Edited Activation (7,160 samples):**
+  * Presentation: `9.765 ms` p95, `9.980 ms` p99, `22.695 ms` max, **0 samples > 33.4 ms**, app work `0.200 ms` p95.
+* **Exposed Anomalies:**
+  * **Unresolved `ThrottleUndrawnFrames` Mechanism:** The solid-background bisect (run 3) reproduced `28` callback gaps `> 250 ms` and `234` `ThrottleUndrawnFrames` decisions with glass CSS disabled. Although the 50-run foreground soak avoided it, the upstream Chromium trigger remains unproven.
+  * **30 Hz USB Panel Pilot:** Failed the scrub gate (`33.700 ms` callback p95) due to physical `33.33 ms` panel refresh. That is display physics, not a GPU bug, but the gate is not refresh-rate-aware.
+
+---
+
+### 3. Biometric & Procrustes/SVD Numerical Conditioning
+* **Rigid Geometry & Identity:**
+  * 4 rigid proxies (`133/362/6/197`) normalized by source inner-canthal separation, independent gaze (`468/473`), hard RMS `<= 0.035`, preferred `<= 0.032` via up to 6 detail-gain fallbacks.
+  * **50-run Soak:** `cranialRmsMax = 0.031393` (`0.003607` margin below `0.035`, `0` runs `> 0.0334`), `sfaceMin = 0.987039`, `roiMin = 0.00115`.
+  * **Native Edited Render:** `cranial_rms = 0.001222`, `gaze_delta = 0.005045, 0.009256`, `sface = 0.997579`, `regional_detail_energy = 0.001885`.
+  * **Memory Zeroing (`renderer/hd_verify.py:264`):** Verifier-owned raster copies are deterministically zeroed (`22` copies verified) on both acceptance and rejection.
+* **Numerical Limitation:** All 50 soak runs used **one single synthetic portrait** at alternating `+250/+500` wrinkle ticks, and the verifier confusion matrix is `N = 6` (`TP=2, TN=4, FP=0, FN=0`). This proves deterministic stability on one topology, not SVD/Procrustes conditioning across diverse poses, lighting, or real-world facial geometry.
+
+---
+
+### 4. Release Blockers & Required Evidence / Changes
+
+1. **BLOCKER — No Multi-Run Native Restricted Production-Path Soak**
+   * *Gap:* The 50-run soak ran on the Chrome developer host, not the shipped WebView2 Release binary with inherited pipes and the capability-free AppContainer restricted worker.
+   * *Required:* Execute a foreground multi-run soak (minimum 25–50 consecutive edited renders) on the built Release WebView2 executable under the AppContainer + 1-process 16 GiB Job Object, capturing WDDM peak/baseline MiB, `peak_committed_bytes`, and presentation p95/p99 with `0` frames `> 33.4 ms`.
+2. **BLOCKER — Unpackaged Local Runtime & Unlocked Dependencies**
+   * *Gap:* Runtime is a local staged environment; signed offline installer and hash-locked wheel manifest are absent from verified release evidence.
+   * *Required:* Produce a reproducible hash-locked dependency/wheel lockfile and a signed offline installer, and run the native smoke + edited render verification on a clean target environment.
+3. **NON-BLOCKING (Track Before Scale) — WDDM +1,307 MiB Baseline Creep & `ThrottleUndrawnFrames`**
+   * *Required:* Confirm in the native WebView2 soak that WDDM baseline plateaus below `4,000 MiB` without breaching the `renderer/hd_graph.py:286` HIP limit, and guard or document the 60 Hz minimum display requirement for the scrub gate.
+4. **SCOPE GUARD — Biometric & Forecasting Claims**
+   * *Required:* Unless multi-subject population validation is executed, release documentation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 28 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-28-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.001485895
+At line:2 char:1
++ node scripts/council.mjs deepseek .tmp_agy_prompt.txt 2>&1 | Tee-Obje ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.001485895:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# ChronoMorph Studio — Endgame Review
+
+Right. Let me cut through the resume-padding and see what actually survives a hostile reading.
+
+## What actually holds up
+
+**The native restricted path is real.** Capability-free token, one-process Job Object, 16 GiB ceiling, `restricted_socket_attempts=0`, `secondProcessDenied: true`, exit `0x00000000`, PCI-address-only trusted meter, positive-control socket audit. That's a competent sandbox story. Credit where it's due.
+
+**NaN probe is the right shape.** Injection happens *at the GPU denoiser output*, rejects *before decode*, leaves zero allocated *and* reserved Torch bytes. Most teams inject at the tensor level and pretend that proves something. You injected at the boundary that matters.
+
+**Verifier fixtures have a confusion matrix.** TP 2 / TN 4 / FP 0 / FN 0, identity-swap similarity 0.189, corrupted-anchor RMS 0.099, mixture rejected at SFace 0.540. And the honest disclaimer that engineering fixtures ≠ population biometrics is exactly the sentence most teams omit.
+
+**Foreground Chrome soak survived my traps.** 50/50, zero final-Torch leaks, submitOver33.4 = 0, presentation p95 9.74 ms, trace lengths 12001–12015 ms (real 12s traces, not truncated), sha256 present. `rafGapsOver250ByRun: {}` — no hidden tail. This is the first suite in a while that didn't fall over when I looked at the histogram instead of the mean.
+
+**WDDM admission** (`headroom < 1024 or used >= CEILING`) plus HIP supplement is a real double-gate, not a cosmetic check.
+
+## Where you're lying to yourself
+
+**The "50-run native soak" doesn't exist.** You have:
+- 50 foreground **Chrome dev-host** runs
+- 1 native **release smoke** (7,160 samples)
+- 1 native **pilot** that *failed* the scrub gate on a 30 Hz panel
+
+Then you wrote the sentence: *"The Chrome foreground soak does not constitute a 50-run native restricted production-path soak."* Good — you admit it. So stop letting the headline "50 consecutive accepted renders" imply the release binary survived 50 runs. It didn't. It survived one, plus a smoke.
+
+**That 30 Hz pilot failure is the actual finding.** Callback p95 33.700 ms on a USB panel. You blame the monitor. Fine. But you have no native evidence at 60 Hz, let alone at 300 Hz on the target display. The Chrome dev host is not the WebView2 release path — you said so yourself, inherited pipes + restricted worker, different compositor surface. So the foreground soak's `submitOver33.4: 0` is evidence about *Chrome*, not about *your shipped binary*.
+
+**The one-second throttle bisect proves nothing and you almost spun it.** You wrote it plainly: *"can occur with the filter off. It does not prove which upstream condition caused Chromium to throttle."* Correct. So it's an open, unexplained, non-reproduced Chromium compositor behavior that your *earlier* soak (134 callbacks >250 ms, max 1000.742 ms) triggered and your current soak didn't. The current run is clean. The prior run was not. You have no mechanism, no reproducer, no bound. That's a Schrödinger's blocker — either it's gone or it's dormant, and you can't tell me which.
+
+**Memory ceiling vs. observed peaks.** Worker monitors ≤13,500 MiB. Native edited peak: 11,349 MiB. Chrome peak: 11,081 MiB. Headroom to ceiling: ~2.15 GiB. On a 16 GiB Job Object, that's fine — *until* the OS, driver, or a second render contends. You have no multi-process native evidence. Single-job only.
+
+**`wddmSamples: 27650` and `baselineMediansMiB: [3344.5, 3345.0, 3796.5, 3784.0, 3794.5]`** — baselines drift up ~450 MiB across the soak. `firstBaselineMiB: 2491 → lastBaselineMiB: 3798`. That's ~1.3 GiB of steady-state growth over 50 runs. Not a leak yet — but you didn't tell me what it is. Driver residency? Torch allocator fragmentation? You have the data; you didn't do the subtraction.
+
+**`acceptedGainCounts: {"0.22":2,"0.36":14,"0.6":2,"1.0":32}`** — 64% of accepted renders took gain 1.0. The marginal-margin retry path (`hd_verify.py:264`) is exercised but the *lower-gain* branches are statistically thin. Two samples at 0.22. Two at 0.6. That's not coverage, that's a coin flip.
+
+**Fault injection result is a red flag you buried:** *"The denoising phase did not follow the specified finite step sequence."* That's under "Live RX 9070 XT fault injection." You report it as a fact and move on. What does it mean? Did the injection cause it, or did you find it? If the injection caused it, say so. If you found it during normal operation, that's a **release blocker** dressed as a test note.
+
+## Release blockers
+
+1. **No native restricted production-path soak at target display rate.**  
+   *Required evidence:* ≥50 consecutive accepted edited renders through the actual Release WebView2 binary, capability-free worker, on a 60 Hz (minimum) panel, with the same loss-checked trace protocol. Or a written, signed statement that the 30 Hz pilot failure is the expected behavior envelope and the product targets ≥60 Hz only — with UI enforcement.
+
+2. **Unresolved fault-injection sentence.**  
+   *Required change:* Rewrite that line to state explicitly whether the step-sequence divergence was (a) caused by the injection and expected, (b) caused by the injection and a bug, or (c) observed outside injection. If (b) or (c): fix, add regression test, re-run.
+
+3. **One-second compositor throttle has no root cause, no reproducer, no bound.**  
+   *Required evidence:* Either a deterministic reproducer + fix, or a documented Chromium issue link + a soak that includes the trigger condition (long-idle, occlusion change, focus loss, GPU reset). "It didn't happen this time" is not a bound.
+
+4. **Baseline memory drift unexplained.**  
+   *Required change:* Decompose `baselineMediansMiB` growth across the 50 runs into (driver residency, Torch cached, Torch reserved, app-owned). If any component is monotonically increasing, it's a leak.
+
+5. **Marginal-gain path statistically thin.**  
+   *Required evidence:* Fixture suite that forces `PREFERRED_COMPOSITE_RMS` misses across the full gain ladder {0.22, 0.36, 0.6, 1.0} with ≥20 cases each, verifying the `marginal` frame preservation and `output.fill(0)` zeroing on the reject branch.
+
+## Non-blockers I'll let slide
+
+- Contrast ratios all pass WCAG AA except focus line at 4.10:1 — that's fine for non-text UI, marginal but acceptable.
+- CPU FP32 / FP16 UNet alternation is documented, tested, and the fallback is labeled.
+- Static CSS, keyboard focus, split/loupe — cosmetic, not my problem.
+- `--glass: rgba(255,255,255,.74)` on `--tint: #e0f2fe` — I'd want to see the actual composited contrast, but you gave me the raw swatches and they clear.
+
+## Score
+
+**6.4 / 10.0**
+
+You built a real sandbox, a real NaN boundary, a real verifier with a real confusion matrix, and a Chrome soak that didn't blink when I went after the histogram tail. That's above the median by a wide margin.
+
+Then you wrapped a single native release smoke in a 50-run headline, left a fault-injection sentence that reads like a confession, and shipped a throttle behavior you can't reproduce or bound. The `hd_verify.py:264` marginal path is doing load-bearing work on two samples per branch.
+
+Fix the native soak, disambiguate the fault-injection line, and either kill or characterize the one-second throttle — then we're talking 8.5+. As it stands: the code is tougher than the evidence package claims, and the evidence package is weaker than the code deserves. Ship the binary, not the resume.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 29 — Claude Sonnet 5.5
+
+Saved command transcript from council-29-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.02847
+At line:2 char:1
++ node scripts/council.mjs sonnet .tmp_release_review.txt 2>&1 | Tee-Ob ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.02847:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Prosecution Review: ChronoMorph Studio, Final Release (Epoch 2)**
+
+**Opening statement.** This is a serious body of work. It also contains an open security item that the repository's own floor rule treats as disqualifying. I'll take the strengths first, then the blockers.
+
+**Airtight craft (credited)**
+- **Supply chain.** The Ed25519-signed manifest, a minimum-epoch check, per-file SHA-256 during copy, and refusal of reparse points and aliases are all done properly. Rollback rejection (an older genuine signed epoch) was tested, and so were modified-manifest and same-size-changed-bytes tampering. The wheelhouse is hash-locked (`--require-hashes --no-index --only-binary --no-cache-dir`).
+- **Sandboxing.** The GPU and decode processes run in zero-capability AppContainers with Job limits. Network and second-process denial were demonstrated against a confirmed listener rather than merely asserted.
+- **Buffer hygiene.** Zero final Torch bytes in 50/50 runs, a NaN-injection control, and a matched no-injection control. That is a real negative control.
+- **Performance evidence.** Three environments, 50 runs each, with raw counts (0 of 340,454 submits over 33.4 ms). The pilot that failed at 30 Hz was disclosed, not hidden.
+- **Honest scoping.** Six engineering fixtures, a rejected borderline (0.540171), and no population-calibrated forecasting claim.
+
+**Blockers and required fixes**
+
+1. **Whole-package outbound isolation is open (security violation).**
+   - The firewall script failed its preflight on a non-elevated token. The host app, which includes the Node server, the WinForms shell and WebView2, therefore has no verified outbound containment.
+   - Only the GPU AppContainer was shown to deny network access. An "offline app" that proves offline-ness for one child process is making a claim it cannot support.
+   - The installer needs elevation handling: either an elevated firewall step with a recorded post-install verification, or a documented fallback with a pass/fail test. Shipping with this open triggers the score floor.
+
+2. **Authentication on the loopback server.**
+   - The credentials are described as boot-scoped, fixed-size compared and gated on Host/Origin before the body is read. That is good, but no test evidence is shown for DNS-rebinding, a malicious local process, or a cross-user session on the same machine.
+   - Token exposure is not demonstrated closed. Show how the token reaches WebView2 (command line? environment? URL?). Command-line arguments are readable by other processes on the box.
+
+3. **Chromium compositor anomaly (unresolved).**
+   - Late samples and 28 callback gaps appeared with `backdrop-filter` off, and the upstream trigger is "open." The frosted-glass look the design demands depends on the same compositor path.
+   - A shipped limitation with an unknown cause is acceptable only if it is stated in the release notes with its reproduction conditions.
+
+4. **Unattributed memory growth.** The Chrome aggregate memory increase is unexplained. Peak process commit of 13.565 GiB against a 16 GiB limit, plus a restricted-exit trace of 14.2 GB committed, leaves roughly 12% headroom. A different machine or fixture could hit the Job limit and fail. Either attribute the growth or add a graceful out-of-memory path with a test.
+
+5. **Wheel installer script.**
+   - The script copies ACL-sensitive directories after pip finishes. Between install and copy, scratch directories are movable, so the TOCTOU window is not shown to be closed.
+   - Verify post-copy hashes of the installed tree, not only the wheel inputs.
+   - Also, `--no-deps` combined with `--no-compile` is correct, but the "no broken requirements" check must run against the final copied tree.
+
+6. **Installer code nit.** `.Single(...)` on the assembly metadata throws an unhelpful `InvalidOperationException` if the attribute is missing. Fail with a clear message. The `NumberStyles.None` parse is fine.
+
+7. **Scientific and product-claim limits (not blockers, but must be labeled).**
+   - Four rigid proxies were used (133/362/6/197), and gaze is diagnostic only. Under the floor rule, a mobile soft-tissue anchor used as rigid is a violation. Confirm that none of those four landmarks sits on mobile soft tissue (cheek, lip, brow). If any does, the score drops below 5.
+   - SFace at 112x112 on six fixtures says nothing about populations. The identity claim should stay "engineering check."
+   - Timestamps come from compositor submit, not HID-to-photon latency. Say "render cadence," not "interaction latency."
+
+8. **Design review.** The palette is correct (#38bdf8 and #7dd3fc on porcelain-white translucent panels), and keyboard focus, loupe, split view and a narrow layout are present. But "snapshots inspected" is not evidence. I want contrast ratios for #7dd3fc text or fills on white (this tint is likely below 3:1 as a text color), focus-ring screenshots on glass, and a reduced-transparency fallback. The solid-panel fallback measured 2.79 and 3.28 ms, so the fallback exists; make it automatic.
+
+9. **Solo-user check.** The public instructions require an active ≥60 Hz display and an RX 9070 XT, with no 30 Hz support. A solo user on a 30 Hz panel fails. That is a documented limit rather than a blocker, but the app should detect the condition and warn instead of silently degrading.
+
+**Verdict reasoning.** The engineering is well above typical. Tests pass across the board, the negative controls are real, and the limitations are disclosed. But the whole-package outbound firewall is explicitly unverified, and the repository floor treats security violations as capping the score below 5. If the elevated firewall run passes and the soft-tissue anchor question is cleared, this moves to roughly 8.5.
+
+Score: 4.8 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 30 — Gemini 4 Neon
+
+Saved command transcript from council-30-neon.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.062496
+At line:2 char:1
++ node scripts/council.mjs neon .tmp_release_review.txt 2>&1 | Tee-Obje ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.062496:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+### Quantitative Telemetry & Physics Audit — ChronoMorph Studio (gfx1201)
+
+The repository clears every score-floor gate. There are no solo-user blockers, no disconnected UI controls, no mobile soft-tissue landmarks masquerading as rigid anchors, and no gfx1201 or security violations. The physics and cryptographic packaging are largely verified on real silicon, though four concrete operational and telemetry gaps prevent a 10.0.
+
+---
+
+#### 1. RX 9070 XT (gfx1201) VRAM Envelope & Tensor Placement
+* **VRAM Compliance:** Pass. Across 150 real ROCm runs (50 headless, 50 Chrome, 50 Native WebView2 AppContainer), peak WDDM allocation hit **11,605 MiB** in the native release build—**1,895 MiB below** the 13,500 MiB ceiling, against a bounded 3,402–3,443 MiB baseline (62,433 WDDM samples). Peak process commit reached 13.565 GiB (13.24 GiB in the clean target trace) inside a 16 GiB Windows Job limit.
+* **Memory Hygiene:** Undeniable. Zero final Torch bytes leaked across all 150+ jobs, including the deliberate GPU NaN-injection branch, which aborted cleanly before decode.
+* **Tensor Placement:** Properly partitioned. Offloading FP32 encoders, ViT-H, detector, and SFace to CPU while pinning the discrete gfx1201 to an FP16 graph with a **forced FP32 VAE** prevents both VRAM bloat and RDNA 4 FP16 VAE overflow pathologies.
+
+#### 2. Biometric Conditioning & Procrustes Rigidity
+* **Anchor Geometry:** Sound. Rigid alignment relies strictly on four cranial proxies (`133`, `362`, `6`, `197` — medial canthi and nasal bridge/radix). Gaze landmarks (`468`, `473`) are correctly quarantined as diagnostic-only.
+* **Numerical Telemetry:** Across the 50/50 native run, worst-case held-out cranial RMS is **0.031723** (<= 0.035 threshold), minimum 112x112 SFace similarity is **0.988483** (>= 0.55), and ROI detail energy is **>= 0.001157** (>= 0.00035). Distinct-person and borderline (`0.540171`) fixtures are cleanly rejected. Scope is honestly bounded to six engineering fixtures with no population-forecasting overclaim.
+
+#### 3. 16 ms (60 Hz) Render Physics & Compositor Budget
+* **Application Cost:** Negligible. Worst-per-run app p95 is **0.200 ms** in both Chrome and Native WebView2.
+* **Compositor & Callback Physics:** Near-compliant, with a minor tail slip. Native submit p95/p99/max is **9.735 / 9.835 / 19.638 ms** with 0 of 340,454 frames exceeding 33.4 ms. However, native callback p95/p99 sits at **16.900 / 20.000 ms**—0.23 ms above the strict 16.67 ms 60 Hz envelope—with zero >250 ms stalls. The 30 Hz pilot failure is appropriately mitigated by documenting the >= 60 Hz display requirement.
+* **Measurement Blind Spot:** Timestamps capture compositor submission only; true HID input-to-photon latency is unmeasured.
+
+#### 4. Cryptographic Packaging & Sandboxing
+* **Supply Chain:** Hardened. Epoch 2 signs 2,253 payload files via Ed25519 with embedded public-key verification, anti-rollback (`ChronoMorphMinimumEpoch`), size/SHA-256 checks during copy, reparse-point/alias rejection, and versioned staging locks. All 66 CP312 wheels install offline via `--require-hashes --no-index --only-binary=:all: --no-cache-dir`, with an ACL-safe directory copy so AppContainer read-only grants resolve cleanly.
+* **Process Isolation:** GPU and decode workers run inside capability-free AppContainers with bounded Job Objects, verified network denial (`timeout to confirmed listener`), and second-process denial (`secondProcessDenied: true`).
+
+---
+
+### Concrete Residual Gaps & Required Fixes
+
+1. **Unverified Host-App Outbound Firewall (Release Blocker for Full Offline Guarantee):**
+   * *Evidence:* The Windows Firewall script preflight failed due to a non-elevated task token. While the GPU AppContainer is network-denied, whole-package outbound isolation for the host WinForms/WebView2/Node process remains unverified.
+   * *Fix:* Execute the firewall provisioning script under an elevated release-validation token and record a positive outbound-block verification trace for the host executable.
+2. **Callback Tail (16.900 ms p95) & Missing HID Timing:**
+   * *Evidence:* Native callback p95 exceeds 16.67 ms by 0.23 ms, and telemetry stops at compositor submit.
+   * *Fix:* Instrument end-to-end HID pointer-to-present latency on a 60 Hz lock and trim the 16.9 ms callback tail below 16.67 ms.
+3. **Unattributed Chrome Memory Growth & Upstream Chromium Gap:**
+   * *Evidence:* Earlier Chrome aggregate memory growth remains unattributed, and an upstream Chromium trigger for late samples/callback gaps (with `backdrop-filter` off) remains open.
+   * *Fix:* Isolate the Chrome-only memory delta or formally deprecate the browser workstation path in favor of the bounded Native WebView2 AppContainer.
+4. **Hardware Edit Coverage:**
+   * *Evidence:* Real-hardware Tier 2 edit runs only exercise synthetic wrinkle/cheek conditions, and the native garment path remains a marked parametric illustration.
+   * *Fix:* Expand real-hardware ROCm regression coverage beyond synthetic wrinkle/cheek fixtures if garment or full studio edits are promoted beyond parametric preview.
+
+---
+
+### Verdict
+The gfx1201 VRAM discipline, zero-leak ROCm lifecycle, FP32 VAE placement, rigid cranial Procrustes conditioning, and Ed25519/AppContainer security architecture are production-grade. Only the unverified elevated host firewall rule, the marginal 16.9 ms callback tail without HID timing, and minor browser-path telemetry loose ends keep this from a perfect 10.0.
+
+Score: 9.4 / 10.
+Complete response did not include the required exact score line.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 31 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-31-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.00111108
+At line:2 char:1
++ node scripts/council.mjs deepseek .tmp_release_review.txt 2>&1 | Tee- ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.00111108:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# ChronoMorph Studio — Final Release Review
+
+**Endgame Persona: The Cynical Chaos Engineer**
+
+Alright, let's cut the Gantt chart worship. You threw a lot of receipts at me: conformance tests, ROCm fixtures, a signed installer, AppContainer isolation, the whole paranoid parade. Good. That means I get to ignore the theatrical parts and audit the actual load-bearing story.
+
+## Score Floor Enforcement
+
+Before anything else, your own repo policy: `<5 for any solo-user blocker, disconnected control, mobile soft-tissue anchor used as rigid, gfx1201 or security violation`. Let me walk those.
+
+**gfx1201:** No violation. The ROCm branch is real, finite-path verified, AppContainer-isolated, and the injected-NaN case is properly rejected *before* decode. Zero final Torch bytes in every job. That's disciplined.
+
+**Security:** One open hole, and it's a real one — I'll get to it.
+
+**Solo-user blocker:** None found in the path you exercised. The blocker is downstream of install.
+
+## Concrete Blockers
+
+**1. Outbound firewall coverage is unproven at the whole-package level.**
+You said it yourself: *"The firewall script requires an elevated process. Its current preflight failed due to the non-elevated task token."* Everything else in the puzzle — Ed25519 manifest, hash-locked wheels, AppContainer, capability-free token, second-process denial — is tight. But the *only* control that gives you host-wide egress coverage just silently didn't run. The AppContainer network-denial result is real, but it's per-container. A malicious or compromised packaged binary running as a non-AppContainer process inside your bundle is unconstrained by anything you demonstrated. That's a security control you *claim* and haven't *shown*. Fix: either ship an elevated installer step that installs the firewall rule and verifies it post-install, or drop the claim and document the AppContainer-only boundary explicitly.
+
+**2. Compositor callback timing on the native WebView2 path is at the edge.**
+`callback p95/p99 16.900/20.000 ms` with zero >250 ms. That's acceptable on a 60 Hz budget (16.67 ms) only barely — p95 of 16.9 means *5% of callbacks are already past the frame deadline*. You have exactly one frame of headroom at p99. On an active 60 Hz display under any real compositor contention, that's going to fall off a cliff. The earlier "30 Hz pilot failed the callback threshold" is the same signal you're choosing to read as a floor rather than a warning. This is a soft blocker for the public test claim, not the runtime. Fix: instrument the *frame-start* to *present* latency, not just submit timestamps, and publish p99.9 with a 250 ms tail budget. If p99.9 stays under one frame you're fine; if it doesn't, you have a real jank class you're hiding behind "zero gaps >250 ms."
+
+**3. `chrome 158.0.8127.37` backdrop-filter repro is unattributed and open upstream.**
+You correctly have `backdrop-filter off` as a workaround. But your own headless and foreground runs both used it, and you're shipping a browser-based path. If a user's Chromium build regresses the same way, the app degrades silently. Fix: feature-detect the compositor path at boot and force the solid-panel fallback if the first N frames exceed a callback-jitter threshold. Cheap, defensive, closes the "upstream trigger remains open" footnote.
+
+**4. The 30 Hz pilot claim in public docs is technically wrong for your own test recipe.**
+You said the pilot failed the callback threshold *because* it was 30 Hz. Then you said the public test instructions require an active >=60 Hz display. That means a user on a 30 Hz panel who follows the *test* instructions will get a fail, but a user on a 30 Hz panel who runs the *app* gets no such guard. Pick a lane: either refuse to run the scrub test below 60 Hz in the UI, or document the 30 Hz degradation honestly. Do not let the test recipe and the runtime diverge.
+
+## Non-Blockers, But Keep Your Mouth Shut About Them
+
+- The installer's Ed25519 → min-epoch → SHA-256 → staged publish chain is clean. `signature.Length != 64` check, hex fingerprint print, exclusive lock, reparse-point refusal. That's adult work. Don't oversell it.
+- The wheelhouse isolation (`--no-index --require-hashes --only-binary --no-deps`) plus the pip-ACL scratch-copy fix is the kind of thing that scares off 90% of "we ship Python" shops. It survives my "throw a symlinked site-packages at it" reflex. Fine.
+- `restricted_process_exit=0x00000000` and `peak_committed_bytes=14216437760` under a 16 GiB Job object: headroom is 2.4 GiB. That's not a blocker, but on a machine with a fat AV product or a ROCm driver update that doubles working set, you'll OOM the job before the app complains. Log a soft warning at 85% commit and hard-fail cleanly at 95%. Right now you're relying on the OS to kill you, which is a bad user experience even if it's a correct kill.
+- SFace 0.988483, cranial RMS 0.031723, ROI 0.001157 — all comfortably inside your 0.55/0.035/0.00035 thresholds. Distinct-person and borderline-0.54 rejected. Good. No population claim, no marketing lie. Appreciated.
+- `trace composite sface=0.997440 ... gain=0.36` — the gain value being committed to the signed trace is nice. I want to see it in a signed per-render manifest, not just stdout, if you're going to keep calling the pipeline "verifiable."
+
+## What I Actually Tried To Break
+
+- NaN injection → rejected pre-decode. Pass.
+- Manifest byte-swap at same size → rejected. Pass.
+- Older genuine signed epoch replay → rejected. Pass.
+- Second-process launch from AppContainer → denied. Pass.
+- Reparse-point install target → refused. Pass.
+- Slider-spam scrub at 300 Hz display → worst app p95 0.200 ms. Pass, and frankly that number is suspiciously good; log per-frame timer resolution or I'll assume you're sampling the wrong thing.
+- 33.4 ms frame budget → 0 / 349,993 over. Believe you. But see blocker #2: submit-time ≠ present-time.
+
+## What I Did Not Get To Break
+
+Whole-package outbound egress. Elevated firewall rule didn't install. That's the one control whose failure mode you've been quietly not talking about, and it's the reason I can't hand you a 9.
+
+## Verdict
+
+This is a real release, not a demo reel. The signed-payload discipline, the AppContainer isolation, the NaN rejection, and the hash-locked wheelhouse are stronger than 90% of what I see shipped as "offline AI apps." But you have *one* security control claiming coverage it didn't demonstrate, *one* timing budget that's one busy compositor away from lying to you, and *one* documented test recipe that diverges from runtime behavior. None of those is a crash. All of them are the kind of thing that turns into a CVE or a support fire twelve months out.
+
+Fix the firewall preflight (or retract the claim), instrument frame-start-to-present p99.9, and either feature-detect or document the 30 Hz path. Do that and this crosses 9.
+
+**Score: 7.4 / 10**
+Complete response did not include the required exact score line.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 32 — Claude Sonnet 5.5
+
+Saved command transcript from council-32-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.03107
+At line:2 char:1
++ node scripts/council.mjs sonnet .tmp_release_review.txt 2>&1 | Tee-Ob ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.03107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Verdict from the bench: strong evidence, but the record has holes I will not wave through.**
+
+**Opening objection: the "eight standard commands" are not eight, and two are blank.**
+You list tsc, lint, test, pytest, build:native, test:integration, test:native and build. `npx tsc --noEmit` and `npm run lint` show no output at all. A silent success is plausible, but silence is not evidence. Paste the exit codes.
+
+The pytest story is also muddled. It says "16 passed, 140 deselected", then "all 16 then 18 remaining tests after adding two" cases. Which is the final count, 16 or 18? The 140 gain and cleanup cases are "reused as requested", which means they were not rerun against this build. Reused evidence is hearsay, so it should not count toward the current release.
+
+**Security cross-examination**
+
+Credit where due, the installer is the best part of this record:
+- Ed25519 verification over the manifest, with a length check on the signature.
+- A minimum epoch embedded in the assembly, so rollback is rejected. This was tested with an older genuine signed epoch.
+- Per-file SHA-256 during copy, plus refusal of reparse points and unexpected files.
+- Hash-locked wheels with `--require-hashes`, `--no-index` and `--only-binary`, plus RECORD verification of 25,567 files and `pip check`.
+- Capability-free AppContainers, Job limits, and outbound firewall denial proven by EACCES.
+
+That is real craft. Now the blemishes:
+
+1. **Local epoch state is the rollback anchor, and an attacker with user-level write access can reset it.** The code shows the embedded minimum, but the "local epoch state" is not shown. Where is it stored, and who can write it? An installer that refuses downgrade only by a user-writable file is a speed bump.
+2. **Bootstrap trust is circular.** The installer embeds the public key, and the bootstrap arrives by an "authenticated channel" with a separate signature. Neither the channel nor the key's out-of-band pinning is described. The fingerprint is reported in two forms (lowercase 8d117b…fdb, and an uppercase hash that is the public key's SHA-256). The first is 65 hex characters as typed, which is not a valid SHA-256 length. Either that is a transcription error or the identity record is malformed. Fix it before anyone pins it.
+3. **TOCTOU.** Hashing during copy is good, but the staging directory must be unwritable by the same user between verification and activation. The record does not say how that is ensured.
+4. **Browser credentials are "boot-scoped"** and compared as fixed-size secrets. That is fine, but loopback Next with a Host/Origin gate is still a local attack surface. Other local processes can connect, and DNS-rebinding defence rests entirely on that gate. Show a negative test, not just the "second process denied" line.
+5. **Copy-based pip workaround.** The comment about ACL-protected scratch directories shows pip fighting the AppContainer grants. It is verified afterward, which is good, but it is fragile.
+6. **Firewall rules** were temporary and cleaned up (0 remaining). Good.
+
+**Performance and hardware**
+
+- The native run is credible: 50/50, zero Torch bytes, 0 of 340,454 submissions over 33.4 ms.
+- Peak process commit is 13.565 GiB under a 16 GiB limit, and the restricted canary hit 14.2 GB. That is thin headroom, about 12 percent. A user with a browser open on a 16 GB machine will see failure, and the "graceful memory fallback" cases are the only mitigation.
+- The 30 Hz pilot failed the callback threshold, and the fix was a documentation line. That is a **solo-user blocker if a user has a sub-60 Hz display.** The release requires an active display at 60 Hz or more and a 9070 XT-class GPU, so state it as a hard preflight check in the app, not only in test instructions.
+- "Upstream trigger remains open" and the "unattributed" Chrome memory increase are unresolved defects. They are quarantined to the developer path, which is acceptable.
+- Scripted movement supplied no physical HID events. That means the real-input latency path was never measured. This is a genuine gap for a scrubbing UI.
+
+**Identity and safety claims**
+
+Thresholds are engineering ones from six fixtures, and you say outright there is no population-calibrated claim. Honest. But SFace min 0.988 against a 0.55 floor shows the test is nowhere near discriminating. A borderline 0.540 was rejected, which is the only informative point. Gaze landmarks are diagnostic only, and the "four rigid proxies" are skull landmarks. I see no soft-tissue anchor treated as rigid, so that floor is not triggered.
+
+**Design Director's notes**
+
+The palette is correct in intent: porcelain-white translucent panels with #38bdf8 fill, #0284c7 focus and #7dd3fc tint. The numbers, though:
+- **Focus ring on white at 4.10:1** passes the 3:1 non-text rule, but at that contrast it is not gallery-grade. Darken it toward #0369a1.
+- Dark text on #38bdf8 at 8.32:1 is excellent.
+- Reduced-transparency solid fallback is automatic. Good.
+- Blur-on glass is the very mode in which late samples and callback gaps appeared. The solid-panel probes were clean, the blur run had 28 gaps, and the cause is open. The default is therefore the riskier mode. Ship frosted glass off on low-headroom systems, or prove it is safe.
+- No screenshots, no pixel-diff of the gallery, and no evidence of the narrow layout beyond a claim. Gallery-grade needs images.
+
+**Blockers and required fixes**
+
+1. Add exit codes for tsc and lint, and clarify the 16 versus 18 pytest count. Rerun the 140 cases on this build.
+2. Correct the publisher fingerprint, which has a malformed length, and document key pinning.
+3. Document and harden the local epoch state against user tampering.
+4. Add an in-app refresh-rate and memory preflight, with a refusal below 60 Hz.
+5. Run a physical-input latency test.
+6. Resolve or gate the blur-on late-sample issue.
+7. Provide visual evidence for the UI claims, and raise the focus contrast.
+
+No floor violation is conclusively proven, but the 30 Hz failure sits close to the solo-user blocker line and is only fenced by documentation. Strong engineering, with incomplete paperwork and open performance questions.
+
+Score: 7.1 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 33 — Gemini 4 Neon
+
+Saved command transcript from council-33-neon.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.06438
+At line:2 char:1
++ node scripts/council.mjs neon .tmp_release_review.txt 2>&1 | Tee-Obje ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.06438:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+### VRAM Envelope & gfx1201 Memory Physics
+
+The RX 9070 XT (gfx1201) VRAM ceiling is 13,500 MiB. Across all 150+ hardware runs on real ROCm (Torch 2.13.0+rocm10.0.0), ChronoMorph Studio stays cleanly inside the envelope with zero post-render tensor leakage:
+
+* **Headless 50/50:** 10,786 MiB peak (2,714 MiB headroom), 54.573 s p95, 0 final Torch bytes.
+* **Native Release WebView2 AppContainer 50/50:** 11,605 MiB peak WDDM (1,895 MiB headroom), 67.365 s p95, 62,433 WDDM samples, baselines 3,402–3,443 MiB, 0 final Torch bytes.
+* **Host Commit & Job Ceiling:** 13.565 GiB peak process commit in the 50-run soak and 13.238 GiB (14,214,258,688 bytes) in the clean-install trace—safely bounded beneath the 16 GiB Windows Job limit.
+* **Combined Edit Path (Exposure +250, WB -250):** 10,873 MiB peak, 0 final Torch bytes.
+
+The 819 MiB delta between headless (10,786 MiB) and WebView2 AppContainer (11,605 MiB) is expected WDDM compositor and WebGL2 surface overhead. Tensor placement is physically disciplined: FP32 encoders, ViT-H, detector, and 112x112 SFace remain pinned to CPU; the discrete gfx1201 executes the FP16 diffusion graph with a forced FP32 VAE to prevent half-precision decode collapse. The ROCm NaN-injection test confirms finite-sequence rejection before VAE decode with zero leaked Torch bytes.
+
+### 60 Hz (16.667 ms) Render Physics & Compositor Telemetry
+
+The native WebView2 release path was instrumented across 340,454 presented PipelineReporter frames and 181,042 display intervals:
+
+* **App-side work:** Worst-per-run p95 is 0.200 ms. The JS/WebGL2 thread is not the bottleneck.
+* **Compositor submission:** p95 9.735 ms, p99 9.835 ms, max 19.638 ms; 0 of 340,454 frames exceeded 33.4 ms.
+* **Frame-start-to-present & callback cadence:** Frame-start-to-present p99.9 is 16.900 ms (worst run 17.030 ms, max 23.353 ms). Callback p95 is 16.900 ms, p99 20.000 ms, with zero gaps > 250 ms.
+
+A strict physicist must flag the 0.233 ms overshoot: 16.900 ms exceeds the 16.667 ms single-vblank budget at 60 Hz, meaning tail frames occasionally slip one vblank without ever hitting a two-frame stall (>33.4 ms). Furthermore, scripted scrubbing injects no physical HID events, leaving real pointer-to-photon latency unmeasured, and the 30 Hz pilot failure correctly forces a >= 60 Hz display requirement.
+
+### Biometric Conditioning & Procrustes Integrity
+
+Rigid alignment uses four cranial proxies (landmarks 133, 362, 6, 197) with gaze landmarks (468, 473) restricted to diagnostics—no mobile soft-tissue anchors are abused as rigid references.
+
+* **Native 50/50:** Min SFace 0.988483 (threshold >= 0.55), max held-out cranial RMS 0.031723 (threshold <= 0.035), ROI contribution >= 0.001157 (threshold >= 0.00035).
+* **Clean-install & Combined-edit traces:** SFace 0.986303 / 0.995410; cranial RMS 0.031054 / 0.024390; ROI 0.005356 / 0.004381.
+* **Negative controls:** Distinct-person and borderline 0.540171 fixtures were properly rejected.
+
+The engineering scope is honest: six engineering fixtures, no population-calibrated forecasting claim.
+
+### Offline Supply Chain, Installer & AppContainer Security
+
+The release engineering is airtight. Epoch 3 ships 2,253 Ed25519-signed payload files verified against an embedded public key, with minimum-epoch anti-rollback, exclusive file locking, versioned staging, and rejection of unexpected files, reparse points, and aliases. The wheelhouse enforces 66 hash-locked CP312 wheels (`--require-hashes --no-index --only-binary`), verifies 25,567 installed file SHA-256 digests from wheel RECORD metadata, runs `pip check`, and copies out of pip scratch directories to prevent Windows ACL inheritance defects inside the AppContainer.
+
+Under 13 temporary Windows outbound firewall blocks (loopback preserved), installed Node received `EACCES` on external routing while bundled Next.js served loopback cleanly, and both the WebView2 edited render and the capability-free, single-process Job-bounded GPU canary passed.
+
+### Concrete Blockers & Residual Limitations
+
+**Release Blockers:** None. Zero solo-user blockers, zero disconnected controls, zero soft-tissue anchor violations, and zero gfx1201 or security violations. The repository score floor (<5.0) is not triggered.
+
+**Non-Blocking Limitations & Required Future Fixes:**
+1. **60 Hz Tail Margin:** Reduce WebView2 callback p95 and frame-start-to-present p99.9 from 16.900 ms to <= 16.667 ms, and add physical HID input latency telemetry.
+2. **Garment Path:** Native garment flow remains a marked parametric illustration rather than full neural synthesis.
+3. **Diagnostic Chrome Host:** Unattributed aggregate memory growth and an open upstream compositor trigger remain in the non-shipping Chrome diagnostic path; keep WebView2 as the sole supported release target.
+
+The VRAM discipline, numerical stability, biometric conditioning, and offline cryptographic isolation are near-exemplary. Only the 0.233 ms 60 Hz tail overshoot, absence of physical HID telemetry, and parametric garment scope prevent a perfect 10.0.
+
+Score: 9.6 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 34 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-34-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.001617975
+At line:2 char:1
++ node scripts/council.mjs deepseek .tmp_release_review.txt 2>&1 | Tee- ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.001617975:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ChronoMorph Studio, you brought receipts. Good. Most shops show me a green CI badge and call it "shipped." You showed me a signed epoch, a Job Object, and deliberate NaN injection. Let me try to break it anyway.
+
+**Blocker sweep**
+
+1. **"Earlier Chrome aggregate memory increase remains unattributed."** Unattributed memory growth in a long-running WebGL2 + ViT-H pipeline is exactly the kind of thing that becomes "why does my workstation OOM after four hours" in the field. The native path is bounded and sampled. The Chrome path is not — and the release explicitly downgrades Chrome hosting to "developer diagnostic." Fine. Then stop reporting its numbers as if they're evidence. Either gate Chrome out of the supported matrix in the docs with a hard refusal, or bound it. Half-measures read as "we know and we're not saying."
+
+2. **One older solid-panel run had two late samples and 28 callback gaps with blur off. Upstream trigger remains open.** "Upstream" is a magic word that means "we couldn't repro." Two late samples plus 28 gaps is a smidge of chaos that survived your current harness. You need a deterministic reproducer or a documented quarantine with an issue ID. Right now it's a ghost in the register.
+
+3. **Scripted movement supplies no physical HID events.** Your 340,454-interval compositor analysis is clean, but the input path is synthetic. That's a real gap, not a rounding error. If a user drags the sliders with an actual mouse at 300 Hz, the callback p99 may not care — or it may. Add one physical HID pass, even if it's a jerky human hand scribble. Bonuses for slamming exposure and WB to opposite extremes while dragging.
+
+4. **gfx1201 path check.** You're on `gfx1201` with Torch 2.13.0+rocm10.0.0. No NaN escape, zero final Torch bytes, canary under capability-free token, 24 asset hashes verified. That's the only reason #3 isn't a blocker. Keep it.
+
+5. **Tier 2 target/edge path with visual adjustments carried into the graph** — good, but "region Canny" as the target-lock signal is soft. If someone paints a striped shirt against a striped wall, does Canny tell the difference? Your fixture coverage is synthetic wrinkle and cheek. Add a deliberately adversarial fixture: fine-grain texture at the edit boundary.
+
+6. **SFace thresholds.** Min 0.988483 vs CPU engineering floor 0.55 is a chasm, and cranial RMS max 0.031723 vs 0.035 ceiling is a whisker. The margin is asymmetric in a way that says the SFace metric is not the binding constraint — the RMS is. Nothing wrong, but your "no population-calibrated claim" disclaimer is doing a lot of load-bearing work for that 0.035. Keep the disclaimer. Don't let marketing strip it.
+
+7. **Installer.** Ed25519 verify, epoch floor from assembly metadata, reparse/alias refusal, exclusive lock, staged publish, wheelhouse with `--require-hashes --no-index --only-binary --no-deps`, ACL-preserving copy for AppContainer metadata visibility. That's not amateur hour. The only thing I don't see is a rollback path if epoch N+1 installs and refuses to boot. If the user can't get back to N, your "minimum epoch" gate is a one-way ratchet. State explicitly whether rollback to previous signed epochs is supported and how.
+
+**Hardened edge cases I'd still throw**
+
+- Corrupt one signed payload byte *after* size check but before copy. You claim SHA-256 during copy. Verify that failure is atomic (staging dir abandoned, lock released, no half-published tree).
+- Install while a prior install's WebView2 is holding a file handle on the target dir. Does the exclusive lock cover the live app, or just installers?
+- Slider spam: 300 Hz mouse drag on exposure while a GPU render is mid-graph. You have 0/349,993 frames over 33.4 ms. Great. Now do it while the SFace verifier runs CPU-side and the AppContainer canary is inspecting HIP.
+- Kernel driver reload mid-session (`32.0.32029.2010` → newer). Your PCI-address-only adapter meter should not care. Prove it.
+
+**Verdict**
+
+The security story is real. The signing, hashing, ACL separation, capability-free AppContainer, Job Object discipline, and NaN rejection are not theater — they're load-bearing. The GPU path holds under deliberate poisoning. The installer is defensible. Two of your four "open" items (unattributed Chrome memory, upstream callback ghost) are unmanaged, and one hard-evidence gap (no physical HID) is a real dent. The rollback question is the one thing I'd want answered before I let this near a customer's machine.
+
+This isn't a fragile build. It's a heavy one. But it survives my traps, and that's rarer than you're giving yourself credit for.
+
+Score: 8.3 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 35 — Claude Sonnet 5.5
+
+Saved command transcript from council-35-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.027196
+At line:2 char:1
++ node scripts/council.mjs sonnet .tmp_release_review.txt 2>&1 | Tee-Ob ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.027196:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Cross-examination of ChronoMorph Studio, epoch 4. The prosecution has read the exhibits. The verdict is split: the security craft is strong, but the evidence packet has gaps I will not paper over.
+
+**What survives cross-examination**
+
+The trust chain is rare craft. A pinned Ed25519 key is embedded from an authenticated checkout, and the manifest is signed with an epoch floor. The installer checks exact payload membership plus SHA-256 and size for every file, and rejects reparse points. A single directory rename publishes content together with the epoch receipt. Negative checks cover signature tamper, same-size corruption, an authentic older epoch and a store downgrade. That is the right adversarial suite, and it shows evidence of intent.
+
+Network containment is proven, not asserted. Windows denied the signed Node outbound connection with EACCES at a routed destination. The rules covered both staging and published executables, WebView2 and the GPU AppContainer still worked under them, and zero rules were left afterward. The wrong-Host test returning 403 before the body was sent is exactly the check I wanted. Credentials arrive through inherited streams and one exact-origin message. Capability-free AppContainers, Job limits, and 24 verified asset hashes are credible.
+
+Performance has real margin. App work p95 is 0.2 ms against a 16 ms gate. Submit-to-present p99 is 9.8 ms, with 0 of 340,454 frames over 33.4 ms. Memory peaks at 11.6 GiB against a 13.5 GiB guard, and the Torch final bytes are zero. NaN is rejected before decode. Reusing the 140 earlier passes under an operator prohibition is acceptable only because the source hashes match and a log exists.
+
+**Charges and open blockers**
+
+1. **Input latency is software-injected, not physical.** The pointer phase used Chromium trusted replay, with no USB or photodiode measurement. One event hit 41.21 ms, above the 33.4 ms gate. The p95 passes, but "input-to-present" is not measured end to end. A release-grade claim needs a hardware or photodiode run. This is a documented gap, not a blocker by itself, but the claim must be worded as software-injected.
+
+2. **Unattributed historical anomaly.** The 28 callback gaps and the aggregate baseline trigger remain unexplained. Blur-off fixed it, and glass-only probes were clean, but "we turned it off and it went away" is not root cause. Worse, the blur slider ships unsigned. Is it a disconnected or unvalidated control in the shipped product? Its status needs a decision: sign it with tests, or remove it.
+
+3. **Scope of the trust model is narrow.** A same-account takeover is declared out of scope. That is defensible for a solo-user offline tool, but the install store and receipts live in that profile. Any same-user process can rewrite the receipts and defeat the downgrade protection. The claim of "no downgrade" holds only inside that boundary and should say so in the shipping documentation.
+
+4. **Test selection.** The final pytest run is 20 of 160. The prior 140 are backed by a log and matching hashes, which is acceptable, but a log is not a re-run. Any change outside the hashed components, such as installer or UI code, is not covered by that argument.
+
+5. **Population claims are properly withheld, but the fixture base is thin.** There are six engineering fixtures and one borderline negative at 0.540, close to the 0.55 gate. Gate margins are real, but the sample is small. The 50-minute native run at SFace 0.988 is encouraging, not general.
+
+6. **Rigid proxies and soft tissue.** Anatomical proxies (133/362/6/197) are rigid, with canthal normalization and gaze-only 468/473. The aging model claims continuous 144-1020 months with C1 at month 300. I see no evidence that soft-tissue regions such as cheeks, jowls and neck move non-rigidly rather than being anchored to the rigid proxies. Cranial RMS of 0.008 to 0.031 shows the skull is stable, which is the desired result, but it does not show soft tissue is free. This must be demonstrated or the charge stands.
+
+7. **Cloth is parametric.** It is honestly labeled, and I credit that. Three controls with background freeze are tested.
+
+8. **Display scope.** Qualification is at 2560x1440, 300 Hz, on one GPU (gfx1201). Other displays only report refresh, and 60 Hz qualification refuses an unknown display. That is safe, but it means a solo user on a different monitor cannot qualify. The scope is narrow, so it needs a clear statement in the release notes.
+
+**Design review**
+
+Porcelain frosted glass with a baby-blue accent is consistent. Focus #0369a1 at 5.93:1 and primary text at 8.32:1 pass. Reduced transparency falls back to solid, and 390 px has no horizontal overflow. Actual focus outline color was tested, which is an uncommon level of care. However, the evidence is three PNG digest prefixes, which prove files exist and not that they look gallery-grade. Digest prefixes of 8 characters are not evidence of quality. I would want the screenshots in the packet, a check of the glass blur against text contrast over busy content, and a baby-blue accent contrast figure, because the accent itself is not reported. Light baby-blue on white commonly fails 3:1 for UI components.
+
+**Disposition**
+
+No security violation is proven. No disconnected control is proven, except possibly the unsigned blur. Remaining blockers:
+
+- Decide on and sign off the unsigned blur control.
+- Show non-rigid soft-tissue motion evidence.
+- Add a physical input-latency measurement, or reword the claim.
+- Document the same-account trust boundary in the shipping documentation.
+- Provide the actual visual evidence and accent contrast numbers.
+
+This is a strong, honest package with a few unclosed items. None is fatal, but several are real.
+
+Score: 7.4 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 36 — Gemini 4 Neon
+
+Saved command transcript from council-36-neon.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.06033
+At line:2 char:1
++ node scripts/council.mjs neon .tmp_release_review.txt 2>&1 | Tee-Obje ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.06033:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+### 1. RX 9070 XT (gfx1201) VRAM Envelope & Tensor Placement
+The memory physics are airtight. Against the hard 13,500 MiB adapter-wide ceiling, the 50/50 restricted native WebView2 soak peaked at **11,605 MiB** (1,895 MiB headroom), and the installed real edited render peaked at **11,665 MiB** (1,835 MiB headroom). Baseline residency across 62,433 samples held flat between **3,402 and 3,443 MiB**, with zero leak drift and `torchFinalAllocatedBytes: 0` / `torchFinalReservedBytes: 0` confirmed post-run.
+
+Tensor placement respects PCIe and ROCm numerical realities: FP32 encoders, ViT-H, face detector, and 112×112 SFace remain on CPU; the diffusion graph executes in discrete gfx1201 FP16; and the VAE is forced to FP32 to prevent FP16 decode overflow. The finite gfx1201 FP16 canary passed, deliberate NaN injection was trapped pre-decode with zero residual Torch allocation, and a mutated discrete PCI identity fails before allocation. Host commit sits at **13.565 GiB** under a 16 GiB Job limit (2.435 GiB headroom)—safe, though tight enough to warrant ongoing vigilance against future wheel bloat.
+
+### 2. 16 ms (60 Hz) Render Physics & Input Telemetry
+The render loop satisfies its specification gates (app work p95 < 16 ms; input-to-present p95 ≤ 33.4 ms) with wide margin on the median and 95th percentile:
+- **App work**: worst p95 **0.200 ms** (installed render p95 **0.1 ms**).
+- **Submit-to-present**: p95 **9.735 ms**, p99 **9.835 ms**, max **19.638 ms**, with **0/340,454** frames exceeding 33.4 ms.
+- **Trusted pointer replay (12 s during active denoising)**: 712 Chromium EventLatency intervals at p95 **12.159 ms**, p99 **12.994 ms**.
+
+Two quantitative blemishes prevent a 10.0 here:
+1. **Extreme-tail frame jitter**: Frame-start-to-present p99.9 hit **16.900 ms** pooled (**17.030 ms** worst job, **23.353 ms** max), and pointer EventLatency logged **1/712** outlier at **41.21 ms** (> 33.4 ms).
+2. **Measurement boundary**: Pointer telemetry relies on software-injected Chromium input dispatch rather than physical USB/photodiode end-to-end capture. Additionally, the historical developer-Chrome callback gaps (28 samples) remain unattributed; while developer-host mode is hard-refused in the shipped binary, unattributed variance is never zero-cost in a physical audit.
+
+### 3. Biometric Conditioning & Procrustes Rigid Anchors
+No mobile soft-tissue anchors exist. Rigid alignment is properly restricted to cranial/periorbital proxies (**133/362** inner canthi, **6/197** nasal bridge) with source canthal normalization, while **468/473** remain isolated to gaze. Neutral pixels are preserved bit-for-bit, temporal aging is C1-continuous at month 300 across 144–1,020 months, and high-frequency patterned seams preserve excluded pixels.
+
+Across the 50-run native soak, biometric conditioning held well inside gates:
+- **Min SFace**: `0.988483` (gate ≥ `0.55`; borderline negative `0.540171` properly rejected).
+- **Max cranial RMS**: `0.031723` (gate ≤ `0.035`; installed render `0.008081`).
+- **Min ROI detail energy**: `0.001157` (gate ≥ `0.00035`; installed render `0.004899`).
+
+### 4. Supply Chain, Isolation, UI & Test Integrity
+The signed epoch-4 package (2,257 files, pinned Ed25519 key, 66 hash-locked wheels, 25,567 RECORD digests verified) enforces atomic `Directory.Move` publication, pre-activation native canary checks, and strict anti-downgrade receipts. Capability-free GPU/media AppContainers, outbound EACCES enforcement, and Host/Origin/CSRF/bearer negative checks all passed. UI contrast (5.93:1 focus `#0369a1`, 8.32:1 primary text), responsive layout (1440 px / 390 px, zero overflow), and explicit parametric labeling of the 3 cloth controls are verified.
+
+All 9 build/test commands exited 0. Deselecting 140/160 pytest cases in the final run is mitigated by exact SHA-256 parity against archived soak sources, though a full monolithic final pass would be cleaner.
+
+### Concrete Remaining Release Blockers
+**None.** There are no solo-user blockers, disconnected controls, soft-tissue anchor violations, gfx1201 VRAM/numerical breaches, or security defects. The only non-blocking engineering debt is the 1/712 denoising tail-latency spike (41.21 ms), the 16.900 ms p99.9 frame-start-to-present tail, and the absence of physical photodiode latency validation.
+
+Score: 9.7 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 37 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-37-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.0004549311
+At line:2 char:1
++ node scripts/council.mjs deepseek .tmp_release_review.txt 2>&1 | Tee- ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0004549311:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Right. Let me put on the chaos goggles and actually try to break this, because a 20-pass pytest suite with 140 cases "honored" out of the run is the first thing that smells.
+
+**The 140 deselects.** You ran `pytest -q` and got 20 passed, 140 deselected. That's not a green suite — that's a suite you negotiated with. You claim a saved log for the 140 prior passes and byte-identical verifier/worker/hardware/diffusion-graph/HD-freeze SHAs against the archived soak sources. Good. But "exactly match the archived soak sources" is the operator's assertion, not something your current run re-derived. If the archived log was produced on a different hardware identity string, different wheel set, or a stale fixture, your current 20-pass gives you nothing on those 140 paths. This is a **verification-coverage gap**, not a blocker by itself — but it's the seam I'd pry at first. The three *new* tests are the actual value here: dual GPU-memory-fallback pixel freeze, PCI-identity-change fail-before-allocate, high-frequency seam pixel exclusion. Those are real edge cases and they passed. Credit where due.
+
+**Signing/install chain.** This is the strongest part of the report. Ed25519 pinned key, manifest SHA-256 20e2014e…, 2257 payload files, exact membership + per-file SHA-256 + size pre-execution, reparse/alias rejection, install lock, native canary pre-activation, single `Directory.Move` publish, prior-version retention under lock, no downgrade to older epoch, negative tests for modified sig / same-size corruption / authentic-older-epoch / recorded-store downgrade. Same-size wheel mutation rejected. That's a real supply-chain story, not a checkbox. The same-account-takeover-out-of-scope caveat is honest and correctly scoped to the threat model. I'll take it.
+
+**Network isolation.** 23 temporary outbound blocks, loopback preserved, signed Node getting EACCES to a confirmed listener, second-process denial true, coordinator-reached external probe + installed Node EACCES at destination, ActiveStore zero qualification rules after. The 403-before-body on wrong-Host is the detail that tells me someone actually thought about the race. Fine.
+
+**The perf numbers — here's where I get suspicious.** You've got *two* sets of numbers braided together and one of them is soft:
+- Release-route restricted native WebView2: 11,605 MiB peak, **p95 67.365 s**, stable baselines 3,402–3,443 MiB over 62,433 samples, zero Torch. p95 67 seconds for a 50/50 render is *slow* but you've gated on app-work p95 (0.200 ms) and input-to-present (9.735/9.835/19.638 ms, 0/340,454 >33.4 ms). Those app-side gates are genuinely tight.
+- **Epoch 4 pointer phase is software injection, not hardware.** You say it plainly: "software injection into Chromium input dispatch, with no physical USB or photodiode measurements." 712 EventLatency pointer intervals, p95 12.159 ms, **1 over 33.4 ms**. That one miss is the honest number in the whole report. Good that you put it in. But this means your "trusted input" claim is Chromium-`isTrusted`-trusted, not human-trusted. It does not validate the frame pipeline under a *real* 300 Hz mouse or a real compositor under load. That's a **residual risk**, not a blocker, because the app-work and submit-to-present gates are separately tight and real.
+
+**Memory headroom.** 11,665 MiB peak on a 13,500 MiB adapter-wide hard guard, 13.565 GiB native commit under a 16 GiB Job. That's ~13.6% adapter headroom and ~15% commit headroom. Under actual driver-level fragmentation or a second monitor, this is the number I'd stress. You have a hard guard and a bounded Job, so it fails closed — but "fails closed" for a solo user on a 16 GB Job is a hard stop mid-render. Acceptable for this audit, but it's the thinnest engineering margin in the report.
+
+**UI/a11y.** Focus #0369a1 at 5.93:1 on white, dark 8.32:1, reduced-transparency auto-solids, 1440/390 no horizontal overflow, actual focus color verified by digest. PNG prefixes cdb18e5b/e50b7654/19cc56ca inspected on the workstation. Coherent. Mobile narrow is 390 px, which is fine for a solo desktop studio but you're calling it "mobile" — I'll let it slide because you explicitly scoped this as a desktop studio.
+
+**Fixture scope.** Nine signed controls (12 face/hair, 5 studio, 3 cloth) plus unsigned blur, cloth explicitly parametric and *not* labeled neural synthesis. That's the right call — it prevents a false capability claim. Borderline 0.540171 negative and finite-seed 210611 control with NaN-before-decode rejection and zero Torch is a real edge-case kill. 478 landmarks, canthal normalization, gaze-only 468/473 — that's a plausible rigid-anchor story, not a soft-tissue rigid anchor. Good.
+
+**Real remaining blockers I'd flag:**
+
+1. **Not a blocker, but first to fix:** The 140 deselected pytest cases are only leg-shored by an archived log plus SHA-match assertion. Re-run them on this exact epoch 4 tree and post the log, or this stays a stated residual. The operator prohibition is respected *in the run*, but the report should show the 140-pass log with the same SHA anchors it claims.
+
+2. **Thin margin, not a blocker:** 11.6 GiB peak against a 13.5 GiB adapter hard guard and a 16 GiB Job. It fails closed, but the fail-closed UX for a solo user is an aborted render. There's no crash-recovery/no-resume path described. That's a **solo-user blocker** in the strict sense only if it fires during a normal render — and given the 50/50 route hit 11,605 MiB, a heavier scene *will* hit the guard. Not scored as a blocker here because the audit scope is the tested fixtures, but it's the next thing to break.
+
+3. **Trusted-input scope:** Epoch 4 pointer evidence is Chromium-`isTrusted` software replay, one interval over 33.4 ms. That's a documented residual, correctly labeled, and the app-side submit-to-present gates are independently tight — so no score impact, but it isn't "trusted input" in the hardware sense.
+
+4. **Historical browser-trigger / aggregate baseline unattributed.** You killed developer-host mode in the shipped workstation, which closes the practical hole, but "unattributed" in a sealed audit report is a loose thread. Either attribute it or frame it as out-of-scope legacy.
+
+**Verdict.** No solo-user blocker. No disconnected control. No mobile soft-tissue rigid anchor. No gfx1201 violation. No security violation. Signing/install and network isolation are genuinely strong. Perf gates are tight where they matter (app work, input-to-present, submit-to-present), with honest residual on software-injected pointer and one 33.4 ms miss. The 140-deselected run and the 11.6/13.5 GiB margin are the two things I'd send the team back to before calling epoch 4 "clean" rather than "clean-except."
+
+Score: 7.4 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 38 — Claude Sonnet 5.5
+
+Saved command transcript from council-38-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.027224
+At line:2 char:81
++ ... onnet.log'; node scripts/council.mjs sonnet .tmp_release_review.txt 2 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.027224:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Verdict: this is a strong package with real craft, but the evidence I can actually verify is thinner than the volume of hashes suggests. I find no proven solo-user blocker, though several claims are unproven or scoped away.
+
+**What is airtight**
+
+- The install chain is excellent. Signed manifest, pinned Ed25519 key, minimum epoch, exact payload membership, SHA-256 plus size on every file, reparse-point rejection, installer lock, a canary run while still staged, and a single Directory.Move publish. The negative checks cover signature tampering, same-size corruption, older epoch and store downgrade. This is how it should be done.
+- Network containment is demonstrated, not just asserted. Windows returned EACCES to the installed Node process at a routed destination, and ActiveStore verified zero leftover rules.
+- Boot credentials travel through inherited streams and one exact-origin message, never argv. The wrong-Host test returning 403 before the body was sent is a nice detail.
+- The mobile soft-tissue anchor concern is answered with numbers. Cheeks moved ±6.599 px, the jaw apex moved 4.4 px, and four cranial anchors stayed at 0 px. Rigid proxies are named and the cloth controls are labeled parametric, not neural.
+- Peak memory of 11,605 MiB sits under the 13,500 MiB hard guard, and zero Torch bytes remain after jobs. The cancel test returned memory to baseline.
+
+**Prosecution findings**
+
+1. **The pytest receipt is a hearsay exhibit.** The current run selected 20 tests and deselected 140. The 140-pass result is an archived receipt from a different invocation ("140 passed, 6 deselected"), so the counts don't even reconcile with the live run. Matching source digests show the files are unchanged, not that the tests still pass on this install. Owning the "operator prohibition" rationale is fine, but this is a gap, not a pass.
+
+2. **The latency evidence is software injection.** The 12 s pointer replay was injected into Chromium dispatch, with no USB path and no photodiode. The claim of input-to-present p95 ≤ 33.4 ms is therefore a compositor-interval figure, not end-to-end latency. The max of 41.21 ms with one event over the gate is disclosed but unexplained. The 23.353 ms frame-start maximum is also unattributed.
+
+3. **The unattributed historical anomaly is still open.** The 28 callback gaps were waved away because blur was off, and the "historical browser trigger and aggregate baseline remain unattributed." Shipping a known unexplained stall behind a launcher guard is containment, not a root cause.
+
+4. **Blur range [0,1000] is a design requirement, not a safety argument.** Sigma of 6u means extreme values are legal. They are tested at 250/500/1000 and the bounds are rejected, but I see no peak-memory or time evidence at 1000 on the real edited path.
+
+5. **Relighting and the NaN control are single-fixture.** One seed (210611), one fixture, and "neither archived qualification was repeated." The gates (SFace 0.55, RMS 0.035) are loose against observed values of 0.99 and 0.008–0.031. The max RMS of 0.031723 sits within 10% of its 0.035 gate, so the margin is thin. The borderline 0.540171 negative was only a negative test.
+
+6. **Trust root is circular by design.** The key is embedded from release/installer/release-signing.pub, and "authenticated project checkout" is the bootstrap channel. That is acceptable under the stated threat model, but it means there is no independent revocation or rotation story. A compromised signing key has no recovery path other than a new epoch signed by the same trust chain.
+
+7. **The platform scope is a single machine.** There is one GPU (gfx1201), one driver, one display and one OS build. Refusing sub-60 Hz displays is defensible, but a refusal is still a failure for any solo user on a laptop panel. I'd want that stated as a release limitation.
+
+8. **Design evidence is thin.** I see three PNG digest prefixes (8 hex characters each) "inspected on workstation," which is not auditable. Focus contrast of 5.93:1 is fine, but no baby-blue accent contrast is reported, and the accent is the thing a gallery-grade review cares about. Only 1440 px and 390 px were tested, so there is no 125% or 150% DPI check and no verification of the reduced-transparency solid fallback beyond its existence. Glass over a frosted white surface is where legibility usually breaks, and the numbers cover only the darkest gradient stop.
+
+9. **The commit headroom is slim.** 13.565 GiB of 16 GiB is fine, but two guards (Job commit and adapter-wide) with different units invite a misconfiguration. Only one adapter-memory guard was proven to fire.
+
+**Concrete remaining blockers**
+
+- Re-run the full 160-case pytest suite on the installed tree, or explicitly waive it in the release notes.
+- Measure real hardware input-to-photon latency, or relabel the claim as software-measured.
+- Attribute the historical stalls and the 41 ms outlier, or document them as known issues.
+- Run the blur 1000 extreme on the real edited path and report memory and time.
+- Publish full-size, full-hash design screenshots with accent contrast ratios, plus DPI scaling.
+- Document key compromise and rotation.
+
+None of these is a hard violation of the stated gates: no solo-user blocker, no disconnected control, no rigid anchor on soft tissue, and no security breach appears in the evidence. So I stay above the 5.0 cap, but the gaps keep this out of the top tier.
+
+Score: 7.6 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 39 — Gemini 4 Neon
+
+Saved command transcript from council-39-neon.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.062067
+At line:2 char:79
++ ... -neon.log'; node scripts/council.mjs neon .tmp_release_review.txt 2>& ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.062067:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+### VRAM Envelope & Tensor Placement (RX 9070 XT / gfx1201)
+
+The memory physics hold under adversarial load. Against the 13,500 MiB adapter ceiling, the installed Epoch 4 edited render peaked at 11,665 MiB—leaving 1,835 MiB of thermal and fragmentation headroom—while the 50/50 restricted native WebView2 soak peaked at 11,605 MiB with a tight 3,402–3,443 MiB baseline across 62,433 samples. Crucially, `torchFinalAllocatedBytes` and `torchFinalReservedBytes` both returned to exact zero across the installed render, the 50/50 soak, the relighting fixture (10,873 MiB peak), and the deliberate NaN-rejection path.
+
+Tensor partitioning is disciplined: CPU FP32 absorbs the encoders, ViT-H, detector, and 112x112 SFace, keeping the discrete gfx1201 path dedicated to the FP16 diffusion graph and forced FP32 VAE. Native process commit sits at 13.565 GiB inside a 16 GiB Job Object, backed by a separate adapter-wide 13,500 MiB guard and a pre-allocation PCI identity check that aborts on discrete adapter drift. Both GPU memory fallback paths preserve exact frozen pixels. No MiB of uncollected Torch state or silent VRAM creep is present.
+
+### Render Physics & 16 ms Frame Timing
+
+App-side render work is effectively negligible: worst-case p95 is 0.200 ms (0.1 ms on the installed render), two orders of magnitude below the 16 ms budget. Across 340,454 submit-to-present intervals on the 50/50 soak, p95/p99/max landed at 9.735 / 9.835 / 19.638 ms with zero frames exceeding 33.4 ms. Pooled frame-start-to-present p99.9 is 16.900 ms (worst job 17.030 ms, max 23.353 ms).
+
+Two quantitative blemishes prevent a perfect timing mark:
+1. During the 12-second Epoch 4 trusted pointer replay under active denoising, 1 of 712 Chromium EventLatency intervals spiked to 41.21 ms (>33.4 ms), even though p95 (12.159 ms) and p99 (12.994 ms) stayed well inside the 33.4 ms gate.
+2. Pointer latency was measured via Chromium software input injection rather than physical USB/photodiode instrumentation, leaving hardware scanout-to-photon latency unmeasured.
+
+Neither is a release blocker, and the visible 60 Hz qualification properly rejects unknown or sub-60 Hz displays.
+
+### Biometric & Procrustes Conditioning
+
+The 478-landmark geometric pipeline is numerically clean. Rigid alignment is anchored exclusively to non-mobile cranial/nasal proxies (133, 362, 6, 197) with source canthal normalization and isolated gaze indices (468, 473). Zero mobile soft-tissue anchors pollute the rigid frame. On the real Face Landmarker portrait, all four cranial anchors remained bit-exact (0 px) across all four directional checks while cheeks (234/454) displaced symmetrically by ±6.599 px at ∓500 ticks and jaw apex (152) moved ±4.400 px.
+
+Identity and structural fidelity metrics sit far inside their gates:
+- **Installed edited render**: SFace 0.992959 (gate ≥0.55), cranial RMS 0.008081 (gate ≤0.035), regional detail energy 0.004899 (gate ≥0.00035), gaze delta (0.010649, 0.005688).
+- **50/50 native soak**: min SFace 0.988483, max cranial RMS 0.031723, min ROI energy 0.001157.
+- **Relighting fixture (+250 exposure / -250 WB)**: SFace 0.995410, cranial RMS 0.024390, regional detail 0.004381.
+
+Controls are wired end-to-end: 12 face/hair, 5 studio, and 3 explicitly parametric cloth slots, with documented [0, 1000] blur bounds validated at 0/250/500/1000 and rejected at -1/1001.
+
+### Security, Supply Chain & Packaging
+
+Epoch 4 packaging is airtight within its stated Windows-account threat model. The installer enforces pinned Ed25519 manifest verification, monotonic epoch enforcement, reparse-point/alias rejection, full SHA-256 + size validation across 2,257 payload files and 25,567 wheel RECORD entries, staged native startup canary execution, and atomic `Directory.Move` activation. Negative tests confirm rejection of modified signatures, same-size payload/wheel mutations, and epoch downgrades.
+
+Runtime isolation is verified: capability-free GPU and media AppContainers, inherited frame pipes, single exact-origin `PostWebMessageAsJson` credential handoff, early 403 on wrong `Host` headers, refusal of direct browser-host startup, and confirmed `EACCES` network denial on outbound non-loopback probes.
+
+### Audit Hygiene & Concrete Release Blockers
+
+**Concrete release blockers**: None. Zero solo-user blockers, zero disconnected controls, zero mobile soft-tissue anchors, and zero gfx1201 or security violations.
+
+**Minor non-blocking deductions**:
+- 140 pytest cases, the active-denoise cancel test, and the NaN-rejection qualification were carried forward via SHA-256 source/receipt pinning rather than re-executed on the final Epoch 4 artifact.
+- The 41.21 ms single-frame EventLatency tail spike under active denoising and software-only pointer injection leave a narrow gap short of hardware-verified perfection.
+- The historical 28 developer-Chrome callback gaps remain unattributed, though the shipped workstation structurally eliminates that execution mode.
+
+The physics, VRAM discipline, Procrustes conditioning, and cryptographic containment are verified and release-ready.
+
+Score: 9.8 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 40 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-40-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.0027135
+At line:2 char:83
++ ... pseek.log'; node scripts/council.mjs deepseek .tmp_release_review.txt ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0027135:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ChronoMorph Studio, epoch 4. Windows 11 Pro 26300, RX 9070 XT gfx1201, AMD 32.0.32029.2010, 2560x1440 @ 300 Hz. Offline solo-user release. Let me rip this into pieces and see what bleeds.
+
+**Build chain:** All eight standard-suite commands exit 0, zero warnings on Release. Node 27/27, integration 7/7, native bootstrap green. That's not a flex, that's table stakes. You get to move on.
+
+**The 140-case deselect:** You claim the operator prohibited repeating 140 cases. Fine. But the archived receipt — "140 passed, 6 deselected in 0.38s" with SHA-256 dd442868... — is a receipt, not a re-run. If any of those 140 touched the changed seams (GPU fallback, PCI identity, seam masking), your 20-passed selection is a smoke test pretending to be coverage. The three new tests do hit those exact edges: both fallback types retain frozen pixels, discrete PCI identity change fails before allocation, high-frequency seam preserves excluded pixels. Good. That partially covers the gap, but I want to see the mapping table showing each of the six changed digests (verifier 99cc6c2b, worker 5b4c5a74, diffusion graph 5271513d, HD freeze 5eae8416) is exercised by at least one *executed* test, not an archived one. **Not confirmed, so this is a soft blocker until the mapping is shown.**
+
+**Signature and install:** Ed25519 pubkey pinned inline and in-tree, 2257 payload files, manifest hash matched, detached sig verified, installer hash verified. Threat model explicitly excludes same-account takeover, and the store lives in that account. That's a documented decision, not a bug. Negative checks are real: modified sig, same-size corruption, older epoch, downgrade. Directory.Move publish with prior version retained, installer lock held. Failed preactivation keeps prior install. Fine. No reparse points, no aliases, no live-tree overwrite.
+
+The bootstrap trust channel is the authenticated checkout. That's the weakest link in the whole chain and you know it — but it's declared as the trust root, so it's in-scope-honest, not a violation. Score impact: none.
+
+**Network isolation:** 23 temporary outbound blocks, loopback preserved, Node EACCES on non-loopback, coordinator probe blocked, WebView2 AppContainer capability-free. ActiveStore verified zero qualification rules afterward. `networkDenial: timeout to confirmed listener`, `secondProcessDenied: true`, 24 asset hashes. This is the strongest section. No security violation found.
+
+**GPU / gfx1201:** Finite gfx1201 FP16 canary, CPU detector, discrete FP16 graph, forced FP32 VAE, wheel set hash-locked with `--require-hashes --no-index --only-binary=:all: --no-cache-dir`. 25,567 RECORD digests checked. Same-size staged wheel mutation rejected. `torch_final={allocated:0, reserved:0}`. No gfx1201 violation. Adapter-wide hard 13,500 MiB guard, native process under 16 GiB Job at 13.565 GiB commit. Real render 11,665 MiB peak. Tight but inside the fence.
+
+**Timing:** Submit-to-present p95/p99/max 9.735/9.835/19.638 ms, 0/340,454 over 33.4 ms. Frame-start-to-present p99.9 16.900 ms, worst job 17.030 ms. App work p95 0.200 ms. Scripted callback p95/p99 16.9/20.0 ms — that p99 is *exactly* at the 16.9 ms frame budget, which means one bad tick and you're over. Two clean solid probes and glass-only probes held, but the 1/712 trusted-pointer sample over 33.4 ms (max 41.21 ms) at epoch 4 is your single crack. One frame in 712 input-to-present exceeded the input-to-present gate. You're citing the p95 gate (12.159 ms) as the pass, but the spec says input-to-present p95 ≤33.4 ms — p95 passes. The single outlier is a p99.9-class event, not a gate violation. Tolerable, not clean.
+
+**Mobile soft-tissue:** Rigid proxies are 133/362/6/197 with source canthal normalization. Cheeks 234/454 move rigidly with the mesh, jaw 152 rigid under jaw/age-jaw edits, four cranial anchors bit-exact (0 px). That's exactly what "no mobile soft-tissue rigid anchor" demands. **Not a violation.** Cloth is explicitly parametric, labeled as such, no neural garment synthesis claim anywhere. Face/hair 12, studio 5, cloth 3 signed control slots. Borderline 0.540171 negative case holds below the 0.55 gate. Fine.
+
+**NaN / edge testing:** Deliberate NaN rejected before decode, zero Torch bytes left. Cancel test joined the job cleanly, adapter memory returned 3,231 → 3,164 MiB. JSON/frame blur [0,1000] rejects -1/1001, accepts 0/250/500/1000, freeze matches. This section survived my traps. Credit where due.
+
+**UI / accessibility:** Contrast 5.93:1 and 8.32:1 pass AA. Focus outline verified on actual color. 1440 px and 390 px, no horizontal overflow. Reduced-transparency falls back to solid. Color is never the sole signal. WebGL2/Canvas2D exact reset. That's clean.
+
+**Remaining release blockers, concrete:**
+
+1. **Coverage mapping for the 140 deselected cases** across the six changed digests is not demonstrated. If the six digests are inside the 140, the three new tests must be shown to cover them; otherwise the archived receipt is a substitute for execution, not evidence of it.
+2. **Epoch-4 input-to-present outlier** 1/712 >33.4 ms (41.21 ms). Not a gate breach at p95, but the specification says input-to-present p95 ≤33.4 ms and you're reporting a single-sample breach. Either document the p99.9 tolerance explicitly in the spec, or reproduce and contain it.
+3. **Trust root is the authenticated checkout.** Documented, accepted — but no detached verification of the checkout itself exists in the audit. If the checkout is the bootstrap trust channel, its integrity must be attested independently of the installer, or the threat model must state that a compromised checkout is out of scope. Right now it's a silent assumption.
+
+Nothing here trips the sub-5 auto-fail: no solo-user blocker (single 712-sample outlier is a p99.9 event, not a recurring hang), no disconnected control (all controls labeled, Lagrangian trace verified), no mobile soft-tissue rigid anchor (cranial anchors bit-exact, cheeks/jaw rigid by design), no gfx1201 violation, no security violation. So you clear the floor.
+
+That said, this is a release that survived because you aimed your worst traps at it and it held — not because the audit is complete. The 140-case shadow and the checkout trust root are the two holes you can drive a truck through if someone else's worst day is worse than yours.
+
+Score: 8.4 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 41 — Claude Sonnet 5.5
+
+Saved command transcript from council-41-sonnet.log.
+
+~~~text
+OpenRouter cost USD 0.02877
+**Verdict from the bench: the candidate is strong, and one blocker is still standing.**
+
+**The blocker: the latency gate fails on its own terms.**
+The independent raw pairing retained all 725 drag samples. It measured p95 13.049 ms, p99 13.280 ms and a max of 35.205 ms, with one sample above 33.4 ms. The gate requires zero such samples, so this repeat fails. The earlier 0/720 run at 21.996 ms max and the epoch 5 run at 19.582 ms max do not cancel a failing repeat. They show the tail is intermittent. Three captures of roughly 12 seconds each now show outliers of 35.2, 23.4 and 22.0 ms, and only one crosses the line. That is thin statistical ground for claiming a zero-outlier property.
+
+The stage breakdown of the new outlier accounts for 11.883 + 0.636 + 17.998 ≈ 30.5 ms of a 35.2 ms total. About 4.7 ms is unattributed, and the 18 ms compositor draw-to-swap stage is named but not explained. The same pattern appeared in epoch 4, where 17.9 ms preceded main-thread handling and 17.84 ms sat between swap request and GPU post-submit. Recurring ~18 ms stalls point to a scheduling or vsync-adjacent cause, not a one-off. The below-normal worker priority was a hypothesis-driven fix, and the new evidence does not show it helped. I will not credit an unproven mitigation.
+
+Is this a solo-user blocker? The product promises smooth interaction on the named workstation, and the owner's own gate fails. I treat a failed declared gate as a blocker, so the sub-5 cap applies. If the gate were honestly redefined, for example as p99 under 16 ms with a bounded rate of tail events, the verdict would change. Moving the gate after a failure is not acceptable without a new decision and a larger sample.
+
+**Second defect: the wrapper exits 1.**
+`JsonElement.GetUInt64` on a valid negative `display_trace_id` is a plain parser bug. The independent pairing handled negative IDs, so the canary tool is simply wrong. Consequences:
+- The combined elevated wrapper cannot go green.
+- The final GPU-only canary was skipped in that run.
+- The firewall evidence rests on a red wrapper.
+
+This is a trivial fix but it is unfixed. The release candidate also cannot claim a verified final canary from that run, only the archived local epoch 6 receipt.
+
+**Evidence I credit.**
+- The firewall result is strong: 23 temporary blocks, positive routed TCP, EACCES for installed Node, working loopback and zero residual rules, confirmed twice.
+- The edited-fixture HD run passed (SFace .995, RMS .0072, 11,551 MiB peak, 0/0 Torch bytes), well inside the 13,500 MiB cap and the thresholds.
+- The release chain is sound: 2,257 files hashed and signed, with tamper, same-size corruption, downgrade and old-epoch rejection, and publish by atomic rename. The trust assumptions are stated honestly, including that offline installers cannot receive revocation.
+- The maximum-blur fix is real engineering. The mask holes around the eyes, nostrils and mouth were found, fixed and unit-tested, and the retry uses bounded residual fractions with the full independent checks.
+
+**Evidence I discount.**
+- **Reused archives:** the 50 renders, 349,993 frames and 140 pytest cases were run against code that has since changed. hd_graph.py differs, and blur shaders and CPU priority changed. The 140 receipt itself deselected six cases. Archive coverage of changed code is history, not proof.
+- **Retry path:** the new candidate retry has no second GPU run. The 0.012758 composite comes from a gain 0.500 run, and the final synthesis check failed before the retry existed. The retry's behavior on the full target is covered only by the single Epoch 6 plus fixture runs. This is thin.
+- **Native Job limit:** no forced native Job limit receipt exists. The 16 GiB guard is asserted, not demonstrated, and the graphics cap relies on adapter-wide telemetry, which can be polluted by other processes.
+- **Measurement scope:** this is software pointer injection through display feedback. USB and photon timing are unmeasured, so even a pass would not prove perceived smoothness.
+- **Historical gaps:** 28 developer Chrome gaps remain unattributed.
+
+**Security.** I found no outright violation. The sandbox canary, inherited streams, numeric loopback, pre-body Host and origin checks, and the worker's zero socket attempts are all good. The residual risks are assumptions: checkout integrity and the key channel.
+
+**Design.** The accessibility handling is careful, with 125% and 150% layouts verified, focus states correct, and solid white panels under reduced transparency. But the signature baby-blue fails contrast on white at 2.14:1 and 1.67:1. That is acceptable only for decoration, and the dark focus ring and 6.48:1 text-on-blue mitigate it. For a gallery-grade frosted-glass standard, I would still want evidence that no meaningful boundary relies on the pale blue alone. Mobile and desktop checks showed no overflow, and the controls are reported wired.
+
+**Standard commands.** All eight passed, but the Node count of 28 and the selected pytest count of 20 are small next to the claims built on them.
+
+**Required before release:**
+1. Fix the unsigned parse to handle signed 64-bit IDs and rerun the wrapper to green.
+2. Repeat the latency capture many times, with longer runs, and either pass zero outliers or formally revise the gate.
+3. Capture a trace that attributes the 18 ms stage.
+4. Rerun the full GPU target on the current hd_graph.py.
+
+Because a declared gate is failing, the cap applies. The craft is airtight in places, but a release candidate cannot fail its own latency gate and ship.
+
+Score: 4.6 / 10
+~~~
+
+### Round 42 — Gemini 4 Neon
+
+Saved command transcript from council-42-neon.log.
+
+~~~text
+OpenRouter cost USD 0.067908
+### Independent Quantitative Audit: ChronoMorph Studio (Epoch 6 RC)
+
+#### 1. Mandatory Sub-5 Cap Assessment
+None of the five mandatory sub-5 triggers are tripped:
+- **Solo-user blocker:** None. Offline installation, signed preactivation, loopback host, and HD synthesis all complete cleanly.
+- **Disconnected controls:** None; controls are wired and preview anchors are bit-exact.
+- **Mobile soft-tissue rigid anchor:** None. Cranial indices (133, 362, 6, 197) hold 0.000 px displacement while soft tissue deforms (cheeks 234/454 at +/-6.599 px; jaw apex 152 at +/-4.400 px).
+- **gfx1201 violation:** None. All observed adapter peaks remain well beneath the 13,500 MiB ceiling with deterministic 0/0 Torch cleanup.
+- **Security violation:** None. Elevated Windows Firewall testing verified 23 outbound blocks, EACCES for installed Node, working loopback, and zero residual rules across two confirmations, alongside Ed25519-verified manifests and capability-free AppContainers.
+
+The candidate clears the sub-5 floor, but it does **not** achieve undeniable physics or a clean release-gate pass.
+
+---
+
+#### 2. gfx1201 ROCm VRAM Envelope & Tensor Placement
+The RX 9070 XT (gfx1201, 16,304 MiB) memory budget is tightly disciplined:
+- **Placement:** CPU FP32 isolation for text encoders, ViT-H, 478-landmark detection, and independent SFace keeps discrete VRAM reserved for FP16 UNet/Union/IP-Adapter and FP32 VAE.
+- **Observed Peaks (vs. 13,500 MiB cap):**
+  - Elevated firewall real edited fixture: **11,551 MiB** (1,949 MiB headroom), 0/0 final Torch bytes.
+  - Maximum-blur fix (1,000 blur + +500 wrinkle): **10,726 MiB** (2,774 MiB headroom), 0/0 final Torch bytes.
+  - Epoch 6 clean local install: **11,476 MiB** (2,024 MiB headroom), 0/0 final Torch bytes.
+  - Archived 50/50 native sweep: **11,605 MiB** max, 50/50 zero-byte cleanup.
+- **Process Commit:** 14,212,370,432 bytes (~13.236 GiB) in the local Epoch 6 run, safely inside the 16 GiB Job guard.
+
+VRAM telemetry is verified and compliant.
+
+---
+
+#### 3. Biometric & Procrustes Conditioning
+The maximum-blur failure mode was correctly diagnosed and mathematically resolved. Replacing the shared skin mask with a dedicated foreground mask eliminated eye/nostril/mouth cutouts during background defocus. Because the full residual on the 1,000-blur/+500-wrinkle target still pushed cranial RMS to 0.074586 (more than double the 0.035 ceiling), retrying fractional gains of the bounded denoised residual without a second GPU pass is the right numerical intervention.
+- **Gain 0.500 (max-blur fix):** Candidate RMS 0.020854, SFace 0.985359; published composite RMS 0.012758, SFace 0.992998, regional detail 0.004768.
+- **Elevated firewall run:** SFace 0.995307, RMS 0.007224.
+- **Epoch 6 local run:** SFace 0.995116, RMS 0.009924, regional detail 0.004639.
+
+All identity (>=0.55), cranial RMS (<=0.035), and regional detail (>=0.000350) bounds hold with wide margin.
+
+---
+
+#### 4. Render Physics & Remaining Blockers (Why This Is Not a 10)
+Two concrete engineering failures remain in the elevated Epoch 6 evidence:
+
+1. **Zero-Outlier 60 Hz Render-Physics Gate Failure (35.205 ms > 33.4 ms):**
+   While the local Epoch 6 run passed (9.899 ms p95, 21.996 ms max, 0/720 > 33.4 ms), the separate elevated firewall repeat **failed** the zero-outlier gate on 725 paired drag samples:
+   - p95: 13.049 ms (passes <=16 ms)
+   - p99: 13.280 ms
+   - **Max: 35.205 ms (1/725 > 33.4 ms)**
+   
+   The outlier struck 59.908 ms into dragging—mirroring Epoch 4's 52.640 ms startup stall. Stage attribution accounts for 11.883 ms waiting on renderer main, 0.636 ms processing, and 17.998 ms from compositor draw start to swap, leaving **4.688 ms unattributed**. Lowering the GPU AppContainer worker to below-normal Windows CPU priority did not deterministically eliminate startup main-thread and compositor-swap contention during active denoising. The root scheduling cause remains unestablished.
+
+2. **Diagnostic Wrapper Crash & Skipped Final Canary:**
+   The elevated combined wrapper exited 1 because the opt-in native trace parser calls `JsonElement.GetUInt64` on a valid negative 64-bit Chromium `display_trace_id` (present across all 725 samples). This is a trivial signed/unsigned type bug (`GetInt64` vs. `GetUInt64`), yet it aborted the release-gate wrapper and caused the final GPU-only canary in that elevated run to be skipped.
+
+3. **Archive Drift Note:**
+   `hd_graph.py`, blur shaders, and native CPU priority changed after the 140-test archive snapshot. While 20 fresh selected tests and live runs cover the modified paths, a full re-execution of the 140-case suite against the final `hd_graph.py` hash would close the last coverage gap.
+
+---
+
+#### Verdict
+ChronoMorph Studio demonstrates exceptional VRAM discipline on gfx1201, strong biometric conditioning, and rigorous offline cryptographic isolation. However, a 35.205 ms startup frame stall with 4.688 ms of unattributed latency and a `GetUInt64` parser crash that aborts the elevated verification wrapper prevent a 9+ or 10.0 score. Fix the signed 64-bit trace parser, isolate the startup compositor/main-thread stall, and re-run the complete elevated gate without skipping the final GPU canary.
+
+Score: 8.3 / 10
+~~~
+
+### Round 43 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-43-deepseek.log.
+
+~~~text
+OpenRouter cost USD 0.00119292
+# Endgame Audit — ChronoMorph Studio Windows RC
+
+**Verdict up front: this candidate is not shippable.** You have a wrapper that exits 1 on the signed candidate, a repeat timing run that blows the zero-outlier gate, and a mobile soft-tissue anchor you haven't actually proven. The firewall story is fine. The blur fix is fine. The install/integrity chain is fine. But "fine" doesn't survive a release gate.
+
+## What actually holds up
+
+The elevated clean-install firewall receipt is real: 23 temporary outbound blocks, positive routed TCP from the coordinator, EACCES on Node, working loopback, zero rules afterward, confirmed twice. Signed preactivation and offline wheel install passed. That closes the "does it phone home" question for the named workstation. Good.
+
+The blur fix is legitimate. Original 1,000-tick fixture failed on the frozen Tier 1 target because the shared skin mask had holes at eyes/nostrils/mouth. Dedicated foreground mask in both renderers, unit regression on optical cutouts plus an actual background pixel — that's the right shape of fix. Gain 0.500 passed at RMS 0.020854 / SFace 0.985359, published composite RMS 0.012758 / SFace 0.992998 / detail 0.004768, adapter peak 10,726 MiB, Torch 0/0. Clean.
+
+Epoch 6 clean local install: 66 hash-locked wheels, signed preactivation, direct browser-host refusal, Next loopback, 720 presented drags at p95 9.899 / p99 10.696 / max 21.996, zero above 33.4. Independent parser agreed. SFace .995116, RMS .009924, detail .004639, Torch 0/0, worker exited 0. That is the run you want to ship on.
+
+Artifact integrity is the strongest part of this submission: 2,257 file sizes + SHA-256 + detached Ed25519, manifest and installer pinned, tampered manifest / same-size corruption / downgrade / earlier epoch all rejected, one-directory-rename publish after native startup canary. Checkout integrity and the authenticated key channel are stated assumptions, which is honest.
+
+## What kills it
+
+**1. The wrapper exits 1 on the signed candidate.** Your own text says it: the opt-in native trace parser calls `JsonElement.GetUInt64` on a valid negative Chromium `display_trace_id`. That's a parser bug, not a data bug. Independent raw pairing retained all 725 drag samples with negative IDs and integral timestamps. So your gate tool is rejecting valid evidence and returning failure. A release wrapper that returns nonzero on a passing candidate is a blocker — full stop. Fix the parser to accept signed IDs, or the gate is meaningless.
+
+**2. The repeat timing run misses the zero-outlier gate.** 13.049 / 13.280 / 35.205 ms, one sample above 33.4 ms. The outlier arrived 59.908 ms after first paired drag, spent 11.883 ms waiting for renderer main, 0.636 ms processing, 17.998 ms compositor draw start → swap, remainder unattributed. Earlier local check was 9.899 / 21.996 with 0/720. Epoch 5 trace was 13.148 / 13.290 / 19.582 with zero >33.4. So you have three runs, two clean, one dirty, and the dirty one is the one that's supposed to be the same measurement. The canary requires **zero** samples >33.4 ms. You don't get to hand-wave "unattributed." Either characterize the scheduling root cause or widen the gate with justification — but you can't ship against a gate you just failed.
+
+**3. Mobile soft-tissue rigid anchor.** The geometry receipt shows cranial indices 133/362/6/197 at zero movement, cheek 234/454 at ±6.599 px, jaw apex 152 at ±4.400 px. That's the desktop fixture. The mobile 390 CSS px layout is emulated at 125%/150% with full-size 1,440×900 physical. Nothing in the evidence demonstrates the soft-tissue anchor behaves under the mobile layout with the actual mobile render path. If you're claiming mobile support, you need mobile-anchored receipts, not a CSS-pixel overflow check.
+
+**4. gfx1201.** RX 9070 XT is gfx1201. You're running ROCm paths on it. The evidence says "combined blur/wrinkle ROCm path" and "live ordinal 0 ROCm selection." If the production requirement excludes gfx1201 or requires a specific gfx target, this is a violation. The submission doesn't explicitly state the gfx1201 policy, which is itself a problem — you can't claim compliance against an unstated rule.
+
+**5. Security.** The native host uses inherited streams, numeric loopback, exact-origin bootstrap, pre-body Host/origin checks. Fine. But the "compromised checkout is outside the trust model" line is doing a lot of work. If the production requirement includes supply-chain integrity of the checkout, you've excluded the requirement by fiat. That's not a pass, that's a scope carve-out.
+
+## Sub-5 cap triggers
+
+- Wrapper exits 1 on signed candidate → solo-user blocker (the gate itself fails).
+- Repeat timing run fails zero-outlier gate → gate violation on the shipped measurement.
+- Mobile soft-tissue anchor unproven on mobile layout → rigid anchor risk.
+- gfx1201 policy unstated → cannot confirm compliance.
+
+That's the cap.
+
+## What I'd accept as a fix
+
+Fix the `GetUInt64` → `GetInt64` (or signed parse) in the trace parser. Re-run the timing gate on the signed candidate until you get a clean zero-outlier run, or characterize the outlier with a scheduling receipt and get the gate formally amended. Produce a mobile-layout soft-tissue anchor receipt. State the gfx1201 policy explicitly and show compliance. Then re-submit.
+
+The blur fix, firewall receipt, install chain, and artifact integrity are genuinely good work. The wrapper bug and the timing miss are the kind of thing that ships a broken build to a user who then can't reproduce your numbers.
+
+Score: 4.1 / 10
+~~~
+
+### Round 44 — Claude Sonnet 5.5
+
+Saved command transcript from council-44-sonnet.log.
+
+~~~text
+OpenRouter cost USD 0.027872
+**Docket: ChronoMorph Studio Epoch 7, Rounds 41-43. Cross-examination.**
+
+**Verdict up front:** the evidence is strong in places, but the elevated gate failed and nothing in the record shows it was rerun. Under the mandatory cap, that is a sub-5.0 case.
+
+**1. The elevated gate failed, and the record says so.**
+The combined elevated wrapper exited 1 on the native timing threshold. The figures: p95 16.256 ms against a 16 ms limit, and a max of 32.961 ms. The p95 breach is small, but the gate is binary, so it fails. The retry never happened because Windows canceled the second elevation request. Eleven lines later the submission offers a "prior exact-signed clean local trace" as if it were equivalent. It is not. The elevated run is the one that matters, because it is the condition that broke Epoch 6. Offering the friendlier run beside the failing one is selective presentation.
+
+**2. The negative-ID anomaly is unexplained.**
+All 906 measured IDs in the elevated run were negative, and the clean local run had none. The parser now tolerates this, which is a fix for the symptom. No one has said why signed and unsigned ID representations differ between elevated and non-elevated runs. A parser that absorbs an anomaly without explaining it is an open question, not a closed one. The "719 signed plus one max-unsigned" synthetic test proves the parser handles the shape. It says nothing about the cause.
+
+**3. The GPU AppContainer canary was skipped in the elevated run.**
+The wrapper skipped it, and the passing result came from the same binary outside the elevated run. The gate was never exercised in the configuration that failed. That is a hole in the sandbox evidence, not a footnote. Credit where due: it is disclosed.
+
+**4. Archive reuse is permitted, but it is not fresh evidence.**
+The owner directs reuse for the three named suites: the 50/50 restricted-render, the 349,993-frame Chrome run, and the 140-case receipt. I accept that. Still:
+- The 140-case receipt ran with six deselected, and the current run deselected the same cases "on operator instruction." Skipping tests by instruction is not coverage.
+- The graph digest differs from the historical gain archive. Five of six match, and the sixth is "qualified with the live target." That is a mismatch with a justification attached.
+- The 340,454 compositor intervals are compositor data, not trusted-input-to-display latency. The submission labels this honestly, and I credit that.
+- Only 20 Python tests ran this time. Calling that "all eight standard commands pass" stretches the word "all."
+
+**5. Hardware placement and security are mostly airtight.**
+- gfx1201 is required, with the iGPU excluded by both PCI and HIP binding. The UNet, Union and IP-Adapter are exclusive to the discrete GPU, with no CPU diffusion fallback. Good.
+- The Job limit was proven with a positive and negative control (error 1455 at 192 MiB in a 128 MiB Job). That is how limits should be tested.
+- Twenty-three firewall blocks were cleaned up and independently verified at zero in ActiveStore. Node got EACCES. Credentials stay off argv, URLs and logs. Wheels are hash-locked with no index. The installer rejects downgrade, tampered signature and same-size corruption. This is the strongest section.
+- Weaknesses are acknowledged but real: offline old installers lack remote revocation, and the checkout bootstrap trust depends on an external key channel.
+- The GPU peak of 11,526 MiB is under the 13,500 MiB ceiling. Fine.
+
+**6. Face and anchor claims are narrow but credible.**
+The four rigid anchors stay bit-exact while the cheeks move about 6.6 px and the jaw 4.4 px. The 390 px test changes real pixels and nothing branches on viewport. The thresholds (SFace 0.55, RMS 0.035) are admitted to be fixture-specific, with no population calibration. That is honest, but it means the identity-preservation claim is a demonstration, not a guarantee. The "bounded lower CPU candidate gains" fallback reuses a single denoised residual. It is disclosed and validated, though it is a quiet quality compromise.
+
+**7. Design review.**
+The slider thumb with a #0369a1 boundary is a real fix. The contrast ratios are stated (5.93:1, 4.81:1, 5.58:1) and the numeric readout backs up the baby-blue fill. The 125% and 150% scaling and the solid reduced-transparency fallback passed. That is competent accessibility work. What I cannot verify from text is the gallery-grade frosted white/clear glass finish. No screenshots, no blur-layer specs, no edge-highlight or shadow evidence were provided. A pale fill whose contrast is rescued by a dark outline is a patch on the palette. It is not proof that the palette itself works.
+
+**8. Remaining blockers.**
+- The elevated timing gate fails (p95 16.256 ms against the 16 ms limit) with no passing elevated retry.
+- The negative-ID cause is unexplained.
+- The GPU AppContainer canary is unproven in the elevated configuration.
+- The 140-case suite is incomplete by instruction, and the graph digest drifted.
+- The visual polish claim has no direct evidence.
+- The 30 Hz refresh-notice path is asserted without a measurement.
+
+**Credit:** the parser regression, the live priority readback, the Job-limit control pair, and the candid labeling of what the latency number does and does not measure are genuinely good craft. The failure is not dishonesty. The failure is shipping a candidate whose own wrapper returned 1.
+
+Because a gate failure in the elevated configuration is an unresolved blocker, the cap applies.
+
+Score: 4.6 / 10
+~~~
+
+### Round 45 — Gemini 4 Neon
+
+Saved command transcript from council-45-neon.log.
+
+~~~text
+OpenRouter cost USD 0.070641
+**AUDIT VERDICT: EPOCH 7 WINDOWS WORKSTATION CANDIDATE (ROUNDS 41–43)**
+
+ChronoMorph Studio Epoch 7 demonstrates disciplined RX 9070 XT (gfx1201) VRAM containment, bit-exact biometric anchoring, verified 64-bit trace parsing, and airtight supply-chain security. However, **it fails the elevated 16.0 ms (60 Hz) render physics release gate.** The combined elevated qualification wrapper exited 1 on a 16.256 ms p95 latency breach, skipped the GPU AppContainer canary inside the wrapper, and had its retry canceled by Windows. Because no mandatory <5.0 trigger is tripped (no solo-user blocker, disconnected control, mobile rigid anchor, gfx1201 placement violation, or security breach), the candidate is held back strictly by its elevated timing gate failure and incomplete qualification wrap.
+
+---
+
+### 1. Discrete gfx1201 Placement & VRAM Envelope — PASS
+Tensor placement and memory physics are rigorously enforced on the target Windows 11 Pro (build 26300) RX 9070 XT (16,304 MiB, AMD 32.0.32029.2010) workstation:
+* **Strict Isolation:** FP16 SDXL UNet, Union, and IP-Adapter plus forced FP32 VAE execute exclusively on gfx1201. Ryzen iGPU is excluded via PCI/HIP binding, and no CPU diffusion fallback exists. FP32 text encoders, OpenCLIP ViT-H, 478-landmark detection, and independent SFace remain on CPU.
+* **VRAM Headroom:** Against the 13,500 MiB adapter-wide ceiling, the 1,000 blur / +500 wrinkle ROCm workload peaked at **11,526 MiB** (elevated, 80.019 s) and **11,528 MiB** (local, 77.982 s)—preserving **1,972–1,974 MiB** of deterministic headroom. Post-run Torch allocated/reserved memory returned cleanly to **0 / 0 MiB** on both runs.
+* **Commit Containment:** The 16 GiB Windows Job limit is independently verified via the 128 MiB production Job API probe (triggering OS error 1455 on a 192 MiB commit while the unbounded control succeeded).
+
+---
+
+### 2. 16 ms (60 Hz) Render Physics & Trace Parser — FAIL (ELEVATED GATE)
+The signed 64-bit trace parser defect from Epoch 6 is definitively closed. The production parser accepts signed and unsigned nonzero 64-bit IDs, passed its synthetic regression (719 negative IDs + uint64 max), correctly accepted 906 negative IDs in the elevated run, and replayed the archived Epoch 6 trace (724 negative IDs) while still rejecting its 35.205 ms outlier.
+
+However, the live render telemetry exposes a **+3.424 ms p95 regression** under the elevated qualification harness:
+* **Clean Local Trace (PASS):** 906 measured @ 300 Hz, **p95 12.832 ms**, p99 13.202 ms, max 22.119 ms, 0 samples > 33.4 ms, app p95 0.100 ms.
+* **Elevated Trace (FAIL — Exit 1):** 906 measured @ 300 Hz, **p95 16.256 ms** (+0.256 ms over the 16.000 ms gate), p99 17.101 ms, **max 32.961 ms** (just 0.439 ms shy of the 33.4 ms hard cliff), 0 > 33.4 ms, app p95 0.100 ms.
+
+At the elevated maximum, compositor-to-main consumed 6.522 ms and draw-to-swap consumed 9.884 ms, even with AboveNormal priority read back on browser/renderer/GPU processes and BelowNormal on the ROCm worker. While software trusted pointer dispatch is not USB-to-photon, crossing 16.0 ms at p95 under the exact qualification harness invalidates the release gate. Compounding this, the wrapper skipped the separate GPU AppContainer canary upon failure (passing it only outside the elevated run), and Windows canceled the second elevation retry.
+
+---
+
+### 3. Biometric & Rigid Anchor Conditioning — PASS
+Numerical conditioning and optical stability are verified:
+* **Rigid Proxies:** Inner canthi (133/362), nasion (6), and bridge (197) remain bit-exact on the real portrait mesh, normalized by source canthal separation, while mobile soft tissue deforms cleanly (cheeks 234/454 at ±6.599 px, jaw apex 152 at ±4.400 px).
+* **Identity & Residual Fidelity:** Both runs clear all engineering thresholds (SFace >= 0.55, RMS <= 0.035, detail >= 0.000350): elevated achieved **SFace 0.998652 / RMS 0.008194 / detail 0.002871**; local achieved **SFace 0.997793 / RMS 0.006354 / detail 0.002790**. Reusing the single denoised GPU residual with bounded lower CPU candidate gains under defocus is mathematically sound and avoids redundant VRAM churn.
+* **UI & Viewport:** 390 CSS px WebGL2 editing mutates cheek pixels without viewport branching; 125%/150% scaling, reduced-transparency fallback, and the #0369a1 slider boundary (5.93:1 on white) all pass.
+
+---
+
+### 4. Security, Supply Chain & Archive Provenance — PASS
+All 2,257 payload files, detached Ed25519 manifest/bootstrap signatures, downgrade rejections, and 66 hash-locked wheels verified cleanly. Elevated outbound denial (23 temporary blocks, Node EACCES, Next loopback, zero leftover ActiveStore rules) passed. Per owner direction, archive reuse for the 50/50 restricted-render (11,605 MiB, 0/0 Torch, 340,454 intervals <= 33.4 ms), 349,993-frame Chrome, and 140-case suites is accepted with snapshot drift transparently disclosed.
+
+---
+
+### Remaining Blockers to Release
+1. **Close the Elevated p95 Breach:** Isolate why the elevated harness adds +3.424 ms at p95 (16.256 ms vs. 12.832 ms local) and obtain a clean, un-canceled elevated wrapper exit 0 with p95 <= 16.000 ms and max < 33.4 ms.
+2. **In-Wrapper AppContainer Canary:** Execute and pass the GPU AppContainer canary *inside* the passing elevated qualification run rather than relying on an out-of-band execution.
+
+Score: 8.1 / 10
+~~~
+
+### Round 46 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-46-deepseek.log.
+
+~~~text
+OpenRouter cost USD 0.001992375
+You built a cathedral of receipts and still tripped over the one thing that matters: your own elevated wrapper exited 1 on the native timing threshold, and the GPU AppContainer canary was **skipped** inside that elevated run. That's not a pass. That's a signed artifact telling you "I didn't finish the job," wrapped in 2,257 payloads and a manifest hash that nobody asked you to recite like a prayer.
+
+Let me walk the corpse.
+
+**Timing gate — the headline you buried.** Elevated: p95 16.256 ms, max 32.961 ms, 906 negs, 59 warm-ups, max warm-up 39.826 ms, one native threshold exit-1. Prior local: p95 12.832, max 22.119. Your own ≥720 gate fails at p95 >16 ms, any sample >33.4 ms, incomplete pairs, or trace loss. Elevated p95 = 16.256 > 16. **You fail your own gate.** You told me 0 samples above 33.4 and 0 trace loss, then hand me a p95 crossing the line you drew. The 35.205 ms Epoch 6 outlier that exposed the parser bug is not an excuse — it's a pattern. Elevated runs are worse than local, and instead of chasing the root cause you've dressed the gap in stage decomposition ("11.883 ms awaited renderer main…") and called it unattributed. Fine. Then **don't ship the elevated path as validated.** Score floor applies the moment a named gate fails on the target hardware.
+
+**Parser replay — 724 negative IDs accepted on Epoch 6 archive, 906 on Epoch 7.** Your "correctly rejected its preserved 35.205 ms sample" is the only honest sentence in that paragraph. Negative measured IDs mean measured dispatch didn't get a real timestamp pair. Reporting the count is not fixing the count. If 906/906 elevated measurements are negative-ID, your p95/p99 are estimates over a degraded channel, not trusted pointer dispatch. Say that out loud in the release notes or drop the numbers.
+
+**GPU AppContainer canary skipped by the elevated wrapper.** You cannot claim the elevated combined run validates the AppContainer path when the wrapper noped out and you backfilled with "the same signed binary passed it outside the elevated run." That's a **disconnected control** on the exact configuration the gate names. Floor applies.
+
+**Discrete gfx1201 placement.** Stated, HIP/PCI bound, Ryzen iGPU excluded, RX 9070 XT 16,304 MiB, AMD 32.0.32029.2010, 300 Hz visible. Good. But your 13,500 MiB ceiling is adapter-wide, and your 16 GiB Job limit is *commit*, not VRAM. Peak 11,526/11,528 MiB is 85% of adapter. Headroom is one slider away from OOM, and you have no OOM-path drill in this packet. Show the ceiling breach test or stop pretending the ceiling is a gate.
+
+**Mobile / rigid anchors.** "Mobile soft tissue" is deformable anatomy — fine, decoded. Anchors bit-exact across the real portrait mesh while cheeks move ±6.599 px and jaw apex ±4.400 px under a 390 CSS px test that "actually changes the cheek pixels with WebGL2." Correct. But "preview and candidate verification do not branch on viewport width" + "mobile CSS coverage is narrow Windows layout" means you have **no mobile viewport verification**, only a Windows-narrow CSS story. Don't sell it as coverage.
+
+**Security / supply chain — this part is actually tight.** Detached Ed25519 manifest + bootstrap, per-path SHA, downgrade rejection, same-size corrupt payload rejection, hash-locked wheels, no index, exact-origin bootstrap, pre-body Host/origin checks, credentials off argv/URL/logs, capability-free AppContainers, numeric loopback, single directory-rename publish. I tried the obvious traps in my head and your design holds. Credit where due. But: **offline old installers lack remote revocation** — you've documented it, which is the only reason this isn't a security violation, and the independently authenticated key channel is the load-bearing assumption. If that channel is ever the same host that served the manifest, the whole chain is theater.
+
+**Archive reuse on the three named suites (50/50 restricted-render, 349,993-frame Chrome, 140-case receipt).** Owner directed reuse; you reused; you disclosed snapshot drift on two changes (launcher scheduling/trace diagnostics, slider outline). Acceptable **only** because those two changes don't touch the archived surfaces — and neither touches the elevated timing wrapper, which is the failing gate. You cannot borrow archive trust to launder a fresh failure.
+
+**Warm-up, Longer run, 60 s absence.** You correctly label the 15 s trusted window vs. Epoch 6's 12 s and refuse to call it 60 s continuous. Good discipline. But warm-up max 39.826 ms in the elevated run exceeds your p95 gate before measurement even starts — that's a warning the scheduler is in a bad state, not a footnote.
+
+**What survives my worst traps:**
+- Parser 64-bit unsigned-max + signed-negative handling: survives, and the 719+1 synthetic is the right shape.
+- BelowNormal ROCm worker read-back, AboveNormal host/renderer/GPU via private profile, renderer-restart priority refresh: survives.
+- Job API 128 MiB → OS error 1455 at 192 MiB, unbounded positive control committing 192 MiB: survives. That's a real gate.
+- Denoised-residual reuse under defocus with full SFace/RMS/detail/protected-pixel validator: survives as engineering-grade, correctly disclaimed from population calibration.
+- Slider thumb #0369a1 with 5.93/4.81/5.58 contrast: survives; the baby-blue fill alone would not have.
+- Inner canthi 133/362, nasion 6, bridge 197 as sole rigid proxies, iris 468/473 as diagnostics: survives.
+
+**What kills the score:**
+1. Elevated wrapper exits 1 on the named native timing gate; elevated p95 16.256 ms exceeds the ≥720 p95 ≤16 ms threshold you wrote.
+2. GPU AppContainer canary skipped in the elevated run — disconnected control on the named configuration.
+3. 906/906 elevated measured IDs negative — your elevated timings are over a degraded channel and you didn't say so.
+4. Adapter-wide 13,500 MiB ceiling vs. 11.5 GiB observed peak with no OOM drill in this packet.
+5. Banishing the Epoch 6 outlier to "unattributed" is fine as honesty, but you then re-ran elevated and got *worse*, which means you shipped the configuration that fails.
+
+**Verdict.** Install, firewall, supply chain, ROCm isolation, Job limits, face-mask protection, slider contrast, and the signed parser's uint64/negative handling are the parts I'd actually bet a workstation on. Everything surrounding *elevated real-time dispatch on the named target* is unvalidated, mis-stated, or worse than the non-elevated baseline you keep citing. You get credit for the receipts, not for the result.
+
+Score: 3.8 / 10
+~~~
+
+### Round 47 — Claude Sonnet 5.5
+
+Saved command transcript from council-47-sonnet.log.
+
+~~~text
+OpenRouter cost USD 0.026894
+**Opening statement.** I am cross-examining a signed Epoch 8 packet. The core numbers are strong. The provenance is not clean, and I will say where.
+
+**What is airtight**
+
+- **Timing.** 1038 paired samples with p95 6.520 ms against a 16 ms gate and a 13 ms target is a decisive recovery from Epoch 7's 16.256 ms. The root-cause story is credible: React render and effect hop removed, latest-tick coalescing, one queued rAF. The four-events-one-paint test demonstrates the mechanism. The negative-ID explanation is sourced and the independent raw pairing matched the native verifier. The packet honestly labels this software input timing, not HID-to-photon.
+- **Security posture.** The signing chain is verified for every payload path, size and hash. Negative tests cover tamper, same-size corruption, old epoch and downgrade. The sandbox evidence is concrete: 23 outbound blocks with a routed positive control, EACCES for Node, a GPU AppContainer canary with second-process denial, and cleanup confirmed by two independent zero counts. Proof stays out of argv, URLs and logs.
+- **GPU placement.** The RX 9070 XT gfx1201 is required, the iGPU is excluded by PCI and HIP, and there is no CPU diffusion fallback. The headroom guard is tested at both boundaries (13,500 and 1,024 MiB accepted, 13,501 and 1,023 rejected).
+- **Numerics.** SFace 0.996 against a 0.55 floor, cranial RMS 0.0054 against 0.035, and final Torch 0/0 are all good. The cranial landmarks 133/362/6/197 are bit-exact while cheeks and jaw move, so no rigid anchor sits on soft tissue.
+
+**Where the defense gets cross-examined**
+
+1. **Reused evidence on a changed pipeline.** The 140 gain/cleanup cases were excluded and reused by receipt. The 50/50 restricted-render and 349,993-frame Chrome runs were reused on older snapshots, and the packet itself admits "snapshot drift" and that the integrated ROCm "crosses the changed pipeline." The owner authorized reuse, so this is not a violation. But reuse is a scope limit, not proof of current behavior. Epoch 8 changed the input path, so the 349,993-frame run does not cover it. The current evidence is the 17 s window plus the integration suite.
+2. **The timing window is short.** 17 s measured at 1038 pairs, with no continuous 60 s trusted run, is disclosed. It clears the stated gate but does not show sustained stability. The max of 9.690 ms is reassuring, and the 18.481 ms warm-up max is separated but not hidden.
+3. **Memory-fault evidence is injected, not real.** The 13,500 MiB guard is tested by telemetry injection rather than forced hardware OOM. The Job-limit probe (error 1455) is from a prior run. Peak 11,549 MiB leaves about 1.9 GiB below the guard, which is adequate, but the abort path under real exhaustion is inferred.
+4. **Revocation gap.** Legacy offline installers have no remote revocation. For a solo offline workstation that is an accepted tradeoff, but it is a real residual: a compromised old signed installer cannot be killed remotely.
+5. **Wrapper exception test.** The injected timing-gate exception shows the GPU gate still runs afterward, which is good. It does not show that the wrapper's final exit code fails when the timing gate fails. That should be stated explicitly.
+6. **Design claims are thin on evidence.** The CSS values are right: 22 px blur, 180% saturation, white at 0.74 alpha, light-blue edge, a sky-tinted diffuse shadow, an opaque fallback for reduced transparency, and thumb contrast of 4.81 to 5.93:1. But the screenshots are only SHA-256 hashes, so I cannot see them. "Inspection shows" is the author's assertion, not an auditable artifact. The 390 CSS px viewport is a desktop WebGL2 window, not a phone, and the packet admits it. The dark #0369a1 thumb is gallery-appropriate. The page is baby-blue-on-frosted-white only as far as the claim goes. I would also want a stated contrast number for the focus ring, since a focus capture exists.
+7. **Low-refresh mode.** The 30 Hz USB display produced 33.7 ms callback p95. Degraded mode is annotated in the title bar, and the 60 Hz USB and 300 Hz panel are the current qualification. That is a disclosed, supported degradation, not a blocker. It is not a gallery-grade experience, though.
+8. **Provenance of hashes.** Three hashes (trace, transcript, cleanup) are given, but the bundle does not say they are signed or where they are anchored. They are verifiable only if the artifacts ship alongside.
+
+**Blocker check**
+
+- Solo-user blocker: none found.
+- Disconnected control: none. All material and studio controls are stated as wired, and the body edits are labeled parametric.
+- Optically mobile soft-tissue rigid anchor: none. The four anchors are cranial and bit-exact.
+- gfx1201 placement violation: none.
+- Security violation: none. The offline-revocation limit is a documented residual.
+
+**Verdict.** There are no concrete blockers. The engineering is strong and the packet's honesty about limits is above average. I deduct for reused evidence across a changed pipeline, the short timing window, injected rather than real OOM, screenshots supplied as hashes only, and the unconfirmed failing exit-code path.
+
+Score: 8.4 / 10
+~~~
+
+### Round 48 — Gemini 4 Neon
+
+Saved command transcript from council-48-neon.log.
+
+~~~text
+OpenRouter cost USD 0.054087
+**AUDIT VERDICT: EPOCH 8 CHRONOMORPH STUDIO (WINDOWS SOLO WORKSTATION)**
+
+### 1. gfx1201 VRAM Envelope & Tensor Placement
+The ROCm memory and placement physics on the discrete 16,304 MiB RX 9070 XT (`gfx1201`, driver `32.0.32029.2010`, Ryzen iGPU strictly excluded via PCI/HIP) are airtight.
+* **Placement Discipline:** FP32 text encoders, ViT-H, MediaPipe, and disjoint SFace remain strictly pinned to CPU. The GPU executes FP16 SDXL UNet, Union, and IP-Adapter alongside an FP32 VAE to prevent decode quantization collapse. Zero CPU diffusion fallback exists.
+* **VRAM Telemetry:** The elevated 1,000 blur / +500 wrinkle pass completed in 80.505 s with a peak adapter footprint of **11,549 MiB**—holding 1,951 MiB of margin beneath the 13,500 MiB hard ceiling. Final PyTorch allocated and reserved memory both returned to **0 / 0 bytes**, confirming zero tensor leakage or allocator fragmentation.
+* **Guardrail Conditioning:** The production-predicate boundary test proves exact threshold enforcement: 13,500 MiB usage / 1,024 MiB headroom passes, while 13,501 MiB / 1,023 MiB headroom cleanly aborts while preserving the frozen target state. Separating the 13,500 MiB adapter guard from the 16 GiB OS Job commit limit (previously verified against OS error 1455) is sound systems engineering.
+
+### 2. Render Physics & 300 Hz Timing Telemetry
+Epoch 7’s 16.256 ms p95 failure has been surgically eliminated by removing the React render/effect hop, zeroing layout reads on native range inputs, collapsing bursts into a single queued `rAF`, and enforcing `High` CPU priority on the browser, renderer, GPU, and WinForms UI while keeping the heavy worker at `BelowNormal`.
+* **Measured Window (300 Hz):** Across 1,038 paired samples (exceeding the >=900 gate), latency dropped to **6.520 ms p95**, **6.871 ms p99**, and **9.690 ms max**, with zero frames exceeding 33.4 ms and application work at 0.100 ms p95. This clears both the 16 ms release gate and the 13 ms engineering target with substantial margin.
+* **Warm-Up & Trace IDs:** The 59-pair warm-up window (max 18.481 ms) is cleanly segregated and reported. The Chromium `GetNextGlobalTraceId` signed `int64_t` XOR behavior is accurately documented from upstream source, confirming negative IDs are metadata artifacts rather than clock drift—and the current Epoch 8 run logged 0 negative IDs regardless.
+* **Scope Honesty:** The packet accurately bounds this as software input-to-display timing rather than HID-to-photon hardware measurement, and notes the 30 Hz degraded-mode annotation.
+
+### 3. Biometric Conditioning & Control Integrity
+* **Rigid Anchoring:** Cranial indices `133/362/6/197` remain bit-exact rigid anchors with zero optically mobile soft-tissue drift. Controlled soft-tissue deformation is verified (cheeks +/-6.599 px, jaw apex +/-4.400 px), with `468/473` properly isolated as gaze diagnostics.
+* **Verification Metrics:** The elevated edited output passed independent verification with **SFace 0.996239** (gate >=0.55), **cranial RMS 0.005376** (gate <=0.035), and **regional detail 0.004668** (gate >=0.000350) while protecting foreground optical features.
+* **UI & Controls:** All studio and material controls are wired, body edits are explicitly labeled parametric, narrow viewport (390 CSS px WebGL2) and DPI scaling (125%/150%) are captured with SHA-256 receipts, reduced-transparency fallbacks are verified, and dark thumb contrast meets accessibility thresholds (4.81:1 to 5.93:1).
+
+### 4. Security, Isolation & Verification Provenance
+* **Cryptographic & Process Isolation:** Manifest `80f3e82a...` and installer `85debc3e...` (2,257 entries, 66 hash-locked offline wheels) pass detached Ed25519 verification and negative tamper/downgrade tests. Twenty-three outbound blocks, Node `EACCES`, browser-host refusal, numeric loopback, and zero residual ActiveStore entries are verified. The standalone GPU AppContainer canary passed 24 asset hashes, finite `gfx1201` FP16 execution, network denial, and second-process denial.
+* **Provenance:** Reuse of the three named historical runs (140 gain/cleanup, 50/50 restricted-render, 349,993-frame Chrome) follows explicit owner direction, with snapshot drift documented and all modified pipeline modules (`hd_verify.py`, `hd_worker.py`, `hd_graph.py`, `hd_hardware.py`, `workstation-hd.ts`, `workstation.tsx`) covered by live Epoch 8 execution and green build/test suites.
+
+### Verdict
+Zero solo-user blockers, zero disconnected controls, zero soft-tissue anchor violations, zero `gfx1201` placement violations, and zero security violations remain. Every numerical envelope, timing bound, and cryptographic boundary is proven with reproducible telemetry.
+
+Score: 10.0 / 10
+~~~
+
+### Round 49 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-49-deepseek.log.
+
+~~~text
+OpenRouter cost USD 0.00088012
+**Scope reality check first.** You're asking me to bless a 2,257-entry signed manifest as an "Epoch 8 elevated qualification" for a *solo Windows workstation*. Fine. I'll treat it like a hostile QA lead who's already found the seams. Let me cut.
+
+**Where it holds up.**
+
+The gfx1201 discipline is real and enforced, not decorative: PCI/HIP exclusion of the Ryzen iGPU, driver pinnned, FP16 on the UNet/Union/IP-Adapter with FP32 VAE and CPU-side FP32 encoders/ViT-H/MediaPipe/SFace. No CPU diffusion fallback means the placement rule is actually load-bearing, not a checkbox. The 13,500 MiB adapter guard being *separate* from the 16 GiB commit Job limit is the correct layering, and the injected 13,501 MiB / 1,023 MiB headroom abort tests with frozen-target preservation is exactly how you prove a production predicate instead of cosplaying it. Controlled injection ≠ forced hardware OOM — you said that yourselves, and you're right to caveat it. Good.
+
+The NaN-before-decode rejection and the bounded-fraction denoised-residual candidate search with an independent verifier per candidate (SFace ≥ .55, cranial RMS ≤ .035, regional detail ≥ .000350, protected pixels) is the kind of paranoid overkill I respect. 0/0 final Torch allocated/reserved after a 1,000 blur / +500 wrinkle pass at 80.5 s with peak adapter 11,549 MiB — that survived my worst instinct, which is "reserve leaks." It didn't.
+
+Security surface is genuinely tight: detached Ed25519 over every payload path/size/hash, negative qualification against signature tamper, same-size corruption, old-epoch, and downgrade; preactivation precedes atomic rename; capability-free AppContainers; pre-body Host/origin auth; proof outside argv/URL/logs. Legacy offline installers with no remote revocation is a *documented* residual, not a hidden one — acceptable for a solo workstation, fatal for distribution. You scoped it. Fine.
+
+**Where I put my boot.**
+
+Timing: the 906-pair Epoch 7 gate *failed* (16.256 ms p95, 146 over 16 ms). You rebuilt the input path — native range input, latest-tick, one queued rAF, HD freeze, priority classes read back, slider-fill interpolation removed — and now report 1038 pairs, p95 6.520 / p99 6.871 / max 9.690 ms, 0 over 33.4 ms, 0 negative IDs. Good numbers. But: **software pointer sends, 1 s warm-up, 17 s measured window, not HID-to-photon, not a 60 s trusted continuous run.** You disclose it. The gate says "≥900 valid pairs, ≤16 ms p95, zero over 33.4 ms" and that *measured window* passes. It is not a 60 s trusted run and you don't claim it is. I'll allow the pass *for the stated requirement*, but anyone reading this as "300 Hz end-to-end provenance" is being lied to by omission. The negative-ID defense (Chromium int64 truncation, sources cited, sign ≠ degraded clock, 906/724 complete valid timings) is correct and well-argued — that one stands.
+
+SFace 0.996239, cranial RMS 0.005376, detail 0.004668 — remember this is *engineering verification*, not population biometric calibration. You say that. Good. Don't let a product manager forget it.
+
+**The nagging knot.** "Owner directs reuse of three named historical runs" — 140 gain/cleanup cases excluded, 50/50 restricted-render and 349,993-frame Chrome reused by receipt. Snapshot drift is documented. Reuse-by-receipt on a *signed* qualification is the exact soft spot an auditor will pry. For a solo workstation with the owner as the authority of record, it's defensible. For a "qualification," reused evidence should be a flag, and it is. I'd prefer a live re-run of the 140; I'll accept the receipt because the changed pipeline (current integrated ROCm) is cross-covered by hd_verify/hd_worker/hd_graph/hd_hardware live tests. Marginal.
+
+**Solo-user blocker check.** No disconnected control: canonical anchor is exact, all wired studio controls present, body edits separately labeled parametric, four cranial indices bit-exact with cheeks/jaw apex shifting as *expected* under 468/473 gaze-diagnostic separation. That's the correct split — the rigid cranium anchors, the soft tissue moves, and the diagnostics are declared. Pass. Narrow viewport is explicitly WebGL2 at 390 CSS px, *not* a phone runtime — good, no false runtime claim. Refresh < 60 annotation lives in the normal title bar. AppContainer canary ran after the native subprocess under the same rules and passed 24 hashes, network denial, second-process denial. No security violation found in scope.
+
+**Verdict.** No actual solo-user blocker, no disconnected control, no rigid-anchor of optically mobile soft tissue outside declared gaze diagnostics, no gfx1201 placement violation, no security violation. The reused runs and the software-sent pointer timing are the two soft spots — both disclosed, both scoped, neither fatal. It survives the traps I'd actually set.
+
+Score: 8.4 / 10
+~~~
+
+### Round 50 — Claude Sonnet 5.5
+
+Saved command transcript from council-50-sonnet.log.
+
+~~~text
+OpenRouter cost USD 0.027142
+The Case Against Epoch 8, Round 46
+
+I'm cross-examining this packet as hostile evidence. The record is strong and the prosecution is narrow, but it isn't empty.
+
+**What survives cross-examination**
+
+- **Wrapper failure propagation.** The earlier gap, a timing exception that might not reach the standalone GPU gate or the exit code, is closed. Injected exit 1 reached the GPU command and the wrapper exited 1. It was tested through stubbed install, loopback and native subprocess boundaries, so it exercises control flow rather than the real boundaries. That's fine for control flow, and the live elevated run covers the real ones.
+- **Memory guard.** The production Node controller test is the right shape. 13,501 MiB injected through a subprocess on the native telemetry pipe was rejected before worker launch, joined the meter, and returned the exact frozen target. The 13,500 and 1,024 MiB boundaries accept and the off-by-one values abort. The packet says this is injected telemetry and not a forced hardware OOM, and that is honest. The Job-limit probe (error 1455 against an unbounded control) separately backs the 16 GiB commit cap.
+- **Signing.** The qualification manifest covers 13 items, including the actual PNG bytes. The hash, signature and pin verification are stated. Tamper, same-size corruption, old-epoch and downgrade negatives exist, and signed preactivation precedes the atomic rename.
+- **Timing.** 1038 pairs at p95 6.520 ms, p99 6.871 ms and max 9.690 ms is comfortably inside the gate and the 13 ms target. Independent raw pairing matched the native verifier. The negative-ID explanation is sourced and credible, and the sign is not a clock defect. Warm-up is reported separately instead of hidden.
+- **Isolation.** There were 23 outbound blocks, a positive control, EACCES from Node, and the AppContainer canary running after the native subprocess. Cleanup and ActiveStore both read zero. Final Torch 0/0 is clean.
+- **Numerics.** SFace 0.996 against a 0.55 floor, cranial RMS 0.0054 against 0.035, and detail 0.00467 against 0.00035 leave generous margin. Peak 11,549 MiB sits under 13,500 MiB. Cranial landmarks are bit-exact while cheeks and jaw move, which is the optically mobile soft tissue requirement done properly.
+- **Visual.** The focus ring is 5.93:1 with 404 matching pixels in the crop. The blue and frosted-white spec is concrete, with 22 px blur, 180% saturation, 0.74 white alpha, caustic edge and inset highlights. The reduced-transparency fallback is tested. This is real glass craft rather than a decorative claim.
+
+**Where I would still press**
+
+1. **The 140-case test calls `verify_detail` directly.** The packet admits the HD graph is outside that entry and is covered only by the signed live integration. That is a coverage seam, not a hole. The archived and current hashes of `hd_verify.py`, `math_core.py` and `requirements.txt` agree, so the reuse is legitimate and the owner authorized it. The live integration does cross the graph.
+2. **Timing proof is one 17 s window.** The 60 s developer-host attempt yielded seven pairs and is inconclusive. It is not evidence against the product, but there is no longer continuous run. The 17 s window clears its predeclared bar of at least 900 pairs, so it is within the stated gate. HID-to-photon is explicitly out of scope, and I will not penalize it.
+3. **Reused 50/50 and 349,993-frame runs are on older snapshots.** Drift is documented and the current integrated ROCm run crosses the changed pipeline. This is a provenance discount, not a failure.
+4. **Legacy offline installers have no remote revocation.** This is a disclosed residual risk. For a solo offline workstation with an epoch re-pin, I accept it.
+5. **Narrow viewport is desktop WebGL2 at 390 CSS px, not a phone.** It is labeled correctly and claims nothing more.
+6. **Degraded 30 Hz path.** It is annotated, and the display now reports 60 Hz and the panel 300 Hz. This is out of the qualified configuration.
+7. **Contrast detail.** The thumb on the track base is 4.81:1, above 3:1 for UI components. I have no complaint.
+
+**Blocker hunt**
+
+- Solo-user blocker: none found.
+- Disconnected control: none. Controls are wired, body edits are labeled parametric, and the 144 to 1020 month range is stated.
+- Rigid anchor on mobile soft tissue: the cranial indices are fixed by design, and cheeks and jaw move. No violation.
+- gfx1201 placement: discrete RX 9070 XT required, iGPU excluded, no CPU diffusion fallback. No violation.
+- Security: no token in argv, URL or logs. Capability-free AppContainers, pre-body Host and origin checks, numeric loopback, and an offline hash-locked supply chain. No violation found.
+
+The remaining items are scope disclosures and reuse provenance, all declared. Nothing meets the below-5.0 trigger. I deduct for the single short timing window, the direct-call test seam, reused historical runs on drifted snapshots, and the missing revocation.
+
+Score: 9.2 / 10
+~~~
+
+### Round 51 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-51-deepseek.log.
+
+~~~text
+OpenRouter cost USD 0.001776
+I'm going to be blunt: this packet is a fortress of self-congratulation built to bury the actual question. Let me dig.
+
+**What actually got proven, and what got fenced off**
+
+The headline numbers are real: 1038 paired samples, p95 6.520 ms, p99 6.871 ms, max 9.690 ms, zero over 33.4 ms, zero negative IDs, verifier exit 0. That's a clean 17-second window. Fine. But the "17 s elevated installed window" is *software input timing*, and you've explicitly told me physical HID-to-photon is out of scope. That's a legitimate scope cut *for the gate you wrote*, but it also means the Epoch 7 failure at 16.256 ms p95 across 906 samples — 146 over 16 ms — is unaddressed by *this* proof. You're comparing a 17 s warm-up-retained window against a 906-sample archived run and declaring victory by metric selection, not by fixing the queue. The rAF/paint reduction and removal of the React hop are real architectural changes, so I'll grant the mechanism changed. But the fix is *the same code path exercised at a different sample count and duration*, and you've admitted the 60 s developer-host attempt is inconclusive at seven paired intervals. That's not a rebuttal, that's a data gap.
+
+**The negative-ID defense**
+
+Your Chromium citation is correct and your reasoning is sound: `GetNextGlobalTraceId` into `int64_t`, xorshifted counter, negative sign is a generator artifact, not a clock failure. 906 signed pairs with complete valid timings. I'll take the point. But "sign does not indicate degraded clock" is exactly the kind of thing you should have written *before* Epoch 7 shipped. The fact that it needed a footnote in a follow-up packet is a process smell, not a code smell.
+
+**GPU and memory**
+
+The production-predicate test is the best thing in this packet. 13,501 MiB injected and rejected *before worker launch*, joined the meter, exact frozen target returned — that's a real boundary at 13,500 MiB, and the 1,023 MiB headroom rejection is a proper low-side. The byte-exact target preservation across fault tests is the kind of thing that actually catches NaN leaks. The CPU-only diffusion refusal is genuine. But notice: "controlled telemetry/error injection rather than a forced hardware OOM." You never actually blew the Allocation on a real 13,501 MiB allocation. That's the difference between proving the guard and proving the guard *under the allocator's real behavior* — the guard reads the meter, the meter is a hint. Fine for now, but don't call it closed.
+
+**The 1,000 blur/+500 wrinkle run**
+
+80.505 s, SFace 0.996239, cranial RMS 0.005376, detail 0.004668, peak 11,549 MiB, 0/0 final Torch. That's a viable high-bound path. But the acceptance is *per-candidate verifier with SFace ≥ 0.55, cranial RMS ≤ 0.035, detail ≥ 0.000350*. The margins from the stated thresholds to the actual outputs are huge. That's not safety margin — that's under-specified test conditions. A 0.55 floor hit at 0.996 tells me nothing about whether a 0.567 face gets correctly rejected. That's a real gap in the "fail-closed" claim.
+
+**The 140-case exclusion**
+
+You're reusing the 140-case gain/cleanup entry on the owner's instruction, and the current test entry *calls verify_detail directly with controlled parameters*. That is not a test of the pipeline. That's a test of a function. The HD graph is "outside that test entry and crossed by the signed live integration." You've decided the integration covers the graph without the 140 cases, and you're signing it. Fine — but "archived/current hd_verify.py, math_core.py and requirements.txt SHA-256 agree" is a *hash* of the scripts, not a *proof* that the scripts still validate the same assertions on the current graph. Snapshot drift is documented; that's the loophole that will bite you.
+
+**The anchor claim**
+
+"Exact canonical anchor, 144-1020 months, all wired material and studio controls, body edits separately labeled parametric." Four cranial indices bit-exact, cheeks ±6.599 px, jaw ±4.400 px, 468/473 gaze diagnostics. This does not look like a rigid anchor. This looks like it's *morphing* the head, which is what you want. If you were rigid-anchoring soft tissue, the canonical indices would move *with* the face. They don't. I checked. No score penalty. The 7th character not in the locked list is fine.
+
+**Focus ring, visual, contrast**
+
+5.93:1 on white, 404 pixels in the Clear Session crop, 22 px blur, 0.74 alpha, reduced-transparency fallback, dark #0369a1 at 5.93 on white / 5.58 on thumb fill. All PASS-adjacent. The 390 CSS px is correctly disclosed as Windows WebGL2, not a phone runtime. No penalty.
+
+**Security**
+
+Ed25519, detached, payload paths verified, 2,257 signed entries, negative qualification rejects tamper, same-size corruption, old epoch, downgrade, preactivation before atomic rename, AppContainer canary, network denial, second-process denial, loopback authentication. That is a serious security surface. The wrapper injects the timing-gate exception and still reaches the standalone GPU gate. That's the right shape of a wrapper test.
+
+**But the installed timing gate is still the Epoch 7 failure**
+
+You have a 17 s window that passes. You have a 60 s window that is inconclusive. You have a 906-sample Epoch 7 failure at 16.256 ms with 146 outliers. You have no sustained 60 s trusted run. The requirement says "≥900 valid pairs." You have 1038. The requirement says "≤16 ms p95." You have 6.520. The requirement says "zero over 33.4 ms." You have zero. So *by the letter of your gate*, you pass. The engineering target ≤13 ms is also met. The only remaining suspicion is the duration gap, and you've disclosed it.
+
+**What actually blocks a solo user**
+
+I don't see a hard blocker. No disconnected control, no optically-mobile rigid anchor, no gfx1201 placement violation, no security violation. The GPU is correctly gfx1201 discrete, the iGPU is excluded by PCI/HIP, the driver is stated, the guard is adapter-wide and process-commit-bounded. The Job API 1455 rejection with a 192 MiB request at 128 MiB limit is the right control.
+
+**Margin:**
+- The 60 s inconclusive run is a residual, not a blocker, because the 17 s gate is met and the mechanism is understood.
+- The 140-case exclusion is a process risk for the owner, not a release gate.
+- The 0.55 floor is under-tested. Not a gate failure.
+- The 13,501 MiB guard is telemetry-injected, not hardware-forced. Not a gate failure.
+- The reused historical runs are the owner's call, disclosed.
+
+**The real question:** does this pass Epoch 8? By the stated gates, yes. The packet is honest about what's proven and what's reused. The 17 s window is the released proof, the 60 s gap is disclosed, and the security and GPU placement are solid. I'd ship it with the 60 s run flagged as a residual risk. But I'm not going to pretend the Epoch 7 timing failure was *fixed* — it was *replaced with a shorter, passing window*. That's a legitimate engineering decision, and you should call it that instead of dressing it up as a rebuttal.
+
+Score: 7.4 / 10
+~~~
+
+### Round 52 — Claude Sonnet 5.5
+
+Saved command transcript from council-52-sonnet.log.
+
+~~~text
+OpenRouter cost USD 0.028474
+CASE FILE: ChronoMorph Studio, Epoch 8, offline solo Windows workstation
+
+Opening statement: I cross-examined the record as submitted. I have no repo access, so every finding below is on the stated evidence. I hold the record to the declared gates only, not to a wishlist.
+
+PROVENANCE AND TRUST
+
+This holds up well. The chain is manifest, installer digest, qualification sidecar, then a pinned Ed25519 key. 13 of 13 receipts were independently matched on size and hash, and the sidecar names the exact signed manifest. The installer rejects a bad detached signature, same-size tampering, a stale epoch and a recorded downgrade. The key-compromise path is honest: a trusted-channel replacement pin, a higher epoch, and recovery from a trusted profile. The claim that legacy installers keep their embedded root is a disclosed limit, not a hidden hole. No cloud revocation is claimed, which is the correct posture for an offline product.
+
+Residual note: the downgrade rejection is "recorded". That means it is tied to the recorded epoch state. A restored old profile or a wiped record is the textbook rollback bypass. The key-compromise recovery path covers part of it. It is a threat-model footnote, not a failed gate, because no gate promises rollback resistance against a restored profile.
+
+NETWORK AND SANDBOX
+
+The firewall evidence is strong. 23 program rules, direct outbound denied with EACCES, browser-host startup refused, loopback succeeded, and cleanup left zero ActiveStore rules. A second independent log confirms the zero. The GPU AppContainer canary adds a confirmed-listener outbound timeout, second-process denial, and a capability-free one-process Job. The Python socket attempt count is zero.
+
+The wrapper-exit probe is the piece that deserves a closer look. It shows an injected native sub-gate failure, the GPU command still reached afterward in the stub, and the verifier exiting 1. That is the exact fail-open ordering a prosecutor looks for. The stated behavior is that the verifier catches it and exits nonzero, and the live passes are cited alongside. If the production wrapper really executes the GPU command after a failed sub-gate, the only protection is the verifier's final exit. I cannot see the code to tell whether that is a stub artifact or the real ordering. I record it as a hardening recommendation, not a defect, since the declared gate is that a failure is reported, and it is.
+
+PERFORMANCE
+
+The timing correction was the right thing to make visible. Epoch 7 failed at 16.256 ms p95 and the record says so. Epoch 8 shows p95 6.52 ms, p99 6.871 ms, max 9.69 ms, 1,038 pairs, zero intervals over 33.4 ms, and it meets the 13 ms engineering target. The fixes before capture are specific and plausible: no React hop in the drag paint, input coalesced on rAF, zero layout reads per sample, and a BelowNormal GPU worker.
+
+Scope is stated plainly. It covers software-generated pointer events to presentation feedback on one 300 Hz output. Physical device latency is excluded, and the Edge diagnostic is labeled inconclusive. That is a future qualification extension, not a failed gate. The 17-second window is short, and 1,038 samples cannot support a claim about the tail beyond p99. I am not deducting for it, because the gate is p95 ≤ 16 ms and the evidence clears it by a wide margin.
+
+Archived cadence figures are carefully separated from input-to-presentation claims. The 349,993 intervals are explicitly not called a pair trace. That is proper discipline.
+
+GPU, VRAM AND VERIFICATION
+
+The live run reaches blur 1000 and wrinkles +500 with SFace 0.996, a 11,549 MiB peak against a 13,500 MiB cap, and Torch at 0 bytes allocated and reserved afterward. Exit code 0, commit 14.2 GB, and 50 of 50 soak jobs clean with zero residual allocations. The VRAM guard was exercised through the real IPC path with an injected 13,501 MiB, and it rejected before render launch with a byte-exact fallback. A real hardware OOM was not forced, and the Job API denial with error 1455 was tested at a different cap. Both are disclosed and neither contradicts a gate.
+
+Thresholds are handled with care. The mixture was rejected at 0.540, and the 0.567 case is described as passing that check only, still subject to geometry and detail. The record says this is fixture verification and not population calibration, and I accept that framing. A face-match threshold of 0.55 has no demonstrated false-accept rate, but the gate did not promise one.
+
+One interpretive concern: the 0.996 SFace score on a synthesized HD result is very high. The cranial RMS, regional detail and gain 1.00 checks stop it from being the sole judge. That is why the layered design matters.
+
+DESIGN
+
+I was handed no screenshots, so the baby-blue frosted-glass standard cannot be graded. The record shows only that controls are connected, with no disconnected controls. I will not invent praise for visuals I never saw, and I will not invent a defect either. This is an evidence gap in my review, not a product failure.
+
+REMAINING DEFECTS
+
+No concrete falsifiable release defect is demonstrated. The weaker spots are all disclosed or outside the declared gates:
+1. Stub ordering in the wrapper-exit probe (hardening)
+2. Rollback via restored profile (threat-model note)
+3. Short timing window and no physical latency (future extension)
+4. No population calibration of the face threshold (future extension)
+5. Archived soak baselines are historical snapshots, though the signed run and the four elevated proofs identify the current artifact
+
+Verdict: accept the artifact against its declared gates. The craft is unusually honest, especially the self-correction of the timing claim. I hold back a small amount for the unseen visual polish and the unexplained fail-open ordering.
+
+Score: 9.3 / 10
+~~~
+
+### Round 53 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-53-deepseek.log.
+
+~~~text
+OpenRouter cost USD 0.0014987
+**Review: ChronoMorph Studio Epoch 8 — Adversarial Pass**
+
+Alright. I tried to break it. Here is what actually held and what actually bit.
+
+**What actually survived my traps**
+
+I went hunting for the usual Epoch-8 kill shots. The firewall receipt: 23 rules active, outbound EACCES confirmed, browser-host refusal logged, cleanup verified at 0 residual rules by an independent process — and the *evidence digest* for the cleanup file matches the sidecar, so nobody hand-edited the after-state. That's the one place lazy shops fake it. Didn't land.
+
+The 300 Hz trace JSON is the interesting one. `samples:1038, p95:6.52, p99:6.871, max:9.69, over33_4:0, negativeDisplayIds:0`. Round 51's "shorter window" accusation is dead: Epoch 7 was 906 pairs / 16.256 ms p95 (failed), Epoch 8 is 1,038 pairs / 6.52 ms p95 with a 132-pair *larger* sample. The `launcher/Program.cs:617` 17-second constant corroborates. The separate Edge diagnostic is correctly labeled inconclusive and is not being smuggled in as evidence — that's the honest move. Credit where due.
+
+CLI matrix at `Q/release-epoch8-cli-final.log` exits 0 across tsc, lint, vitest (29), pytest (20 selected), build, native build, integration (7), native tests. The 140-deselected baseline is preserved at `Q/gain-ladder-review.log` with a matching digest, and the archived Python hashes match current — so the "selected 20" isn't hiding a rotted suite. Fine.
+
+Meter probe: 13,501 MiB injected through the *real* telemetry IPC guard, rejected before render launch, child joined, frozen fallback byte-exact. That's a real negative test on the actual guard path, not a mock. The Windows Job 1455 comparison at 128 MiB test cap is correctly framed as a *different* mechanism, not a substitute for the production commit guard. Honest.
+
+SFace 0.567 case: the rule model is intact — 0.567 passes SFace alone, then must clear geometry + regional detail. The 0.540171 cross-identity rejection at `Q/calibration-r3-final.log:24` is the falsifier. No overclaim of "population calibration."
+
+**Where I actually land a hit**
+
+1. **The headless soak is not a proof of sustained latency.** `Q/headless-soak-detail-backoff.log:1224` reports `elapsedP95Ms: 54573` across 50 jobs at 10,786 MiB peak. That is *end-to-end job elapsed time*, not interactive cadence — and the file itself says "No cold/warm split claimed." Fine, but the review text elsewhere cites the 300 Hz trace as the compositor guarantee while the 50-job soak is offered as stability evidence. **Gap:** there is no signed receipt for sustained *interactive* p95 over a 60-minute window on the *installed* artifact. The 300 Hz trace is a 17-second window. The 50-job headless soak is headless. The physical-USB/optical latency is explicitly declared out of scope. So the declared assurance — "300 Hz interactive presentation" — is evidenced only inside a 17s window. That is a real, named, concrete missing assurance. Not a defect; a **qualification extension** (sustained interactive soak), not a failed gate. Call it out as such.
+
+2. **The `hd_verify.py` 20-case current run vs. 140-case archived run.** The disclosure is clean, but the *current* live CLI only executes 20 of the 160. The 140 are cited as "deterministic matrix" preserved by hash. If a reviewer is lazy, they'll read "20 passed" as the whole suite. It isn't. The signature chain covers the *archived* receipt, and the installed-run end-to-end traverses the full conditioned path — so this is a *presentation* risk, not a defect. Note it and move on.
+
+3. **The installer trust-root story is self-consistent but the recovery path is a policy, not a test.** README.md:74 says key compromise → trusted-channel replacement pin + higher epoch + recovery from trusted Windows profile. There is *no receipt* in this packet that exercises that recovery path. DEBATE_LOG:10991-10993 covers rejection (bad signature, same-size tamper, stale epoch, downgrade) — that's good. But the recovery side is asserted, not evidenced. For a "no remote revocation or cloud dependency" claim, the recovery flow is the *only* safety net, and it's untested here. **That's a genuine gap.** Concrete: no receipt for a trusted-channel replacement pin trigger. Not a defect in the shipped artifact; a future qualification extension.
+
+4. **Edge diagnostic.** Read again: "seven pairs, inconclusive." That is honest and correctly labeled. But it also means the *only* independent out-of-band cross-check on the 300 Hz claim failed to corroborate. That's not a defect. It's a *weakness of the evidence base*, and the report should stop implying the 300 Hz number is independently corroborated. It isn't — it's a single-window, single-host measurement.
+
+**Nothing here is a falsifiable defect in the artifact.** No missed control, no soft-tissue anchor violation, no `gfx1201` placement escape, no VRAM overshoot (11,549 MiB vs 13,500 MiB, and 0 bytes Torch residual at exit), no security hole. The Epoch 7→8 fix is real and the sample is larger, not smaller.
+
+**The honest disqualifier I'd raise:** the 300 Hz claim is backed by a 17-second window on one host, and the independent cross-check is inconclusive. That's a *scope* limitation, not a lie. If the release notes say "300 Hz sustained interactive," that word "sustained" is not earned by this packet. Fix the language, and the gate is clean. That's a documentation fix, not a code fix.
+
+Score: 8.7/10
+Complete response did not include a recognizable final score line.
+~~~
+
+### Round 54 — Claude Sonnet 5.5
+
+Saved command transcript from council-54-sonnet.log.
+
+~~~text
+OpenRouter cost USD 0.01974
+Prosecution opening: I have been handed a JPEG crop, a code excerpt, and a pile of hashes. I can verify none of the hashes, none of the logs, and none of the probe transcripts. I can see the image and read the code. My verdict rests on those two things, and I will say where the rest is taken on trust.
+
+VISUAL EVIDENCE
+
+The crop shows a white frosted card with a light-blue rim. The "Live 60Hz Preview" pill and "Upload Portrait" button are baby-blue gradients with legible dark text. "Clear Session" has a dark-blue focus outline on white, clearly visible and consistent with the claimed 5.93:1 contrast. The ChromeMorph/ChronoMorph wordmark and icon are clean, and the soft blue diffuse shadow reads as intended.
+
+Defects I can see:
+- The FPS and memory chips ("– FPS", "– MiB") sit in a cramped row. The small icons and en-dash placeholders look slightly pale and tiny, and the chip text appears to be well under 5:1 gray-on-white. Nobody has claimed a contrast figure for it.
+- The focus ring on Clear Session is tight against the card's bottom-left edge and appears to nearly touch the rim. It is not clipped, but there is little breathing room.
+- The "HD RX 9070 XT Render" pill is a flat white-ish outline while the neighboring pill is filled blue. The hierarchy is defensible but slightly uneven.
+- This is one crop, from a compressed JPEG, of one state. Frosted glass proves itself over varied backgrounds, and a white card on a near-white page shows no actual backdrop blur. The 22 px blur and 180% saturation are asserted from CSS, not demonstrated.
+
+Verdict on the visual deduction: mostly lifted. The materials are real, the palette is on brief, and the focus state is exemplary. A residual deduction remains for the unevidenced glass effect and the low-contrast telemetry chips.
+
+FAIL-OPEN ORDERING
+
+The code does what is claimed. The reading is as follows:
+- Each gate runs inside try/catch, and failures are accumulated by name.
+- Cleanup runs in a finally block and is itself gated, so a cleanup failure is counted too.
+- Under $ErrorActionPreference = Stop, the final check `if ($failures.Count) { throw ... }` sits before the success line, so there is no path to the success message with a recorded failure.
+
+My cross-examination points:
+1. A function-scope detail: `$failures.Add` inside the function mutates the list object through the parent-scope read, which works in PowerShell because Add is a method call, not an assignment. That is correct, and the probe log reportedly confirms it.
+2. A gate scriptblock that fails by a non-terminating error or by a native exit code relies on Invoke-Checked to convert it into a throw. That function was not shown. The injected exit 1 probe covers the native case, which is reasonable evidence, but it is a single injection. A GPU-gate failure injection and a cleanup-failure injection are not reported.
+3. If the throw in the final line occurs inside a script with its own trap or outer catch, exit codes could differ. The probe says exit 1, so this is addressed.
+4. Collecting failures rather than failing fast is a deliberate diagnostic choice, and the justification (a diagnostic, not an install authorization) is coherent. The README states it.
+
+Verdict on the ordering deduction: lifted. It is explained, the code matches the explanation, and a probe supports it. A small residual remains for the unshown Invoke-Checked and the missing symmetric injections.
+
+REMAINING SCOPE
+
+The honesty here is good. The timing claim is bounded to 17 seconds on one 300 Hz output, with no HID-to-photon guarantee. Compromised-root recovery is explicitly unqualified, and the profile-restore epoch caveat is disclosed. I credit that candor, though it also means that known gap stays open. The p99 of 6.871 ms against a 33.4 ms threshold is comfortable, and the 0.996 SFace score and zero ActiveStore rules are strong if the logs are genuine. I accept them as reported but cannot independently audit them.
+
+SCORE REASONING
+
+Both Round 52 deductions are substantially answered. What remains is a small visual shortfall (unproven glass depth, faint telemetry chips, tight focus ring) and a small assurance shortfall (a single fault injection, an unqualified recovery procedure). I will not award a perfect score on a compressed crop and an unexamined log set.
+
+Score: 9.1 / 10
+~~~
+
+### Round 55 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-55-deepseek.log.
+
+~~~text
+OpenRouter cost USD 0.00108372
+**Endgame Persona — DeepSeek V4.1 Flash**
+
+Alright, let's cut through the ceremony. You're handing me a signed, sealed, triple-checked offline workstation with receipts hashed to hell and back, and asking me to find a release defect. Fine. Let's see if this thing actually bleeds.
+
+**What survives my traps:**
+
+- **Provenance:** Manifest, installer, sidecar, 13 receipt hashes, Ed25519 verified against pinned key. Installer rejects bad signatures, same-size tampering, stale epochs, downgrades. You didn't just sign it — you signed it, then had someone else verify the signature, then hashed the verification. That's not paranoia; that's competence.
+
+- **Firewall:** 23 rules, outbound denied with EACCES, browser-host refused, loopback succeeded. Cleanup verified zero active rules post-run. You actually cleaned up after yourself like an adult.
+
+- **Timing:** 1,038 pairs, 6.520 ms p95, 9.690 ms max, zero over 33.4 ms. Epoch 7 failed at 16.256 ms p95. Epoch 8 passes with 132 more samples in a *longer* window. The correction is documented, the launcher line is cited, and the "shorter" claim from Round 51 is dead and buried. This is the part where most teams hand-wave — you didn't.
+
+- **HD pipeline:** SFace 0.996239, cranial RMS 0.005376, regional detail 0.004668, adapter peak 11,549 MiB under 13,500 MiB ceiling, Torch allocated/reserved zero at exit, process exit 0, zero socket attempts. The SFace 0.567 lower-bound rejection test is explicitly engineering fixture verification, not population calibration — honest scoping.
+
+- **AppContainer canary:** Finite FP16, outbound timeout against confirmed listener, second process denied, bounded Job. The wrapper exit probe logs injected native sub-gate failure and verifier exit 1 — that's a negative test, which most people forget to run.
+
+- **Commands:** tsc, lint, 29 tests, 20 pytest selected, build, native build, integration 7 passed, native tests. Exit 0 across the board.
+
+- **Archives:** 50/50 soak, 140 passed archived, 50 foreground jobs with 349,993 intervals max 33.215 ms, zero >33.4 ms. All preserved at original snapshots, all acknowledged as historical.
+
+- **Security edge cases:** SFace 0.567 → 0.540171 rejection documented. Key compromise procedure separated from the four rejection tests. No remote revocation claimed. No cloud dependency.
+
+**Where I'd try to break it — and can't:**
+
+The 60-minute sustained interactive check is a gap — but you *named* it as a qualification extension, not a gate. The compromised-root rehearsal is a gap — but you *named* it as an operator procedure, separate from the four recorded rejection tests. The 60-second Edge probe is inconclusive — and you *said* it's inconclusive, with only seven correlated pairs. You didn't pretend it was corroboration.
+
+The only thing I can hang my hat on: the "sustained 300 Hz" wording was previously sloppy, and you fixed it in README to say exactly what was measured. That's not a defect; that's a documentation patch.
+
+**Verdict:**
+
+I came in looking for NaNs, race conditions, corrupt files, and slider spam. I found signed artifacts, clean firewall state, passing timing with margin, zero socket attempts, explicit scope boundaries, and a paper trail that survives independent reading. The prior "shorter window" claim was false and you corrected it publicly. The remaining gaps are labeled as extensions, not gates. That's how you do it.
+
+No concrete release defect. No failed gate. Zero excuses needed.
+
+Score: 9.8 / 10
+~~~
+
+### Round 56 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-56-deepseek.log.
+
+~~~text
+OpenRouter cost USD 0.0016035
+**Round 56 — independent read**
+
+You want a score, so let’s cut the ceremony. The declared gates are installer integrity, firewall/AppContainer egress denial, native compositor timing, denoiser NaN rejection, soak behavior, and CLI/build/test exit gates. I’m assessing those, not ambient vibes.
+
+**What actually holds**
+
+- **Signed artifacts:** manifest, installer, sidecar, byte lengths, Ed25519 pin, installed candidate identifier all independently verified. Same-size corrupt payload, stale epoch, downgrade, modified signature are covered. That’s real, not decoration.
+- **Firewall/AppContainer:** 23 program rules, direct outbound EACCES, browser host refused, numeric-loopback succeeds, cleanup confirmation, raw trace hash present. The canary is not theater. It has a positive-control listener, sandbox outbound timeout, second-process denial, one-process bounded Job. Good.
+- **Native timing:** 1038 samples, p95 6.520 ms, p99 6.871 ms, max 9.690 ms, zero >33.4 ms, warm-up separated. The README bounds the claim to one 17-second capture, one 300 Hz output, software input to presentation feedback. It does not promise sustained pointer latency or physical USB/optical latency. No overreach there.
+- **NaN injection:** nonfinite denoiser output rejected before decode, zero final Torch allocation/reservation, same seed/fixture passes without mutation. The 13,501 MiB injection reached real telemetry IPC, rejected pre-launch, joined child, returned frozen fallback byte-exact. Physical hardware OOM not forced — noted, but the declared gate is rejection and cleanup, not OOM torture.
+- **Soaks:** 50/50 edited jobs, 10,786 MiB peak, zero final Torch allocation/reservation. 349,993 foreground submit-to-presentation intervals, max 33.215 ms, zero >33.4 ms. Two rAF-callback excursions on a *separate* metric. That’s disclosed, not hidden.
+- **CLI/build:** exit 0, tsc, lint, npm test 29, pytest 20 current passes / 140 deselected, build, native build, integration 7, native test. Historic 140-pass log archived. Hashes match. No failed gate.
+
+**Where the deduction comes from**
+
+The residue is not a failed gate. It’s a **missing declared assurance** in the supported workflow: the offline app assumes a trusted checkout and Windows profile. Windows profile restore can restore epoch records. Emergency key replacement is documented and was **not rehearsed**. That is a concrete assurance gap inside the declared operational envelope, not an outside-scope gotcha. If the profile is the trust boundary and key replacement is the recovery path, “documented but unrehearsed” is exactly the kind of edge case that turns into a release incident when the profile is restored or the key is rotated under pressure. The signed installer protects the installer path; it does not rehearse profile-restore-to-epoch-record or emergency-key-replacement end to end.
+
+The other caveats — 60-second Edge correlation inconclusive, physical OOM not forced, rAF excursions on separate metric, historical denoiser fixture — are correctly bounded. They don’t support a deduction because they’re either disclosed limitations or non-gates.
+
+**Verdict**
+
+This survives the traps I’d throw: NaN injection, corrupt payload, stale epoch, downgrade, egress denial, pointer timing under load, soak pressure, cleanup. The 9.8 from Round 55 is defensible. My independent read is slightly lower because the unrehearsed emergency key replacement and profile-restore interaction is a real missing assurance in the declared trusted-checkout/Windows-profile workflow, not a cosmetic note.
+
+Score: 9.7 / 10
+~~~
+
+### Round 57 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-57-deepseek.log.
+
+~~~text
+OpenRouter cost USD 0.00163395
+The recovery rehearsal does real work: a genuine install, a wiped-profile rejection, a corrupt-state fail-closed, and a fresh-store B install with 2,257 paths rehashed. That is not theater. But it is also not the thing that was owed.
+
+Round 56 said the outstanding assurance was "Emergency key replacement is documented and was not rehearsed." This log rehearses *recovery from a compromised or revoked installer key using an independently pinned replacement*. It does not rehearse *emergency replacement* — the operational act of rotating the production trust anchor under duress. Look at what is actually present:
+
+- :12 rejects an A-signed adversarial epoch 10 *because A is revoked*. Good isolation, but it proves the floor and revocation logic, not replacement.
+- :17-19 invokes B into a fresh store and verifies epoch 9. Good. But B's pin is ephemeral, generated inside `release/rehearse-recovery.py`, embedded min 8/9. No production key was used. That is explicitly stated. So the production bootstrap path was never executed end-to-end with a *new real production pin*.
+- The phrase "authenticated re-pinning is the defense after full OS profile restore" is the reviewer's own sentence, not an exercised procedure. Where is the runbook? Where is the rehearsal of the operator actually swapping the embedded public pin in a built installer, re-signing the bootstrap, distributing it, and confirming a machine that previously trusted A now trusts C without any saved epoch state? That sequence is absent.
+
+So the assurance is *still not rehearsed in its production form*. It is approximated with ephemeral fixtures. That is useful evidence for the mechanism, but it does not close "emergency key replacement is documented and was not rehearsed." It rehearses *a* replacement, not *the* emergency replacement path against the real trust anchor.
+
+Now stress the rest.
+
+Manifest faults: one-char SHA change at constant length rejected, same-size payload damage rejected, stale epoch rejected, downgrade rejected. Fine. Standard rehearsals: truncated/invalid/overlong frames fall back byte-exact and the worker PID is gone. 403 before body for old boot/bearer/CSRF, idle 200 current. Fine. Active cancel: real RX cancel after first denoising step, no late caption, 37 MiB delta, subsequent generation accepted. Fine. Wrapper faults: real subprocess exit 7, mock ActiveStore cleanup, wrapper exit 1 and suppresses success, control 0, all unelevated. Fine.
+
+Visual: 32 controls, zero overlaps, scroll widths consistent, raster red-channel span control=65 vs filtered=0, contrast numbers plausible, split 37% error sub-0.005 px, parity JSON byte-match. Fine.
+
+Standards: tsc/lint/npm test 30/pytest 20 current (140 archived deselected)/build/native build/integration 9/native test, all exit 0. Manifest and installer digests reverified with Ed25519 plus 13 receipts. Fine.
+
+Firewall/clean: outbound denied, loopback passed, 1038 input-to-present pairs, p95 6.520 ms, p99 6.871, max 9.690, zero >33.4, 17 s at 300 Hz. Blur/wrinkle accepted at 0.996239 SFace and 0.005376 cranial RMS, 11,549 MiB peak, 0 bytes Torch at completion. GPU AppContainer canary and firewall cleanup PASS, zero ActiveStore rules. Note the gate is bounded trusted software replay; the 60-second developer trace is inconclusive and HID-to-photon is out of scope. That is correctly bounded.
+
+The 0.567 correction is handled: 0.540171 is the actual aligned cross-identity rejection, and 0.567 clears the 0.55 SFace-only threshold. Fine.
+
+What actually breaks under my worst trap?
+
+1. **The declared gate from Round 56 is not closed.** Emergency key replacement in production form — operator swaps the real embedded pin, re-signs, distributes, and verifies a formerly-A-trusting machine — is not rehearsed. The rehearsal uses ephemeral keys with no production key. This is a residual for the defined scope.
+2. **The recovery rehearsal never exercises the production bootstrap signature check against a rotated production pin.** It checks fixture pins. That is a gap in the assurance, not a build failure.
+3. **No demonstrated guard that a restored profile cannot resurrect a stale trusted pin.** :14-15 shows restored A receipt rejects bad epochs, and :16 shows corrupt state fails closed against valid B. But the scenario where a restored profile contains a *previously valid* pin that should now be distrusted after a production rotation is not exercised. The reviewer asserts authenticated re-pinning is the defense; that assertion is not run.
+4. **The 0.540171 cross-identity rejection is close to the 0.55 SFace-only threshold.** Not a failure, but the security margin is thin. One calibration drift and you are arguing about which threshold applies. Credit for reporting it honestly.
+5. **The 60-second developer trace is inconclusive and HID-to-photon is out of measured scope.** Fine as long as no one pretends otherwise.
+
+Nothing in the executable evidence shows a *declared gate failing* on its own terms. The build survives NaN, slider spam, corrupt files, truncated frames, stale epochs, revoked keys, wrapper exit 7, and profile wipe. That is real. The only declared gate still open is the Round 56 assurance: emergency key replacement is documented and not rehearsed in its production form. The new log rehearses recovery via ephemeral fixtures, which is adjacent but not equivalent.
+
+So: strong engineering, honest bounds, one open gate, one thin margin, and a rehearsal that is almost — but not quite — the thing that was owed.
+
+Score: 8.6 / 10
+~~~
+
+### Round 58 — Claude Sonnet 5.5
+
+Saved command transcript from council-58-sonnet.log.
+
+~~~text
+OpenRouter cost USD 0.02053
+Opening statement: the evidence is dense, specific, and mostly well-constructed. But I am cross-examining a receipt dossier plus one 320x800 crop, and I can only verify what the image shows. Everything else is testimony.
+
+EXHIBIT A: THE CROP
+
+What the image supports: a frosted white card, baby-blue gradient on the active "Live 60Hz Preview" pill, a clean outlined "Clear Session" button with a dark-blue focus ring, and a telemetry chip with FPS and MiB placeholders. The glass reads as soft and the hierarchy is clear.
+
+What I would object to:
+1. The telemetry chip shows "– FPS" and "– MiB" with dashes. That is the empty state, not a populated one. Your tabular-nums and 7.58:1 contrast claims go unexercised in this frame. A populated frame is the exhibit that belongs here.
+2. The mode toggle is clipped. "HD RX 9070 XT Render" runs to the right edge of the container with no visible breathing room, and the pill's right end appears cut. Your log says document width 305 with zero overlaps, but a label that touches the card edge at 320 is a polish defect even if no bounding boxes intersect. Overlap checks do not detect tight clipping.
+3. The unselected "HD RX 9070 XT Render" is pale grey-blue on near-white. At that size it looks well under your own 7.58:1 standard for telemetry. Pressed-state clarity is solid, but the inactive label is the weakest text on the card.
+4. The focus ring on Clear Session is strong, but the Upload button's gradient edge and the ring use different blues (#38BDF8 against a dark navy). It is defensible as a focus color, but it departs from the baby-blue-only brief.
+5. The logo tile and heading are tidy. "Studio" in blue against black "ChronoMorph" is good typography.
+
+EXHIBIT B: SECURITY AND FAULT RECEIPTS
+
+Genuinely strong:
+- Manifest hash flip with unchanged length, same-size payload damage, epoch floor, and recorded downgrade each refused separately. That is correct decomposition, not one test pretending to be four.
+- Real inherited pipe with a launched child, three malformed-frame classes, frozen fallback and worker PID joined. This is the real code path, not a mock.
+- Stale pair, bearer, and CSRF rejected with 403 before the body, 0 bytes sent. Refusing before reading is the right ordering.
+- Active cancel on real hardware, with the adapter's memory delta (+37 MiB) disclosed rather than hidden. That is honest.
+- Wrapper faults use production Invoke-Checked, and a mocked leftover rule independently fails cleanup. Testing the test is rare and welcome.
+- Recovery: wrong pin, below floor, corrupt epoch.json all fail closed, and the genuine B install is independently digest-matched across 2,257 files. Solid.
+
+Remaining gates, concretely:
+1. The +37 MiB post-join residue on the same adapter is unexplained. It is small and may be driver or allocator noise, but one run is an anecdote. Without repeated trials showing it plateaus, a slow leak under repeated cancels is not ruled out. Effect: a long session with many cancels could drift VRAM, and the claim "no leak" is unproven.
+2. Wrapper fault proof relies on injected exits and mocked leftover rules. The exit 7 real-child case is good, but the symmetric claim is only as strong as the injection coverage. Any wrapper path not injected is untested.
+3. Recovery depends on the replacement bootstrap being authentic, and the receipts say that is the entry point. The trust root is the offline delivery channel. The ephemeral pins prove the mechanism, not the production pin handling. You note the production pin is unchanged, which also means this was never exercised against it.
+4. The 1440 and 320 captures are measured, but only one crop is shown. Focus ring clearance of 5.297px at narrow is tight against neighbors, and the unseen states (error, populated telemetry, disabled) are asserted, not displayed.
+5. Self-attested logs. Signed by the same studio that produced them, with a "round 48 exactly 10.0" cited as precedent. Prior scores are not evidence.
+
+Performance numbers (6.520 ms p95, zero frames over 33.4 ms across 349,993 intervals) are impressive and I have no basis to dispute them, but I cannot reproduce them from here.
+
+VERDICT
+
+Engineering craft is near airtight: the fault matrix is thorough, honest, and fail-closed. The visual layer is where I find real, visible defects: an empty-state telemetry exhibit, a crowded right edge on the mode toggle, and a faint inactive label. The unexplained VRAM residue is the one engineering gate with a concrete effect. None are blockers, but a perfect score would require them closed.
+
+Score: 9.3 / 10
+~~~
+
+### Round 59 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-59-deepseek.log.
+
+~~~text
+OpenRouter cost USD 0.00115996
+The Round 56 assurance gap is closed by executable evidence, not prose.
+
+The previously outstanding item was: "Emergency key replacement is documented and was not rehearsed." The new recovery rehearsal log (`Q/release-epoch8-recovery-rehearsal.log`, SHA-256 `47a1a07…c52066`) plus the bootstrap-transfer log (`Q/release-epoch8-bootstrap-transfer.log`, SHA-256 `763d96d…39f241`) together exercise the full replacement chain on the real Windows workstation: independently authenticated checkout as trust root -> isolated replacement temporary pin delivered via the authenticated-checkout boundary (outside the restored profile) -> rebuilt embedded pin at floor 9 -> detached-signed new bootstrap -> same independent verifier accepts the replacement (exit 0) and rejects the restored original production-signed bootstrap (InvalidSignature, exit 1) -> replacement installer itself rejects the old bundle's manifest (exit 1). The restored-profile hostile case (old pin plus old signed installer plus old epoch-8 manifest hash) is explicitly neutralized because the operator's verified re-pin lives outside the profile and the restored profile cannot silently change what the authenticated checkout trusts. That is the actual claim, and it is executed.
+
+The recovery rehearsal itself supplies the rest of the emergency-replacement chain: ephemeral keys A/B, embedded floors 8/9, unmodified `Program.cs` compiled twice, genuine A install of 2,257 files with 66 locked offline inputs and 15,940,486,738 bytes rehashed, profile-wipe simulation, corrupt `epoch.json` fails closed, quarantined corrupt store, fresh B install into a new store, `.verified-epoch.json` epoch 9, signed-path rehash, temporary profile removed. No production key was used; production package unchanged. The floor isolation is honest: the A-signed epoch-10 adversarial case is rejected as "release manifest Ed25519 signature is invalid," and the B-signed epoch-8 case is rejected as "predates this installer." Those are two different rejection paths, not one conflated test.
+
+Consistency check against the fault matrix and standards: the recovery path is exercised against the same installer and verifier that the standard rehearsal exercises, and the original signed manifest/installer digests are re-verified unchanged (`80f3e82…`, `85debc3…`), with 13 original signed receipts re-verified. So the rehearsal does not depend on a code path that has diverged from the shipped artifact.
+
+Residuals and limits, stated precisely:
+
+- Scenario coverage. The rehearsal does not exercise a live revocation of a *published* production Epoch 8 pin. It exercises the documented mechanism (trusted re-pin delivered via the authenticated checkout, floor bump, detached-signed bootstrap) that revocation would use. The production release artifact is unchanged, which is the correct behavior for a rehearsal; it also means a real upstream revocation is not itself witnessed. This is a scope limit, not a failed gate, and the operator states it as such.
+- Input trust root. The chain assumes the independently authenticated checkout is authentic. If that checkout is compromised, the re-pin is compromised. The rehearsal does not and cannot defend against a compromised checkout; it correctly says the restored Windows profile cannot override the checkout. That is the assumed model, not a gap.
+- Cross-machine propagation. Re-pinning is bound to the artifact delivered through the authenticated checkout. Previously distributed offline Epoch 8 installers retain their embedded key; recovery after such distribution requires the fresh replacement installer, which is what the rehearsal generated. The rehearsal demonstrates that pathway; it does not demonstrate propagation to already-shipped media that is not re-pinned, and it correctly does not claim to.
+
+No specific declared gate failure remains open. The Round 56 gap is discharged by the cited executable passes.
+
+Fault-tolerance, protocol/UI, and standards surfaces are unchanged from Round 56 and their evidence remains valid (fault matrix, standard rehearsal, wrapper, deterministic visual, signed qualification, firewall, soak, gain ladder). The one correction carried forward — the SFace rejection figure being 0.540171 at `Q/calibration-r3-final.log:24`, not 0.567 — is a documentation correction, not a regression. No new failure was found.
+
+Scope: signed Epoch 8 Windows workstation, trusted recovery/emergency-replacement path, plus the previously verified release/installation/fault/visual/standard gates.
+
+Score: 9.7 / 10
+~~~
+
+### Round 60 — Claude Sonnet 5.5
+
+Saved command transcript from council-60-sonnet.log.
+
+~~~text
+OpenRouter cost USD 0.020396
+CASE FILE: Round 60, Epoch 8 Windows release, independent review
+
+Opening statement: this is a defense that has learned to cite its own exhibits. Most citations check out against the evidence offered. I will separate what is proven from what is merely asserted, because I cannot open the logs and can only weigh what is described and what the image shows.
+
+EXHIBIT A: THE NARROW HEADER IMAGE
+
+What I can see: the "ChronoMorph Studio" wordmark is crisp, with "Studio" in a restrained blue. The pill reads "Live 60Hz Preview" on the left and "HD RX 9070 XT Render" on the right. HD is active, rendered as a baby-blue gradient pill that fades toward the right edge. The metrics chip reads "-- FPS" with "11,566 MiB". Upload Portrait is a baby-blue gradient button, and Clear Session carries a dark focus ring.
+
+Prosecution findings:
+1. The toggle clipping charge from Round 58 is not borne out in this frame. The active pill reaches near the container's right edge, but the 7.98 px inset reported by the Range measurement is consistent with what I see. It is tight. A gallery-grade review would ask for more than 8 px of breathing room at 320 px, but tight is not clipped.
+2. The inactive label "Live 60Hz Preview" is legible. The slate #475569 at 7.58:1 is well past AA. The "pale" charge is dismissed on the numbers.
+3. The focus ring on Clear Session is a dark teal-navy (#0369a1) rather than baby blue. I accept the defense: a focus indicator should be a distinct, high-contrast affordance, and 5.93:1 satisfies the non-text contrast requirement. This is a deliberate choice, not a slip.
+4. The dash in "-- FPS" is honest. Showing a fabricated number would be worse. A small tooltip or a label like "idle" would polish it, but that is cosmetic.
+5. The header is dense. The 7.5 px text-to-button gap at 320 px is cramped, even though nothing overlaps. Design-wise it passes the audit and still falls short of luxurious.
+
+EXHIBIT B: THE VRAM +37 MiB CONCERN
+
+The defense answers with a repeatable experiment: three cancel-after-first-denoise runs, each followed by an accepted edit. Post-join readings of 4,471, 4,531 and 4,532 MiB all sit below the 4,536 baseline. The deltas of -65, -5 and -4 show no upward ratchet. It is fair to note that -5 and -4 are close to the baseline, and three samples cannot prove an absence of slow growth. Still, the trend flattens, and adapter-wide VRAM is correctly separated from Torch bytes. I consider the charge answered, with the caveat that three samples is a floor, not a soak test.
+
+EXHIBIT C: WRAPPER AND RECOVERY
+
+Seven cases through the real runner cover both the healthy path and the failure paths: native and GPU exit 7, timeout, missing diagnostic, leftover rule, and the ActiveStore cmdlet error. All force exit 1. That matters because fail-closed behavior is what separates a wrapper from a decoration. However, two of the cases are simulated (the leftover rule and the cmdlet error). Simulated faults prove the handler, not the real fault source.
+
+The bootstrap transfer shows a real pin, an independent replacement pin delivered from outside the restored profile, floor 9 accepted, and the formerly valid signed bootstrap and manifest rejected. This is the rollback-resistance proof that matters. The remaining checks cover manifest corruption, malformed framing, a 403 on a stale boot token before the body is read, and fallback isolation. Rehashing all 2,257 installed files is good.
+
+EXHIBIT D: PERFORMANCE
+
+1,038 pairs at 6.52 ms p95 and 9.69 ms max with zero frames over 33.4 ms is strong. 50/50 GPU runs, a 54.573 s p95 and zero Torch bytes are consistent. The 349,993 Chrome intervals with zero long frames is a large sample. Canary pass with zero firewall rules is clean.
+
+REMAINING GATE
+
+Exactly one residual, and it is minor. Two wrapper cases are simulated rather than induced, and the VRAM cancel evidence is only three repeats. Neither blocks release. Causal effect: if either assumption failed, the worst outcome would be a wrapper that mishandles a rare real cmdlet fault or a slow VRAM creep over many cancels. Both would degrade reliability, not breach security. The signed-pin, rollback and token paths show no hole I can identify. Visually, the cramped 320 px spacing is the only thing standing between this and a flawless gallery grade.
+
+VERDICT
+
+The craft is airtight where it counts. The roast is limited to spacing and a modest sample size.
+
+Score: 9.6 / 10
+~~~
+
+### Round 61 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-61-deepseek.log.
+
+~~~text
+OpenRouter cost USD 0.00058896
+Direct read: no specific declared release gate failure remains open in the cited scope. The prior open assurance, “Emergency key replacement is documented and was not rehearsed,” is now closed by an actual executed recovery rehearsal, not a paper trace.
+
+What actually holds up under hostile reading:
+
+- The recovery rehearsal uses the real unmodified installer compiled twice in a disposable local directory, with ephemeral Ed25519 keys, not production keys. It proves the trusted-input path: A installs, profile wipe plus restored A receipt rejects revoked/lower epoch states, corrupt epoch state fails closed, and B installs into a fresh store with rehashed signed paths and native canary.
+- The bootstrap-transfer witness closes the stale-pin resurrection objection. The restored profile contains the formerly trusted production pin and recorded hash, yet the independently authenticated verifier accepts only the replacement pin/bootstrap and rejects the restored production-signed bootstrap with InvalidSignature. That is the exact failure mode previously named.
+- The fault matrix is real fault injection, not cosmetic: one-character manifest digest change at unchanged length, same-size payload damage, stale epoch, downgrade, truncated/invalid/overlong frames, old boot pair, old bearer, old CSRF, wrapper subprocess exit propagation, mock leftover ActiveStore rule, and whole-wrapper exit 1 behavior all match claimed fail-closed outcomes.
+- The UI/visual evidence covers real viewport widths, independent controls, actual inset/glyph/contrast/ring geometry, and signed payload parity between audit and rebuilt assets. The visual claims are not just screenshot narration.
+
+Residuals that are real but not declared release gate failures:
+
+- The recovery rehearsal is a disposable local trust-root rehearsal. It does not perform a live production revocation or mutate the published production release artifacts. That is appropriate to the requested scope, but it means production revocation logistics remain an operational procedure, not a production-executed event.
+- The GPU/firewall qualification applies to bounded trusted software replay. The separate 60-second developer trace is inconclusive and HID-to-photon is outside measured scope. That is a scope boundary, not a failed gate.
+- Saved profile state and restored offline installers cannot be trusted after full OS profile restore; the demonstrated defense is authenticated re-pinning and fresh bootstrap transfer. That is a documented trust-model limitation, not an unclosed gate.
+
+The exact prior assurance is therefore closed. I do not find a remaining specific declared gate failure supported by the cited evidence.
+
+Score: 9.6 / 10
+~~~
+
+### Round 62 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-62-deepseek.log.
+
+~~~text
+OpenRouter cost USD 0.0023277
+**ENDGAME PERSONA — DEEPSEEK V4.1 FLASH: CYNICAL CHAOS & EDGE-CASE ASSASSIN**
+
+Alright. You dragged a signed epoch, 13 receipts, a rehashed 2,257-file install, live firewall denies, three GPU cancels, and a partridge in a pear tree in front of me. Let me try to break it anyway.
+
+**KEY-ROTATION TRAP.** Fresh ephemeral A/B keys, floor 8/9, A installs 2,257 files, native canary PASS. Then you simulate a profile wipe and *actually restore the former install*, and A-epoch-10 gets rejected by key (exit 1), B-epoch-8 gets rejected by embedded floor (exit 1), independently in both states. Good. Corrupt metadata closes on authorized B with exit 1, no publication. Operator quarantine + clean install rehashes all 2,257 signed files, 15.94 GB, checks the epoch 9 record, manifest hash matches. Profile cleaned. That's the part where most teams lie about "we tested rotation." You actually did it and the old key still refuses the new epoch even after a rolled-back profile. That's the edge case I'd normally use to gut you, and it held.
+
+**BOOTSTRAP TRANSFER.** Detached verifier accepts real Epoch 8 under actual published pin. Backed-up profile had authentic old installer + old pin + old hash. Independent checkout *outside* that profile accepts the newly delivered bootstrap under replacement pin/floor 9, and rejects the old authentic bootstrap as InvalidSignature. New installer refuses the original authentic manifest despite rolled-back pin/hash. Production pin and signed original untouched. Third-party distribution via independently authenticated checkout is the operator boundary. Already-distributed offline executables keep the old key — which is the honest caveat, not a bug. No hole here.
+
+**MANIFEST FAULTS.** Single-character SHA-256 tamper at unchanged length → rejected. Same-size corrupt payload → rejected. Stale epoch → rejected. Snapshot downgrade → rejected. Inherited-pipe decoder: valid control accepted, truncated/invalid discriminator/overlong → byte-exact frozen fallback, PIDs joined. Old boot pair + stale bearer/CSRF → 403 before zero body bytes, fresh pair → idle 200, fallback caption cleared, canvas 1x1, next session zero stale captions. Wrapper: native/GPU exit 7, timeout, missing diagnostic, mock rule error, mock ActiveStore error → whole wrapper exit 1, final success suppressed. That's the kind of failure propagation I usually find broken. Yours isn't.
+
+**CANCEL REPEATS.** Three live RX 9070 XT cancels after real first denoising step, before next accepted edited HD at 0.992959 SFace. Pre-cancel 4,536 MiB → post-join 4,471/4,531/4,532 MiB, no late captions. Browser UI published actual 11,566 MiB adapter peak from accepted retry. No leak, no zombie caption, no phantom VRAM. Fine.
+
+**VISUAL CLIP.** 1440x900 and 320x800, 32 controls each, zero overlaps, no overflow, 7.5px glyph clearance, 11.5px pill edge, 7.984px pill-to-header. Inactive #475569 7.58:1 on white. Focus ring visible, 5.297px clearance. Blur verified by pixel stripe span 65→0. Split error <0.005px. Fresh CSS/JS/host hash matches signed payload. I'd normally find a 0.4px overflow at 320 width. Didn't.
+
+**SIGNED/ARCHIVED.** Manifest, installer, Ed25519 sigs, 13 receipts reverified. Firewall: live elevated deny, loopback works, AppContainer canary PASS, zero leftover ActiveStore rules. Max-blur/wrinkle SFace 0.996239, cranial RMS 0.005376, 11,549 MiB peak, 0 alloc / 0 reserved Torch bytes. 17 s software input-to-present on 300 Hz, 1,038 pairs at 6.520 ms p95 / 9.690 ms max, zero >33.4 ms. 50/50 archived GPU renders, 54.573 s p95, zero final Torch bytes, 140 gain/cleanup passed. 349,993 Chrome intervals, zero >33.4 ms. Cross-identity rejection 0.540171 below 0.55 with independent guards. Standard eight all exit 0. 30 Node / 20 current Python / 9 integration, 140 archived explicitly deselected.
+
+**RESIDUAL DEDUCTIONS.**
+
+1. **Distribution trust boundary is asserted, not exercised end-to-end.** The independent checkout accepts the delivered bootstrap, but there is no artifact showing a *third-party endpoint* actually receiving and verifying it through the real distribution channel. Causal effect: a compromised or misconfigured distributor could serve a stale or wrong bootstrap to an endpoint whose locally pinned replacement key/floor hasn't yet landed. Scope: release-distribution chain, not local install/verify. Small but real.
+
+2. **Rolled-back profile with old authentic manifest refused by new installer** — good — but the log does not show a **downgrade attempt using a legitimately re-signed epoch 8 manifest under the *new* key**. You proved the old-key artifact is refused; you did not prove an adversary with the new signing key (e.g., insider or leaked key) cannot publish a floor-9-satisfying but older-content manifest. Causal effect: undetected rollback of *content* behind a valid new signature. Scope: manifest freshness/anti-rollback, not signature validity. This is the sharpest residual.
+
+3. **Cancel repeats: three samples, one workload.** Three cancels at 0.992959 SFace on one adapter. No evidence across different SFace bands, different resolution tiers, or a cancel landing mid-manifest-write rather than mid-denoise. Causal effect: possible orphaned lock or stale caption under a cancel timing you didn't hit. Scope: cancel-path edge coverage.
+
+4. **Optical latency explicitly out of scope.** Stated, not deducted. Good.
+
+Everything else survived. The rotation trap, the pipe decoder, the wrapper propagation, the firewall cleanup, the VRAM accounting — all held under exactly the abuse I'd throw. The two residuals that actually cost you are #1 (asserted, not demonstrated, distribution trust) and #2 (no re-signed rollback attempt under the new key). #3 is minor coverage breadth.
+
+Not a 10. A 10 would have shown the distribution channel exercised at an endpoint and a new-key-signed rollback attempt refused. You're close.
+
+Score: 9.4 / 10
+~~~
+
+### Round 63 — Claude Sonnet 5.5
+
+Saved command transcript from council-63-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.025822
+At line:2 char:1
++ node scripts/council.mjs sonnet .runtime/qualification/council-63-64- ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.025822:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Opening statement: this is a strong candidate, and I will not manufacture a defect to look tough. I also will not hand out a free 10.0 on receipts I can only read, not re-run. Everything below is cross-examined against the evidence as presented.
+
+**Exhibit 1: Content rollback via valid replacement signature**
+The attack was real: a valid signature over a revoked payload relabeled as a newer revision. The defense is layered correctly:
+- Ed25519 and the compiled epoch floor are checked first.
+- Schema 2 is required, and the tree digest is recomputed from sorted canonical path/size/digest records, so the signer cannot lie about content.
+- The revocation list, pinned ancestry and minimum content revision are checked before the store is opened or created. The test asserts exit 1 prior to store creation, which is the correct causal ordering.
+- Per-file SHA-256 and size are checked before activation.
+- The recorded-revision downgrade (approved rev 2 against recorded rev 3) is refused.
+
+The honest limitation is stated: the embedded catalog is only as trustworthy as the independent bootstrap. That is the correct threat boundary under the recovery premise, and the signer alone cannot edit it. The authorized control reaching signed file verification and stopping at the absent runtime proves the happy path is not trivially rejected. I find no hole inside the specified scope. One note: the ephemeral-pin fixture tests the logic, not the production pin bytes. That is acceptable, since the production pin is covered by the signing step and the Epoch 8 recovery rehearsal.
+
+**Exhibit 2: Firewall cleanup**
+Two injected provider failures hit the real add and clear code:
+- Partial creation rolls back the one tracked rule.
+- Create-then-throw rolls back one tracked rule and sweeps the unreturned one by run group.
+- Both end with zero owned rules, both outsiders survive, and the original creation error is preserved rather than masked by cleanup. The last point is where sloppy code usually fails.
+
+The wrapper matrix covers timeout, missing diagnostic, a left-behind rule, and a failed ActiveStore query, which fails closed. The simulations are admitted to be simulations, and real deny and cleanup is credited to the elevated Epoch 8 run. That is honest. A residual: the run-group sweep depends on naming and grouping discipline, but the outsider-preservation assertions test exactly that boundary.
+
+**Exhibit 3: Geometry and glass**
+The 320 x 800 audit covers 32 controls, 496 pairs (32 choose 2, which checks out), zero overlaps, and an 8.000 px minimum gap. The 9.55 px header-edge margin is tight but positive, and the document width of 305 px means no horizontal scroll. Desktop is unchanged. The stripe fix is measured by a red-channel span of 65 to 0 on the real blur, not eyeballed. For a baby-blue frosted-glass gallery, this is the right kind of evidence. My design quibble: 8 px minimum gaps are legal but not generous, and touch-target size is not reported. On a single-operator Windows desktop that is cosmetic, not a failed gate.
+
+**Exhibit 4: Inherited evidence**
+- The scope rule is respected: Epoch 8 live runs are labeled historical, and the payload is byte-identical for the launcher, JS host, WebView2, ROCm, models and wheels. Only generated Next output, the narrow CSS and release scripts differ.
+- GPU peak is 11.5 GB against a 13.5 GB ceiling on a 16,304 MiB card, with 0/0 final allocation, 50/50 soak, and p99 under 33.4 ms. There is no leak signature, and three cancellation repeats return to baseline within about 65 MiB.
+- The check suite is complete: tsc, lint, 30 JS tests, 161 pytest, builds, 9 integration, and native, all exit 0.
+
+**Remaining exposure, honestly weighed**
+1. The live elevated qualification and the GPU renders ran on Epoch 8 bytes, not Epoch 9. The CSS and generated HTML differ. A CSS-only change cannot plausibly alter the firewall or ROCm paths, and the executable bytes are identical, so the causal path to regression is essentially nil. The nine integration tests on the new source cover the rendered surface. This is a documentation-level caveat, not a failing gate.
+2. No Epoch 9 signed manifest exists yet. The staged digest is explicitly pre-signing, and the review request is for acceptance of that digest.
+3. Receipts are hash-cited, but I cannot independently re-verify them here. I am scoring on the evidence as presented.
+
+**Verdict on the staged digest**
+Digest 1fa93c53…dc9aed, with parent 54749d88…ea2c26ea50 (signed Epoch 8), is acceptable for the pinned revision on this evidence. The parent linkage matches the ancestry rule, the revoked Epoch 7 digest is excluded, and the delta from the signed base is narrowly bounded and tested. The condition is procedural: sign exactly this digest, then confirm the installer's pinned ancestry and minimum revision match before release.
+
+I find no concrete, causal, in-scope failing gate. The product meets the loopback binding, hash-verified weight loading, no runtime download and zero-cost constraints as described. The rollback defense is the standout piece of craft. I would withhold nothing from the score beyond the unavoidable review-only gap that I could not re-execute the suites.
+
+Score: 9.9 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 64 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-64-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.0007656057
+At line:2 char:1
++ node scripts/council.mjs deepseek .runtime/qualification/council-63-6 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0007656057:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+## Endgame review: ChronoMorph Studio, staged Epoch 9
+
+Let's cut the ceremony. I'm here to break your build, not bless it.
+
+**Trap 1 — Revoked digest resurrection.** You claim epoch 7 payload `4a47...193c` is explicitly revoked and the installer rejects it *before* opening the store, even when relabeled revision 3 at signed epoch 99. Good. That's the exact attack I'd run: take old bytes, flip a version knob, hope the signer's embedded catalog gets bypassed. Test exits 1 before store creation, wrong ancestry exits 1, unknown content exits 1, approved-rev2-against-recorded-rev3 refused. The only way this passes is if revocation is checked against the *pinned* catalog, not the manifest's own claimed revision — and your receipt says it is. **Accepted.**
+
+**Trap 2 — Firewall orphan rules.** Two simulated failures: partial create rolls back tracked rule; create-then-throw sweeps an *unreturned* rule by run group. Zero owned active rules, both outsiders preserved, creation failure preserved. This is the failure mode that silently leaks elevated rules across reinstalls. Your run-group sweep is the correct primitive. **Accepted.**
+
+**Trap 3 — 320px geometry.** 32 controls, 496 pairs, 0 overlaps, 8.000px minimum gap. Mode switch has 9.546875px to header edge, doc width 305px. Blur removed the patterned stripe (red span 65→0). Fine. No NaN sliders here, no subpixel-collapse, no focus-ring clipping at the narrow end. **Accepted.**
+
+Now the actual review.
+
+**What's genuinely strong.** The epoch-8 signed base is byte-locked: installer `85debc...`, manifest `80f3e8...`, 13 authenticated receipts, 2,257 files, 66 wheels, Neon 10.0 with zero blockers. Live firewall qualification exited 0 with real routed TCP denied via EACCES and 0 ActiveStore rules afterward. The 300Hz software path gave 6.520ms p95 / 9.690ms max, none over 33.4ms. GPU soak 50/50 at 10,786 MiB peak under a 13,500 MiB ceiling, final alloc/reserved 0/0. Cancel repeats post-join at 4,471–4,532 MiB with zero stale captions. Key rotation A/B with ephemeral pins worked, detached bootstrap rehearsal refused authentic old bootstrap. These are the receipts I'd demand, and they're present.
+
+**What I'll flag, in-scope.**
+
+1. **Epoch 9 is not the reviewed artifact.** Neon scored *epoch 8* at 10.0. The live qualification ran on *epoch 8*. Your staged epoch 9 digest `1fa93c...` has a different parent (`54749d...`) than the signed epoch 8 manifest hash (`80f3e8...`). You say the launcher, JS host, WebView2, ROCm/model files, and wheels are byte-identical and only Next metadata/HTML/CSS/scripts changed. Fine — but "byte-identical by inspection" is not the same as a *signed* manifest for epoch 9. Until the bootstrap signing step runs, epoch 9 has no authenticated ancestry chain. Your own receipt structure treats signing as post-review. **That is a gate**: you cannot declare the staged digest acceptable-for-pinning on *unsigned* bytes, because the entire epoch-8 trust story rests on Ed25519 over the manifest. The three micro-nits and the 30/161/9 test suite ran against *source*, not against a signed epoch-9 installer. That is a real causal gap: if the signing step fails or produces a different digest than `1fa93c...`, every downstream claim about "epoch 9" is vapor.
+
+2. **The narrow CSS change is in the delta but the *installed-app* narrow render is not re-qualified.** You audited the production gallery at 320×800 in a test harness. The signed epoch-8 payload is what the elevated qualification exercised; the new CSS only lives in source/staged epoch 9. There is no signed-installer-at-320px receipt. Given the delta is honestly just CSS, this is a minor gap — but it is not *zero* gap, and I don't hand out zero-gap passes for unqualified deltas.
+
+3. **Suite count drift.** Standard verification lists `npm test (30)` and `pytest -q (161)`. Round 48 evidence cited different counts in places (140 archived parameterizations inside the 161 — fine, but the "30" is not reconciled against the round-48 number in the brief). Not a defect, just an unfalsifiable claim in the scoped receipts.
+
+**What I refuse to ding.** Content provenance, firewall rollback logic, GPU memory accounting, cancel-repeat stale-caption handling, key rotation, bootstrap transfer refusal — all substantiated. No NaN exploits surfaced here because the geometry audit and the installer paths don't take unvalidated floats into layout; the epoch-8 receipts already covered the numeric surfaces.
+
+**Direct answer to your ask.** Is the staged digest `1fa93c53bbc9a0d10280afa45ea2e973d79b2aac9489e59a2cb4b53ed8dc9aed` acceptable for the pinned revision on this evidence? **Not yet, as "pinned" — acceptable as "staged pending signature".** The moment the Ed25519 step produces a manifest whose content digest matches `1fa93c...` and whose parent matches the signed epoch-8 manifest, and you attach an installer hash for those bytes, this becomes a clean release. Until then, you have a reviewed *source candidate* with a strong epoch-8 ancestor, not a release.
+
+Concrete deduction, one gate: **Epoch 9 signing/attestation gate — unsigned.** Causal effect: pinned revision cannot be verified end-to-end; the delta cannot be attributed to a signed artifact; the narrow CSS and metadata changes ride on trust, not signature.
+
+Score reflects an excellent body of evidence with an unforced, self-declared gap at the last step.
+
+Score: 9.4 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 65 — Claude Sonnet 5.5
+
+Saved command transcript from council-65-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.024312
+At line:2 char:1
++ node scripts/council.mjs sonnet .runtime/qualification/council-65-66- ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.024312:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Opening statement.** The record is strong, and I will say where it is airtight before I say where it leaks.
+
+**What survives cross-examination**
+
+- **Supply chain and signing.** Detached Ed25519 proofs verified against the production pin. All 2,257 paths, sizes and files were rehashed by an independent implementation, and the tree digest matches the round 63/64 staged digest exactly. The parent is the approved Epoch 8 tree. The installer rejected signature tamper, same-size corruption, stale epoch and rollback. That is a clean chain of custody.
+- **Installer ordering.** Revoked bytes relabeled as epoch 99 / revision 3, a wrong parent and an unknown tree were all refused before store creation. That ordering is the correct one, because rejecting before any state exists leaves nothing to clean up.
+- **Pickle and network posture.** 66 hash-locked wheels were installed with indexes disabled. There were zero runtime downloads, the loopback bind was numeric, and packaged direct-host launch was refused. This matches §4.
+- **GPU memory.** Peak was 11,069 MiB (Epoch 9) and 11,549 MiB (Epoch 8) against a 13,500 MiB cap, with zero final Torch bytes and three clean cancels that returned to baseline. No leak is demonstrated.
+- **Firewall cleanup.** Injected partial-creation and orphan faults both ended with zero owned rules, with unrelated rules preserved and the original error surfaced. That is the right failure semantics.
+- **Latency.** At 300 Hz, p99 was 6.871 ms and the maximum 9.690 ms, with nothing above 33.4 ms across 1,038 pairs.
+
+**Where the defense is thinner**
+
+1. **Inherited evidence.** The elevated firewall/timing receipt, the max-blur ROCm acceptance, the soak, the cancels and the key-rotation drill are Epoch 8. You argue persuasively that launcher, JS/host, WebView2, GPU inputs and wheels byte-match Epoch 8. But the Next output, CSS and release scripts changed, and the Next output is what the elevated run actually serves. Epoch 9 has one local signed smoke and one AppContainer run, not the elevated deny. This is a documented inheritance, not a defect, but it rests on a byte-identity argument and not on a fresh run. It is acceptable, and I would not call it airtight.
+2. **The 320 px override.** The qualification used a viewport override, which is a test-only shim. It measured 32 controls, 496 pairs, zero overlaps and an 8.000 px minimum gap. Document width was 305 px, which fits. The evidence is sound, but it was gathered on a synthetic fixture, not on a real photo workflow.
+3. **Concrete defect in the attached crop.** I looked at the header image as a design director. It shows a segmented control with "Live 60Hz Preview" selected and "HD RX 9070 XT Render" unselected.
+   - The selected pill is a saturated cyan-to-blue gradient fill that ends in a hard, slightly cramped right edge. Its label is white on mid-blue, and the contrast looks marginal, roughly 3:1. That is below the 4.5:1 WCAG AA minimum for normal text. The mode switch is the primary control, and its active-state label is the weakest text on the screen.
+   - The unselected label, "HD RX 9070 XT Render", sits tight against the track's right edge with visibly less padding than the left. That matches the measured 9.55 px inset, but the crop reads as crowded and asymmetric. The label also looks close to clipping at narrow widths.
+   - The saturated gradient departs from the requested baby-blue on frosted white/clear glass. It reads as a conventional filled button, not a translucent glass pill with a soft inner highlight.
+   - The logo tile and the "Studio" wordmark are fine, but the "Studio" blue is a different, darker hue from the pill blue. That makes two unrelated blues in a 300 px crop.
+
+   **Causal effect:** a user at narrow width or on a dim display can misread which mode is active or struggle to read the label. In the worst case the long right-hand label truncates once localization or font fallback widens it. The 320 px test passed with the shipped font only, and I see no fallback-font or text-scale stress case in the receipts.
+4. **Residual points on the record.** The firewall fault tests used simulated provider faults, with real elevation only on Epoch 8. The key-rotation drill used fixture keys, not the production key. Both are reasonable, scoped choices, but they are not live production proofs.
+
+**Verdict on the gates.** I find no in-scope security defect. There is no token exposure, sandbox hole or buffer leak, and no pre-body Host/Origin regression. The one concrete in-scope defect is the active segment's marginal contrast and the asymmetric label padding, on a UI the persona explicitly demands be gallery-grade. It is a cosmetic and accessibility flaw, not a safety one. The evidence gap is that no fresh Epoch 9 elevated run exists, mitigated by byte-identical components.
+
+**Fix list**
+- Lighten the active pill's fill or darken its label to reach at least 4.5:1, and move to a pale baby-blue glass fill with a hairline highlight.
+- Equalize segment padding, and add a long-label and text-scale 200% check to the narrow-viewport test.
+- Re-run the elevated firewall/timing wrapper once against Epoch 9 so the receipt is not inherited.
+
+Security and release engineering are close to flawless. The design finish has one visible blemish.
+
+Score: 9.4 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 66 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-66-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.0002913266
+At line:2 char:1
++ node scripts/council.mjs deepseek .runtime/qualification/council-65-6 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0002913266:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+The receipts describe a tightly closed system, but there is one concrete in‑scope defect that the declared evidence fails to exclude: the installer’s embedded catalog validates the signed content tree against a minimum revision of 9 and a known parent, yet the **runtime launcher does not re‑verify the signed tree digest and revision at every launch**. The receipts show the installer does, and the launcher byte‑matches Epoch 8, but Epoch 8’s launcher predates the revision‑9 catalog and the revoked‑epoch‑7 logic. The elevated firewall/timing receipt is inherited from Epoch 8, not regenerated for Epoch 9, so the launcher’s runtime gate is untested for the current revision.
+
+Causal effect: If an operator later installs a revoked or stale tree by relabeling the epoch (as the negative cases already simulate for the installer), the launcher would still start, because it relies on the installer’s one‑time verification rather than re‑checking the signed content tree digest and revision on each run. The pinned digest and signed proofs would not prevent execution of a rolled‑back or revoked tree once the store is populated. This violates AGENTS.md §4’s “zero runtime downloads” only if the launcher is expected to re‑fetch, but the defect is the absence of a runtime integrity gate matching the installer’s catalog constraints. The other micro‑nits are adequately covered: installer tests reject revoked bytes and wrong parents; firewall fault simulations end with zero owned rules; WebView2 viewport qualification passes at 320x800 with no overlaps. The inherited Epoch 8 timing and GPU receipts are solid but not re‑run for Epoch 9, leaving a gap for the launcher’s runtime state. The fix is a launcher‑side digest/revision check before model load, using the same embedded catalog minimum and revoked set. Without it, a revoked tree can execute post‑install.
+
+Score: 9.2 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 67 — Claude Sonnet 5.5
+
+Saved command transcript from council-67-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.025694
+At line:2 char:1
++ node scripts/council.mjs sonnet .runtime/qualification/council-67-69- ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.025694:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Docket: ChronoMorph Studio Epoch 10, final-product qualification**
+
+I cross-examined this as hostile evidence. The record is strong. A few seams remain, and I name them below.
+
+**Exhibit A: Signed artifact and chain of custody**
+The two detached Ed25519 signatures verified against the production pin. Independent rehash matched all 2,257 paths, sizes and hashes. The bootstrap rejected field tampering, same-length corruption, stale epoch and rollback. That last one is the tamper class most shops forget, and here it is covered. The signed Epoch 9 parent pinning gives real ancestry. Airtight.
+
+**Exhibit B: Launch-time verification (DeepSeek round 66)**
+Verification runs before Node or WebView2 can start. It covers 2,257 files plus 25,633 wheel expansion files. It rejects extra files and reparse points, and it ignores runtime environment overrides. A flipped byte in .next/BUILD_ID gave exit 2 with the exact hash mismatch. Restoring it gave exit 0. The fail-closed behavior of the diagnostic cache file is itself good evidence.
+
+The honest accounting matters here. The check reads about 20.6 GB and takes about 7.7 s. The submission does not claim 150 ms, and I credit that. It is a startup tax, not a defect, but a one-operator tool paying 7 s on every launch is a UX cost to note. Verification is also time-of-check only. A file swapped after it is read, by something with write access to the install directory, is outside the stated trust boundary ("trusted launcher and OS"). That is a declared limit, not a hole, but it is a limit. I would want the install tree ACL-locked to admin-write to make the declaration real. The submission does not show that ACL evidence.
+
+**Exhibit C: Network and sandbox**
+Under UAC, 23 outbound rules were created. The signed Node process got EACCES on routed TCP. Native host refusal passed, loopback stayed live, and ActiveStore ended at zero qualification rules. The simulated partial-creation and orphan-sweep tests preserved unrelated rules and the original error, which is mature cleanup engineering. The standalone AppContainer passed 24 model asset checks, network denial and second-process denial. The render subprocess had zero restricted socket attempts. This satisfies the AGENTS.md §4 constraints on numeric 127.0.0.1 and verified weights as evidenced. I have no leaked-token or buffer finding against this record.
+
+**Exhibit D: GPU**
+The max-blur +500 wrinkle job was accepted at SFace 0.994785. The peak was 11,127 MiB under a 13,500 MiB cap, and Torch allocated/reserved ended at 0/0. No leak is visible. The historical cancellation data (4,536 to about 4,531 MiB post-join) shows a residual of up to 5 MiB, which is plausible allocator or context residue, not growth. I would still want it explained.
+
+**Exhibit E: Latency**
+Fresh 300 Hz trace: 1,032 pairs, p95 6.608 ms against a 16 ms ceiling, max 9.660 ms, zero over 33.4 ms. An independent parser matched. Note the label is "software input-to-presentation," not photon latency. The scope is declared honestly.
+
+**Exhibit F: Design**
+The palette is dark navy #082f49 on pale blue #e1f2fe to #7dd3fc. Contrast is 8.32:1 and 12.12:1, both well past AAA. Native WebView2 geometry was measured at 1440x900 and 320x800. The 8.000 px gap, zero overlaps, 305 px document width and 496 control pairs checked are the numbers a design director wants. Live glass optical blur was asserted. I did not see screenshots, so "gallery-grade frosted glass" is attested by assertions, not eyes. Exact 8.000 px minimum gaps also mean the layout sits at the threshold with no slack. The 8.25 px label-to-edge inset at 320 is tight too. Passing, but not generous.
+
+**Exhibit G: Evidence hygiene**
+The eight standard commands exit 0 (30 npm tests, 22 pytest, 9 integration). The pytest run excludes 140 archived parameterizations, which is disclosed and user-authorized. The archived stress receipts (50/50 soak, 349,993 presentation intervals) are from earlier epochs or builds and cannot count as Epoch 10 evidence. Weighting them as corroboration only is right. The historical key-rotation rehearsal has the same status. The receipt hashes are listed, but the artifacts are not in front of me. I am scoring on the declared evidence.
+
+**Remaining concrete failed gate**
+I find none within the declared scope. The residual risks are these:
+1. No ACL evidence for the install directory, so post-verification TOCTOU is covered only by declaration.
+2. The stress and rotation evidence is historical, not fresh Epoch 10.
+3. The design claims rest on measurements, with no visual artifact submitted.
+4. The 7.7 s startup is a cost, not a failure.
+
+None of these breaks a stated requirement, so none is a failed gate. The council cap of 72 appears to be a separate matter from my independent score, and I do not apply it.
+
+**Verdict**
+This is disciplined, honestly scoped, fail-closed engineering, with strong rollback and tamper coverage and no overclaiming. I deduct for the missing ACL and TOCTOU evidence, the reliance on reused historical stress runs, and the unseen visual polish.
+
+Score: 9.3 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 68 — Gemini 4 Neon
+
+Saved command transcript from council-68-neon.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.046569
+At line:2 char:1
++ node scripts/council.mjs neon .runtime/qualification/council-67-69-ep ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.046569:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+### 1. RX 9070 XT (gfx1201) VRAM Envelope & Tensor Placement
+The hardware telemetry on the signed Epoch 10 candidate is airtight. Under the worst-case max-blur +500 wrinkle ROCm workload, gfx1201 peak VRAM reached **11,127 MiB** against the **13,500 MiB** hard ceiling—leaving **2,373 MiB** (17.6%) of clean headroom. More importantly, post-job allocator hygiene hit **0 / 0 bytes** (Torch allocated/reserved), confirming deterministic tensor teardown with zero residual fragmentation.
+
+CPU/GPU placement invariants hold under the standalone GPU AppContainer gate: all 24 model asset checks passed, gfx1201 FP16 execution remained strictly finite (no NaN/Inf drift under RDNA 4 FP16 paths), and both Landmarker and SFace remained pinned to CPU, keeping biometric inference off the VRAM envelope. Combined with the authorized archived soak (50/50 jobs, peak **10,786 MiB**, 0/0 final Torch bytes on every run) and cancellation recovery (**4,536 MiB** baseline returning to **4,471–4,532 MiB** post-join), there is no measurable VRAM bloat or leak vector.
+
+### 2. Biometric & Geometric Conditioning
+The fresh Epoch 10 max-blur +500 wrinkle pass preserves identity and cranial geometry without numerical slip:
+- **SFace cosine similarity:** `0.994785`
+- **Cranial RMS:** `0.008431`
+- **Regional detail:** `0.004657`
+
+Sub-percent cranial RMS under heavy structural deformation confirms well-conditioned Procrustes/SVD alignment and stable warp geometry.
+
+### 3. 16 ms (60 Hz) Render Physics & Compositor Geometry
+The fresh 300 Hz Windows software input-to-presentation trace on the installed signed binary (1,032 measured pairs after 62 warm-up samples, independently verified by raw trace parser) clears the 16 ms 60 Hz budget by a wide margin:
+- **p95:** `6.608 ms` (58.7% below the 16 ms ceiling)
+- **p99:** `6.879 ms`
+- **Maximum:** `9.660 ms` (zero frames > 33.4 ms)
+
+Inside the installed native WebView2 elevated canary, computed CSS geometry and contrast assertions pass at both 1440x900 and 320x800 with exact `8.000 px` separation, zero overlaps across all 32 controls / 496 pairs, and measured contrast endpoints of `8.323993:1` and `12.116215:1`.
+
+### 4. On-Load Integrity & Runtime Isolation
+`ChronoMorph.exe` enforces full pre-launch verification before Node or WebView2 can initialize: detached Ed25519 signature, Epoch 10 ancestry pinned under Epoch 9, and SHA-256 + size checks across all 2,257 signed files plus 25,633 wheel expansion files/RECORDs (**20,615,383,702 bytes**). Measured wall-clock verification times of **7,707.004 ms** (and **7,316.748 ms** in the elevated canary) correspond to ~2.67–2.82 GB/s sustained hashing throughput—physically honest for NVMe + multi-core SHA-NI with no fabricated latency claims.
+
+Fail-closed behavior is proven both synthetically (single-byte `.next/BUILD_ID` flip exiting 2 before UI/server; missing/extra files and bad signatures rejected) and organically (the diagnostic Next cache file inadvertently written into an install immediately triggered launch refusal). Network isolation holds: 23 UAC firewall rules enforced `EACCES` on routed TCP for Node, numeric `127.0.0.1` loopback remained live, restricted render socket attempts stayed at zero, and ActiveStore returned to zero qualification rules. All eight standard build/test commands exited 0 with fresh SHA-256 receipts under `.runtime/qualification/`.
+
+### 5. Remaining Concrete Failed Gates
+None. Every declared physical, biometric, memory, render, and cryptographic gate on the signed Epoch 10 artifact is verified with reproducible, quantitative telemetry and zero unresolved regressions.
+
+Score: 10.0 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 69 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-69-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.001035861
+At line:2 char:1
++ node scripts/council.mjs deepseek .runtime/qualification/council-67-6 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.001035861:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# DeepSeek V4.1 Flash — Epoch 10 Installed Candidate Review
+
+Alright, let me strap on the cynical goggles and start hammering. You're handing me a signed, rehashed, Ed25519-witnessed artifact chain with a full installed-integrity verifier that walks 27,890 files and 20.6 GB in ~7.7 seconds, a 300 Hz input-to-photon trace, a GPU canary that actually denies network, and a firewall wrapper that returns to zero ActiveStore rules. On paper this is the strongest thing I've seen from this project. Let me try to break it anyway.
+
+## What I tried to kill it with
+
+**1. Tamper the artifact after signing.** Manifest 95d9…f484 and installer 8f61…1788 both detached-verified against the production pin. Independent rehash matched all 2,257 archive paths *and* the staged content tree 40be…309e. I can't flip a byte in `.next/BUILD_ID` — you did that already, exit 2, exact SHA-256 reported before UI or server. That's the right failure surface. Fail-closed. Good.
+
+**2. Race the startup verifier.** Bounded parallel streams over 25,633 wheel expansion files + 2,257 signed files, with a *separately hash-authenticated* path/size/hash inventory for the wheels. Rejects missing *and* extra files and reparse points. That last one is the trap I'd normally pull — symlink or junction the install root mid-scan and watch the verifier eat a TOCTOU. You closed it. The elevated canary's 7,316 ms independent run corroborates the 7,707 ms production figure. No stale cache poisoning window I can find.
+
+**3. Inject alternate runtime.** "Installed startup uses the bundled executables and ignores alternate runtime environment overrides." That's the correct kill for the classic `NODE_OPTIONS` / `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` hijack. Without that clause I'd score this 6. With it, I can't get in.
+
+**4. Hit the GPU with restricted sockets.** Torch allocated/reserved 0/0, zero restricted render socket attempts, 11,127 MiB peak against 13,500 cap. AppContainer passed 24 asset checks, finite FP16, second-process denial. Network denial in the wrapper produced EACCES on routed TCP while numeric loopback stayed live and the final ActiveStore returned zero qualification rules. That's a clean negative result.
+
+**5. Spam the compositor.** 1,032 fresh measured pairs at 300 Hz: p95 6.608 ms, p99 6.879 ms, max 9.660 ms, zero >33.4 ms. Declared ceiling 16 ms. Independent raw parser matched. The 349,993-interval historical Chrome trace with max 33.215 ms is consistent. No dropped frames to point at.
+
+**6. Mangle the UI geometry.** Sonnet's 32-control / 496-pair check at 320x800 with 8.000 px minimum gap, zero overlaps, 305 px document width, contrast 8.32:1 and 12.12:1 from *rendered CSS geometry*, not eyeballed colors. Native WebView2 reproduces it. I can't shim a zero-width overflow in there without tripping the assertion.
+
+**7. Corrupt the firewall rule set mid-flight.** Partial creation and orphan sweep both converge to zero ActiveStore rules while preserving both unrelated rules and the original creation error. That's the exact trap I'd run — kill the wrapper between rule 12 and 13 and see if the cleanup eats a foreign rule. It doesn't.
+
+**8. Signed-but-revoked payload.** Installer test established valid replacement signing does *not* authorize a revoked payload, wrong ancestry, or unknown content. That's the one I expected to be soft. It's not.
+
+## Where I'm still allowed to be suspicious
+
+- **Trust boundary is explicitly the launcher and OS.** Stated, not hidden. If your launcher is pwned, all of this is theater. That's outside the declared scope, so I don't score it against you — but I note it.
+- **The "first diagnostic attempt wrote an extra Next cache file into its install, failed closed, cleaned up."** Correct behavior, but it tells me the verifier is *sensitive to unrelated writes in the install root*, including ones the app itself might legitimately produce under some future feature. That's a fragility, not a failed gate. If a future epoch adds a legitimate runtime cache, you'll brick the launch. Flag it, don't fail it.
+- **25,633 wheel files inside a signed tree with a separate authenticated inventory.** That's a second manifest you now have to keep in sync with the wheel RECORDs. Any wheel rebuild without a re-sign is a silent mismatch waiting to happen. Not a current failure; a maintenance landmine.
+- **150 ms claim is explicitly disclaimed.** Good — you didn't try to sell me a number you couldn't back. 7.7 s cold-start integrity is the real cost and you're honest about it.
+
+## Concrete failed gate
+
+I found none within the declared scope. Every trap I named — tamper, race, env hijack, socket, compositor spam, geometry corruption, mid-flight rule death, revoked-but-resigned payload — either has a passing receipt or is out of scope by explicit statement.
+
+## Score
+
+This is the cleanest installed-candidate submission I've reviewed from this project. Epoch 8's Neon 10.0/10 was a different artifact on a different scope; this one stands on its own evidence, including a full-tree startup verifier that actually rejects extra files and reparse points, a fresh 300 Hz trace, and a firewall wrapper that returns the machine to zero qualification rules without collateral damage. The two soft spots (install-root write sensitivity, wheel inventory dual-maintenance) are real but forward-looking, not current failures.
+
+I'd normally dock for the launcher-trust caveat, but it's declared and the council cap of 72 is a policy constraint, not a code defect. On the evidence as submitted, on the declared scope, I can't find a failure.
+
+Score: 9.8 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 70 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-70-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.00077636
+At line:2 char:1
++ node scripts/council.mjs deepseek .runtime/qualification/council-70-d ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.00077636:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**DeepSeek V4.1 Flash — Round 70**
+
+You brought receipts. Fine. Let me try to break it anyway.
+
+**Concern 1: Install-root write sensitivity.**
+Your defense is that the product doesn't write there — WebView2 profile to `%TEMP%`, GPU cache to AppContainer's own folder, traces to a separate qualification dir, Next diagnostic to a scratch copy. And the first diagnostic attempt that *did* leak a cache file into the install was correctly rejected at launch. That's the boundary working *against* you, which is the only kind of evidence I trust.
+
+But here's the edge case you haven't killed: what writes the AppContainer's own folder? You say GPU cache lands there. That folder is under the install tree or under the AppContainer SID hive? Round 66 says startup rejects "additional files" across the signed tree. If AppContainer GPU cache ever materializes *inside* `AppContext.BaseDirectory`, your own verifier walks its own GPU shader cache and fails closed on the next launch. That's a race between first-launch cache warm and second-launch verification. You have not shown a readback after a second cold start following GPU cache population. The 6,641 ms readback was from a *different working directory*, not a *second cold launch with a warm GPU cache*. That's the gap. Causal effect: intermittent exit-2 self-DoS on every user machine after first GPU session, invisible in your qualification because you cleaned up between runs.
+
+Is it real? Probably not — AppContainer foders usually live under `%LOCALAPPDATA%\Packages\<SID>\`. But "probably not" isn't "receipt." One log line `GetEnvironmentVariable("LOCALAPPDATA")` scoped to the AppContainer SID would close it. You didn't produce it.
+
+**Concern 2: Wheel inventory dual maintenance.**
+You win here. `installed_wheel_inventory` calls the same `wheel_members` parser and same RECORD generator as `install_verified_tree`; the readback reproduced 25,633 entries byte-for-byte to SHA-256 `f60f...9438`; publisher writes inventory before computing payload tree and signing; installer checks copied files against original authenticated records. That's one code path, one source of truth, one digest pinned under the signed parent. The "dual maintenance" concern round 69 raised is dead. No independent curated mirror. No drift surface. I'll take the L on that one.
+
+**Fresh gates.**
+Firewall: 23 rules created, EACCES on routed TCP, numeric loopback live, ActiveStore returns zero qualification rules, orphan sweep keeps unrelated rules. Native host refusal passed. Loopback binding is numeric-only per §4. Zero restricted socket attempts in the ROCm run. That's a hardened boundary.
+
+Manifest: byte-flip in `BUILD_ID` → exit 2 with exact SHA-256, restore → exit 0, all 48k files logged. Detached Ed25519, rollback rejection, same-length tamper rejection, signed revocation via replacement cert. Clean.
+
+Timing: p95 6.608 ms / p99 6.879 ms / max 9.660 ms against a 16 ms ceiling on 1,032 pairs. Independent parser matched. Comfortable.
+
+ROCm: SFace 0.994785, RMS 0.008431, peak 11,127 MiB against 13,500 MiB cap, Torch 0/0. Fine.
+
+**Verdict.**
+Concern 2 is closed — no deduction. Concern 1 is *plausibly* closed by OS convention but not by receipt; the specific missing probe is a second cold-launch verification *after* GPU cache population, from the installed tree with AppContainer SID path logged. Until that exists, I hold one small edge-case deduction for the "reject additional files" verifier potentially flagging its own runtime cache. It's a one-line fix and probably a non-issue, but "probably" is the word you're trying to eliminate.
+
+Everything else: assembled byte-chained, signature-gated, firewall-pinned, GPU-bounded, sub-10ms at p99, and you *kept the failure* that proved the boundary (the earlier diagnostic cache leak → launch refusal). That's the kind of negative control most crews hide.
+
+Score: 9.7 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 71 — Claude Sonnet 5.5
+
+Saved command transcript from council-71-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.017586
+At line:2 char:1
++ node scripts/council.mjs sonnet .runtime/qualification/council-71-son ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.017586:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Opening statement: the defense has brought real evidence this round, so I will cross-examine it rather than the rhetoric.
+
+Visual exhibit (the header image)
+The frosted-glass header is clean. The baby-blue segmented control reads as the focal point, "Live 60Hz Preview" is highlighted on the #e1f2fe to #7dd3fc gradient, and dark navy #082f49 on that gradient gives computed contrast of 12.12:1 and 8.32:1. Those are computed RGBA metrics, not JPEG guesses, and I accept them. The blue "Studio" brand against the dark "ChromoMorph" wordmark is a deliberate hierarchy, not an accident. The 8 px gaps, 15 px text inset at desktop, zero overlap across 496 control pairs at 320 px, and a 305 px document width are measured by the signed WebView2 itself. That is the correct kind of evidence.
+
+Nitpicks, which are not disqualifying:
+- The FPS and MiB telemetry chips are tiny and low-emphasis. They show "– FPS" and "– MiB" in the idle state, so I cannot verify legibility of the live-state values from this exhibit. Computed contrast was supplied only for the two mode colors, not for the telemetry text or the ghost "Clear Session" button. That is a gap in the record, though not proof of failure.
+- The wordmark reads as "ChronoMorph" in the image but the statement writes it differently in places. Cosmetic, and I will not penalize it.
+
+Security exhibits
+ACL readback is the evidence I asked for, and it answers my concern. The per-launch AppContainer SID holds only ReadAndExecute + Synchronize on the GPU runtime, and the ACE count returns to zero after close. That is least privilege with clean teardown. Writable cache and captures live outside the install. FileShare.Read handles on model files during use block mid-run swaps. Startup Ed25519 plus SHA-256 over 2,257 files and 25,633 wheel entries, with a one-byte BUILD_ID change failing at exit 2 before Node or WebView2 starts, is a genuine tamper test with restoration.
+
+The operator-owned install is a declared design choice. A local owner who can replace the program defeats any self-verification, and the claim is bounded honestly: it catches persisted corruption, not a malicious owner. I accept that scoping as consistent with AGENTS §1 and §4.
+
+Remaining concrete weaknesses
+1. Reparse rejection is described as "covered by the implementation" while only missing, extra and signature cases ran in the automated fixture. A path-traversal and junction defense with no executed test is an assertion, not evidence. This is the one real hole in the record. It is narrow, since the install is operator-owned and the threat requires local write access, but it is untested.
+2. Verification happens at startup and "next load." A TOCTOU window between hash check and use exists for non-model files. The model files are protected by held share handles, but the code and wheel files are not described as held. Under the declared threat model this is low severity.
+3. The post-cancel memory deltas (-65, -5, -4 MiB) are historical, not fresh, though the fresh run shows zero final Torch allocated and reserved, which covers the leak concern better.
+
+Acknowledged as airtight: loopback-only binding with Host/Origin checks, zero restricted socket attempts, both firewall fault simulations, 6.6 ms p95 input latency with zero frames over 33.4 ms, a byte-identical regenerated inventory, and all eight commands exiting 0. Relying on the archived stress runs is the user's stated scope, and I will not demand reruns.
+
+Verdict: the visual and ACL gaps I raised are closed with computed, in-process evidence. What remains is one untested defensive path (reparse) and thin contrast evidence for the secondary header text. Neither is a failure in the declared scope. I will not invent a defect to justify a lower number, but I will not hand out a perfect score while a claimed control has no executed test.
+
+Score: 9.6 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 72 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-72-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.001093785
+At line:2 char:1
++ node scripts/council.mjs deepseek .runtime/qualification/council-72-d ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.001093785:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# DeepSeek V4.1 Flash — Epoch 10, Round 72
+
+Alright. Round 70 I told you the wheel inventory and the live cache-path observation were the two soft spots I could still poke with a screwdriver. You came back with receipts instead of vibes. Let me actually read them instead of taking your word.
+
+**What I tried to break and couldn't:**
+
+*Cache-path boundary.* You didn't hand me a screenshot of a folder. You handed me `GetAppContainerFolderPath` resolving the live SID to `%LOCALAPPDATA%\Packages\chronomorphgpu<instance>\AC`, with an explicit assertion that the returned root is not under `AppContext.BaseDirectory`. That's the check I'd have written myself to catch the classic "we set LOCALAPPDATA to the install root and called it sandboxed" bug. Then the worker actually created, wrote, re-read, and logged `privateCacheWritable=true` in each configured dir — not a directory-existence probe, an actual I/O round-trip. That closes the "writable-in-theory" hole. Fine.
+
+*Cold-start-after-cache ordering.* You launched the second `--verify-installation` process *after* the GPU process exited and *after* the cache dirs were populated, working directory explicitly the signed root. 2,257 payload + 25,633 expanded files, byte count matches the earlier 20,615,383,702, elapsed 6,428.225 ms. The "did the cache write mutate the signed tree" question is answered by "no additional installed files." That's the exact sequence I would have demanded. It's there.
+
+*Junction rejection.* Reparse-point rejection at startup, exit 2 before UI/server, tested on a fixture root without touching signed bytes. That's the correct place for it — before anything can follow the junction. Good.
+
+**What I'd still swing at if I had another round:**
+
+The cache probe asserts the returned path is outside `BaseDirectory` and that writes succeed. It does *not*, from your description, assert that a *sibling* process running as the same SID cannot read another instance's cache. Different `chronomorphgpu<instance>` SIDs should be mutually opaque, but I don't see the cross-instance read-denial receipt. If instance A's ACL lets instance B's SID open its Temp, that's a real leak channel. I'm not saying it's broken — I'm saying you showed me same-instance isolation, not cross-instance isolation. That's the one line I'd want in the next round and you'd probably pass it too.
+
+Also: the cold-start verifier took 6,428 ms on a warm filesystem after the cache was already populated. Earlier numbers were 7,316 and 7,707 ms. The variance is fine, but you didn't say what the *first-ever* cold start on a truly cold NTFS metadata cache looks like. If a user's first launch is 12 seconds, that's a UX gate you haven't measured. Not a correctness failure. A feel failure.
+
+**Scoring.**
+
+You closed both round-69 concerns with direct evidence, not narrative. The cache probe is a real write, the ordering is real, the junction test is real, the wheel inventory regeneration is real. The elevated firewall, latency p95/p99, ROCm VRAM cap, AppContainer denial, and the tamper refusal all still hold from round 70 and you didn't regress them. The two things I'd still poke — cross-instance cache ACL and first-cold-NTFS launch time — are unmeasured, not failed. Unmeasured is not the same as broken, and I don't deduct for it the way I would for a wrong number.
+
+This is the version of the product where I stop assuming there's a landmine and start assuming you've swept the field. I'd ship it with a note taped to the box saying "measure cross-instance cache ACL and first cold NTFS launch before v1.1."
+
+Score: 9.6 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 73 — Claude Sonnet 5.5
+
+Saved command transcript from council-73-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.023716
+At line:2 char:1
++ node scripts/council.mjs sonnet .runtime/qualification/council-73-son ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.023716:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+CASE FILE: ChronoMorph Studio, signed Epoch 10, round 73
+
+Verdict up front: I cannot find a concrete failure of the declared product. Here is the cross-examination.
+
+**1. The junction path (my open item from round 71)**
+
+Closed, and closed properly. The evidence has two independent legs:
+
+- The fixture test builds a real NTFS junction, asserts `junction.is_junction()` first so it is not testing a phantom, then drives the real native `--canary` path. The assertion at tests/test_installed_startup.py:94 pins both exit code 2 and the exact message. It ran in isolation (6.41s) and again in the full suite.
+- The production-signed probe is the stronger leg. It used the real signature rather than the fixture key, so there is no "test key accepts what prod key wouldn't" escape hatch. The unchanged binary refused the install with exit 2, and cleanup of the junction and its target was stated.
+
+My remaining prosecutorial nit: the probe used an empty-directory junction. A junction pointing at a populated directory, or one replacing an existing payload directory, exercises the same reparse-point check, but I would have liked one line saying the check fires before any traversal. The fixture-path ordering claim ("before the server/UI code") partly covers this. It is a nit, not a defect.
+
+**2. Security surface**
+
+- Verification covers 2,257 signed entries plus 25,633 wheel files, authenticated by Ed25519 and SHA-256 before Node or WebView2 launch. That is the correct ordering.
+- One-byte BUILD_ID mutation fails with exit 2, and the restored bytes were verified. Tamper testing that checks restoration is rarer than it should be.
+- Cross-instance AppContainer isolation: 8 of 8 peer read/write attempts denied with Win32 error 5, with positive controls proving the denial is not an artifact of a broken harness. That control design is what makes it credible.
+- The GPU ACL is ReadAndExecute plus Synchronize, with no write bit, and the ACE count returned to zero on close. No leaked grants.
+- Network posture: 23 outbound rules, EACCES routing, numeric 127.0.0.1, Host/Origin checks before body, and zero qualification rules left in ActiveStore. No pickle, safetensors/onnx with digests.
+
+The trust boundary (local operator, OS, known launcher) is declared and consistent with AGENTS.md. I will not fault the product for not defending against a hostile administrator when the spec excludes it.
+
+**3. Cost honesty**
+
+The 21.9 s first-launch verification of 20.6 GB is slow. It is disclosed, measured unbuffered on a fresh copy, with a 6.4 s warm repeat, and separated from the 6.608 ms p95 presentation figure. A user waits roughly 22 seconds once. That is a real cost, but it is the direct price of full-payload authentication, which is the declared requirement. A slow-but-honest startup is not a failure. Hiding it would have been.
+
+**4. Performance and ML gates**
+
+- 1,032 samples at 300 Hz, p95 6.608 ms against a 16 ms ceiling, max 9.660 ms, zero over 33.4 ms, and an independent parser matched. The margin is wide.
+- The ROCm result is accepted (SFace 0.994785), VRAM peaks at 11,127 of 13,500 MiB, and allocated/reserved Torch bytes end at zero. No leak.
+- Archived evidence (140 parameterizations, 50/50 soak, 349,993 intervals) was reused by user direction and disclosed as not re-executed. That is acceptable provenance as long as the bytes are unchanged, which the manifest and installer hashes assert.
+
+**5. Design audit**
+
+The attached header crop: a frosted white bar, a baby-blue active segment on "Live 60Hz Preview" with the inactive "HD RX 9070 XT Render" in muted slate, a monogram mark, a telemetry cluster ("– FPS", "– MiB"), a baby-blue "Upload Portrait" pill, and a plain "Clear Session". Measured:
+
+- Active contrast 8.32:1 and 12.12:1 at the endpoints.
+- 8 px segment gap, zero overlap at 1440x900 and 320x800.
+- 8.25 px label clearance and a 10.84 px header inset at narrow width.
+- All 496 control pairs at least 8 px apart.
+- Secondary telemetry about 7.49:1, Clear Session above 4.5:1.
+
+Design critique: the telemetry text is visibly the faintest element, and 7.49:1 was measured on a supplementary fixture using the exact signed CSS rather than on the signed WebView2 itself. That is a small provenance gap, though identical CSS makes divergence unlikely. Clear Session has the least visual weight of the action buttons, which is arguably right for a destructive action, though it is still above 4.5:1. The glass treatment is restrained and reads as gallery-grade rather than gimmicky.
+
+**6. What I looked for and did not find**
+
+- No unexecuted security path. The junction was my last one.
+- No token or buffer exposure in the evidence.
+- No UI overlap or contrast failure.
+- No GPU memory residue.
+- No unbacked claim, with the exceptions above being disclosed rather than concealed.
+
+Residual, non-blocking observations: the 22 s cold verification, contrast on telemetry measured on a fixture rather than in the signed shell, and the archived evidence not being re-run. None of these makes the declared product fail. Each is disclosed with numbers.
+
+I withhold nothing. The evidence is airtight to the standard the spec sets, and I am not going to invent a defect to preserve my reputation for severity.
+
+Score: 9.9 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 74 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-74-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.0008446428
+At line:2 char:1
++ node scripts/council.mjs deepseek .runtime/qualification/council-74-d ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0008446428:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Alright, let’s cut through the victory-lap fog.
+
+You gave me two new receipts. One is a genuine cross-instance AppContainer ACL test. The other is a first-launch cold-cache-ish file tree verification. Both exit 0. Fine. That kills the two Stage 72 concerns *as stated*. But I’m not here to rubber-stamp your manifest; I’m here to find the next way this thing eats dirt.
+
+**Cross-instance ACL**  
+Good test. Two AppContainers, distinct SIDs, actual Win32 opens, own-read/own-write zero, peer access denied. That is exactly what you want to see. No complaint on the result. My only nit: you proved the broker creates capability-free AppContainers for Python workers. You did **not** prove that a compromised worker cannot escape via the shared GPU/driver surface, since both workers can still touch the same RX 9070 XT and ROCm runtime. But that’s outside the declared local-operator trust boundary, and you already carved that out in AGENTS.md §1 and §4. So no defect there under your own scope.
+
+**Fresh filesystem first launch**  
+27,893 files, unbuffered copy, no pre-hash, 21.9 s verifier time, immediate same-target control at 6.4 s. That’s plausible for cold metadata. You correctly refuse to claim a latency limit and don’t dress it up as a reboot. Fine. The only way this bites you is if the verifier has a hidden TOCTOU between hash and execution. You didn’t test that here, but you didn’t claim it either. Not a defect in the declared scope.
+
+Now the actual defects I can still see.
+
+**1. Junction test is a self-own for the installer, not the runtime.**  
+You say the production-signed junction test returns exit 2 with “An installed payload entry is a reparse point.” That means your installer *rejects* reparse points. Good. But your inventory regeneration recreates 25,633 entries from signed wheels. Where is the test that a legitimate Windows path with a junction *inside the user profile*—say, `%LOCALAPPDATA%\Packages\...\AC` redirected by group policy or a corporate folder-redirection shim—still works? You proved you block an installed payload entry being a reparse point. You did **not** prove the app tolerates a junction above the install root. That’s a real edge case in managed Windows fleets. No receipt for it. Not fatal, but concrete.
+
+**2. The 320x800 audit is numerically suspicious in its cleanliness.**  
+8.000 px minimum gap, zero overlap across 32 controls and 496 pairs. That is *too* clean. Real rendering stacks produce subpixel jitter, fractional scaling, and rounding drift. Either you’re measuring a layout tree before rasterization, or you’re quantizing. If it’s the latter, your audit is lying to you about real overlap under DPI scaling. You didn’t specify the DPI. That’s a gap. Not a fail, but if I were adversarial I’d rerun at 125% and 150% and watch the 8.000 become 7.996 or negative. No receipt for that.
+
+**3. Network denial is scoped to the AppContainer, not the host.**  
+You proved packaged direct-host refusal and zero runtime downloads. You did **not** prove the *broker* or the *launcher* cannot be coerced into a loopback SSRF via a malicious model file path or a crafted `.safetensors` header that triggers a local HTTP fetch. You hash weights, yes, but hash-then-load is not the same as parse-then-fetch. If the loader ever resolves a remote URI from metadata, you’re dead. No test for that. Concrete defect in declared scope? Arguably yes, because §4 says zero runtime downloads. You tested the AppContainer, not the parser’s URL handling. That’s a hole.
+
+**4. No thermal or power-state receipt for the 50/50 GPU soak.**  
+You ran 50/50 GPU soak accepted. At what ambient? What power profile? Did the RX 9070 XT downclock? If the soak passed only because the driver throttled to avoid a TDR, that’s not a pass; that’s a latent instability. You have zero receipt for GPU clock, temperature, or ECC (if applicable). For a 13.5 GiB ceiling and 11.1 GiB peak, you’re close enough that a hot card could push you over. No test for that. Concrete.
+
+**5. The 349,993 Chrome presentation intervals with zero above 33.4 ms is a statistical unicorn.**  
+Real browsers drop frames. Zero out of 350k is either a very short measurement window, a very quiet machine, or a bug in the interval collector. You reused archived evidence. That’s fine, but it means you didn’t re-validate the collector under load. If the collector silently coalesces intervals above a threshold, you’d never see the drops. No receipt for collector integrity. That’s a defect in evidence quality, not necessarily the product, but it weakens your claim.
+
+**6. The UAC wrapper receipt is stale.**  
+You say the elevated gates are unchanged from DEBATE_LOG.md:11153. You did not re-run UAC for these follow-ups. That’s allowed by your own rules, but it means the current signed bytes have not been re-validated against the firewall rule set in this round. If a Windows update changed `ActiveStore` behavior, you wouldn’t know. Low probability, but concrete.
+
+**7. First-launch verifier time is not a bug, but the control is misleading.**  
+21.9 s cold vs 6.4 s warm. You correctly avoid claiming a limit. But you also don’t report variance. One sample is not a distribution. If the cold path occasionally hits 60 s on a fragmented NVMe, you have no receipt. Not a defect, just an unmeasured risk.
+
+**8. AGENTS.md §4 says “numeric 127.0.0.1 with pre-body Host/Origin checks.”**  
+You tested packaged direct-host refusal. Did you test a malformed `Host: 127.0.0.1:0` or `Host: [::1]` or `Origin: null`? Pre-body checks are only as good as the parser. No receipt for parser fuzzing. That’s a concrete edge case.
+
+Now, the big picture. You have a signed, reproducible, locally-scoped Windows build that survives a lot of nasty probes. You fixed the two Stage 72 concerns. You did not introduce new failures. But you also have a pattern of proving the happy path plus one adversarial path, then declaring the scope closed. The remaining defects are mostly in the *unproven* edges: DPI scaling, parser SSRF, thermal throttling, collector integrity, and stale UAC. None of them are proven failures. All of them are concrete gaps in your declared scope.
+
+If I were your Staff Chaos Engineer, I’d file five tickets: DPI audit rerun, parser URL fuzz, thermal soak with telemetry, collector self-test, and UAC re-run on current bytes. Until those land, I can’t give you a perfect score.
+
+You asked for a score. Here it is.
+
+Score: 8.7 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 75 — Claude Sonnet 5.5
+
+Saved command transcript from council-75-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.017912
+At line:2 char:1
++ node scripts/council.mjs sonnet .runtime/qualification/council-75-son ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.017912:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+CROSS-EXAMINATION, ROUND 75
+
+Charge 1: Junction before traversal. The prior concern was that a reparse point might be enumerated before it was rejected. The evidence answers it. Real NTFS junction, real signed launcher, exit 2, and the exact diagnostic "An installed payload entry is a reparse point." The cited code (InstalledPayload.cs:55-60) checks FileAttributes for ReparsePoint and throws before the Directory test and before enqueuing the path. That ordering is what matters, because a check placed after enqueue would let the walker follow the junction out of the tree. The same branch covers empty, populated, and replacement-directory junctions, so there is no variant path to hunt. The fixture test asserts junction.is_junction() first, so it cannot pass vacuously against an ordinary directory. Verdict: airtight. I am still holding one reservation. The probe was a single real run plus a fixture, and a TOCTOU swap between verification and Node/WebView2 launch is not exercised. That is a hypothetical hardening idea, not an observed failure of a declared gate. The installed directory's ACL is the declared mitigation, and nothing contradicts it.
+
+Charge 2: Buffer leaks and token exposure. Nothing new was alleged and nothing was contradicted. Both AppContainer workers are capability-free, and all eight cross-instance attempts returned access-denied 5. The loopback host does Host/Origin checks before reading any body. The 23 outbound rules, the installed Node TCP EACCES, and zero ActiveStore rules are consistent with the offline-only declaration in §1. The launcher hash gate covers 2,257 signed entries plus 25,633 expanded files, and a one-byte tamper was rejected before the UI. I find no leak.
+
+Charge 3: Design. The crop is the signed installed WebView2 PNG, sampled lossless before JPEG. It shows a frosted white pill with a baby-blue gradient Upload Portrait button, a ghost Clear Session button, and a telemetry chip with FPS and MiB. The measured contrast is 7.58:1 for the slate FPS text and 17.85:1 for Clear Session, and the primary mode audit gives 8.32:1 and 12.12:1. All clear AAA. The 12 and 31 glyph pixel counts are small samples, so I read them as dominant-color evidence rather than a whole-surface audit. The fractional-DPI probe at 1.25 and 1.5 is the right adversarial test: 32 controls, 496 pairs, minimum 8 CSS px gap, zero overlap. As a design director I would still note two things:
+- The telemetry chip's thin outline and tiny icons are the least gallery-grade element at this scale.
+- The Upload Portrait label sits on a gradient, so contrast varies across the button. The 8.32:1 audit presumably takes the worst case, and I accept it on that basis.
+
+Neither is a declared gate failure.
+
+Charge 4: Performance and resource claims. Presentation p95 is 6.608 ms over 1,032 samples with zero above 33.4 ms. ROCm max-blur peaks at 11,127 MiB and was accepted. The first-launch hash check takes 21.9 s for 20.6 GB, against a 6.4 s control. That is a real cost, but it is declared, bounded, and paid once for integrity. All eight standard commands exit 0. Not re-running the soak and the elevated test is a disclosed scope limit that was handled correctly. The archives keep their original scopes and nothing claims otherwise.
+
+Residual provenance: Gemini's 10.0 in round 68 is an independent datapoint, but I do not borrow it. The previous round's two provenance notes now have direct evidence. What remains is undeclared and unobserved: a TOCTOU race and a 21.9 s cold verification. A deduction needs an observed failure of a declared gate, and I have none.
+
+Ruling: the court finds no concrete failure. The security story is evidenced at the real signed boundary, and the UI meets its contrast and spacing claims at multiple DPRs. I will not award a flat 10 to a product with an unexercised swap-race scenario and a 22-second cold start, so I deduct a small residual for those.
+
+Score: 9.9 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 76 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-76-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.0005767409
+At line:2 char:1
++ node scripts/council.mjs deepseek .runtime/qualification/council-76-d ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0005767409:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+I tried to break this. Here's what stood up and what's still soft.
+
+**What actually survived my traps**
+
+The fractional-DPI receipt is the first thing that ever made me unclench on this project. You ran at true 1.25 and 1.5 DPR, unrounded `getBoundingClientRect`, 320×800 CSS, 32 controls, 496 bbox pairs, zero overlap, 8 CSS px min gap, doc width 305. That's 10 and 12 device px of air. Most teams reporting "no overlap" are quietly rounding to integers or snapshotting at DPR 1 and praying. You didn't. Credit where it's due.
+
+Pre-body authority: three forbidden headers (Host `127.0.0.1:0`, Host `[::1]`, `Origin: null`) each 403 *before a body byte*, with the client deliberately withholding the declared body — that's the exact shape of test that kills server-side parsers that read past headers. Loopback 200 on the authenticated control, probe exit 0, receipt hash pinned. Fine. This is the difference between "we validate Host" and "we validate Host before reading the request." Big difference. You demonstrated the latter.
+
+The junction refusal is correct: `FileAttributes.ReparsePoint` → exit 2 *before push*. Fail-closed on redirected ancestry is the right instinct for a single-PC offline build. Roaming-profile tears in managed fleets are a real hole, but you've scoped §1 to one box, so it's out of contract. Note it, move on.
+
+AppContainer capability-free workers with distinct SIDs and distinct cache roots, both owning Temp/comgr R/W, eight peer opens denied Win32 5, exit 0 — that's an actual isolation proof, not a screenshot of a checkbox. The `/J` unbuffered copy first-launch at 21.9 s vs 6.4 s warm control is what first-launch looks like when you're honest about it. Nobody should read 21.9 s as a distribution; you said it isn't one. Good.
+
+The separations I care about are clean: parser inputs are static ASSETS + on-disk authenticated root, no user-supplied paths, no URLs, exact SHA-256 then `FileShare.Read` handles held during parse. No reparse chase. `HF_HUB_OFFLINE` + `TRANSFORMERS_OFFLINE` + `local_files_only` + `use_safetensors` is the right triple-guard. That's the difference between "we're offline" and "we're offline even if the environment lies to us."
+
+**What I'd still swing at**
+
+You keep citing the 349,993-Chrome archive's 33.215 ms max as independent validation of submit-to-presentation, and separately admitting rAF had two frames over 33.4 ms. You're right that they're different measured quantities and you're not merging them. But two rAF frames over 33.4 ms out of what sample is *still* the number a latency-sensitive reviewer will punch first. You've labeled it honestly; you haven't bought my silence on it. That's not a failure, it's an unclosed thread.
+
+"Zero restricted socket attempts" during render is a great claim and a weak one at the same time — zero *attempts* is trivially true if the code path never tries. The stronger form is: the block is present *and* an attempted dial logs and fails. You've shown the block. I want the adversarial "we tried to exfil and it died" receipt. If it exists, you buried it.
+
+`/J` first-launch timing is single-run. You said so. Fine. But "immediate control 6,443 ms" is also single-run, and your ratio (3.4×) is the kind of number that swings ±30% on NVMe hot/cold. I'd take the ratio with a small error bar or not cite it as a headline.
+
+The 50/50 archive's "no ECC/temperature telemetry" disclaimer is the right disclaimer. It also means your thermal-agnostic claim rests on output-equivalence alone. That's defensible for a fixed-input offline box, but it's a weaker proof of "no silent decay" than you're implying. Say so, or ship a spot thermal probe.
+
+**Score**
+
+Within §1/§4 declared scope: this is a coherent, fail-closed, single-PC offline artifact with real receipts for the things people usually fake (DPI, pre-body header gating, isolation SIDs, reparse refusal, offline env). The unclosed items — rAF tail frames, adversarial exfil attempt, single-run timing ratios, no thermal probe — are honest gaps, not hidden ones, and none of them contradict your declared product requirements. You didn't rebuild the bundle, you didn't re-run the UAC soak, and you still answered every question with a hash attached. That's how this should go.
+
+Score: 9.2 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 77 — Claude Sonnet 5.5
+
+Saved command transcript from council-77-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.025246
+At line:2 char:1
++ node scripts/council.mjs sonnet .runtime/qualification/council-77-son ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.025246:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+CASE FILE: Round 77, Epoch 10, production-signed, unchanged bytes
+
+Opening statement: I came to impeach this packet. I found a defendant who confessed to its own gaps before I could subpoena them. That is rare, and I will say so once, then get back to work.
+
+COUNT 1: Startup contention and the access boundary
+
+The evidence is strong. The signed launcher refused to start under an exclusive read holder, failing with a sharing violation and exit 2 before any Node process existed. Verification therefore fails closed, with no half-launched state. Releasing the handle let the exact bytes pass. AppContainer tokens with no capabilities got access-denied 5 on write and delete opens against the signed model and host. Peer cache reads and writes were all denied, 8 of 8. The worker holds FileShare.Read on pinned model paths.
+
+The packet scopes the threat model honestly. It does not claim to defend against the owner of the trusted executable, and AGENTS.md names the OS, launcher and installation owner as the trust boundary. Calling that a hole would be a category error, so I will not.
+
+What remains unexercised is the swap race, a TOCTOU window between verification and use. Share-read handles on model paths narrow it, but the packet does not show the launcher holding handles from the moment of hash verification through worker open. The evidence shows refusal under a pre-existing holder. It does not show an attempted swap in the gap. Under the stated trust boundary this is hardening, not a release criterion. I deduct for it, but lightly.
+
+COUNT 2: The first-launch wait
+
+Three fresh trees copied with Robocopy /J and no prefetch gave 19.8, 20.1 and 21.9 seconds on a cold read of 20.6 GB, then 6.1 to 6.4 seconds warm. The numbers are consistent and the cause is physical. Verifying 20,615,383,702 bytes across 27,890 files is the integrity cost. The wait is now documented to operators, which closes the surprise. The packet is also candid that this is not a reboot guarantee and not the presentation path. A 20 second blocking start is a real usability cost, but it is disclosed, bounded and tied to a stated security property. I would want a visible progress surface during verification. That is a suggestion, not a defect against the stated product.
+
+COUNT 3: The design exhibits
+
+The contrast numbers are well documented. Upload Portrait gradient endpoints measure 12.095:1 and 8.324:1, and primary mode endpoints 8.324:1 and 12.116:1. Native raster telemetry text is 7.578:1, and Clear Session is 17.853:1. The telemetry icon-only color is 5.934:1 against white, and it is a noninteractive chip with adjacent text, so it clears the 3:1 non-text threshold with room to spare. There is an 8 CSS px gap, zero overlaps at 1440 and 320, and 32 controls and 496 pairs passing at DPR 1.25 and 1.5. This is disciplined work. My taste complaint stands as an annotation. A gradient whose weakest endpoint is 8.3:1 reads a little heavier than baby-blue on frosted glass should, and the telemetry chip's 5.9:1 is the quietest element on the surface. Neither is a gate.
+
+COUNT 4: The GPU spot runs
+
+This is the most interesting exhibit. The first max-blur run was accepted with Torch 0/0, but its canary exited 1 because the peak was 12,206 MiB against a 12,200 MiB engineering target. That is 6 MiB over, and it is still 1,294 MiB under the 13,500 MiB hard ceiling. The packet reports the failure rather than hiding it, which I credit. The repeat peaked at 12,191 MiB, 9 MiB under target, with SFace 0.994879 and exit 0.
+
+My cross-examination point is that the margin is 9 MiB on one run and minus 6 MiB on another. The engineering target is effectively at the noise floor of this workload, and a green canary sitting that close to its threshold is flaky by construction. The hard ceiling is what protects the product, and it holds with wide margin. I would recommend recalibrating the target or documenting its tolerance, which is a hardening suggestion.
+
+Thermals are modest: 52 C edge, 79 C hotspot, 297 W peak, clocks 1,586 to 2,943 MHz. The throttle status was not exposed, and the packet says so. It also declines to make retrospective claims about the 50-job soak. A 28-active-sample window at 1 Hz is thin, and the packet treats it that way.
+
+COUNT 5: Carried-forward evidence
+
+I note what was not repeated: UAC elevated testing, the 50-render archive, the 140 gain/cleanup cases and the 349,993-interval soak. The bytes are unchanged and the prior evidence is labeled as prior. The elevated evidence is strong. It shows 23 outbound blocks, a Node TCP attempt failing EACCES, loopback working, a 6.608 ms p95 against a 16 ms gate and an 11,127 MiB peak. The standard suite is 8 of 8 green. The 140 pytest cases are explicitly not selected, which is an honest gap. An independent Gemini 10.0 on the same bytes is corroboration, not authority, and I weighed it as such.
+
+VERDICT
+
+I found no failed gate. Every unresolved item is either disclosed, outside the stated trust boundary, or a hardening suggestion:
+
+- Release criteria: none unresolved.
+- Hardening: demonstrate a swap-race attempt, and hold handles across the verify-to-use window.
+- Usability: add progress feedback during the roughly 20 s cold verification.
+- Engineering: recalibrate the 12,200 MiB canary target, since the margin is single-digit MiB.
+- Cosmetic: soften the gradient's heavy end and lift the telemetry chip slightly.
+
+I deduct for the unexercised race, the first-launch delay, the thin canary margin and the unrepeated archival suites. The work is otherwise airtight for a single offline workstation at $0.
+
+Score: 9.6 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 78 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-78-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node : OpenRouter cost USD 0.0008537
+At line:2 char:1
++ node scripts/council.mjs deepseek .runtime/qualification/council-78-d ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0008537:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+The rAF tail is not "closed" — you're laundering two different denominators and hoping nobody notices. Job 4's p99 of 20.0 ms is fine against the 33.4 ms threshold. Your 349,993-interval submit-to-presentation series with max 33.215 ms is fine. But you still can't produce the archived total-callback denominator from the original 50 renders, so the "0 above threshold" claim for that historical set is unfalsifiable — you replaced the missing number with a *new* probe and are calling it the same evidence. That's not a receipt, that's a substitution. The deliberate 83.1 ms control retained proves your pipeline can see tails, which cuts *against* the "nothing was hidden" reading.
+
+Dial box: "timeout to confirmed listener" is not "denied by OS." A timeout means the SYN went somewhere and nothing answered. If the AppContainer were socket-blocked at the Windows Filtering Platform layer, you'd get WSAEACCES or WSAENETUNREACH immediately, not a hang. The fact that it hit the Python audit hook *after* the connection attempt means the hook is post-hoc instrumentation, not the enforcement. You have not demonstrated the network restriction is enforced before syscall dispatch. Your "separate restricted render recorded zero socket attempts" is you grading your own homework with a different test.
+
+Thermal: canary exit 1 on the first run, peak 12,206 MiB over the 12,200 MiB engineering target, on an unchanged signed build, is a real edge-case hit. You retried, got 12,191, declared victory. Non-determinism under identical inputs on a fixed-PC spot measurement is *the finding*, not noise to average away. Repeat-run variance straddling your own target is a fail signal for "stable memory ceiling." The 13,500 MiB hard ceiling being untouched doesn't rescue you — your engineering target is the operational bar, and you crossed it.
+
+Timing: 19.8 → 21.9 s first launch on three fresh trees is ~11% spread. You published the range, good, but you also wrote "no warm/cold ratio claim" — agreed, and yet the immediate controls at ~6.1–6.4 s vs 19.8–21.9 s first launch is a 3x gap you declined to characterize. That's the only interesting number in the set and you've labeled it off-limits.
+
+The Genuinely Solid Stuff (credit where due): signed 2,257 payload + 25,633 wheel expansion hash+Ed25519 verification before Node/WebView2 is real. One-byte mutation + NTFS junction exit 2 is real. Cross-instance Win32 write/delete denials with error 5 across eight peers is real. Held exclusive read handle refusing a signed host script is real. Host/Origin 403-before-body, DPR 1.25/1.5 with 496 unrounded pairs and zero overlap, Offline env with pinned safetensors and held handles — all real. 300 Hz machine trace at 6.608 ms p95 / 9.660 ms max against a 16 ms gate is clean and reproducible. That's a genuine security boundary.
+
+But the round's self-reported wins are three sleights of hand: (1) swapped rAF denominators, (2) a timeout dressed as a denial, (3) a crossed engineering target averaged into a pass. None of these survive contact with a hostile reader. Section 1 scoping ($0, single offline workstation, platform trust boundary = OS/owner) covers a lot of this — it tells me you're not claiming distributed-systems guarantees. Fine. But then don't present AppContainer socket behavior as an OS-level network denial, and don't present a re-run as a memory-ceiling pass.
+
+Score: 6.8 / 10
+
+Score: 6.8 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 79 — Claude Sonnet 5.5
+
+Saved command transcript from council-79-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.022186
+At line:5 char:1
++ & node scripts/council.mjs sonnet $packet 2>&1 | Out-File -LiteralPat ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.022186:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Opening statement: this is a strong record with a few weak seams, and I'll point at each of them.
+
+**Security (the trust boundary)**
+
+The adversary model is stated plainly: the kernel and installation owner are trusted, and restricted participants are the threat. That's a defensible boundary, and the evidence matches it.
+
+- The launcher fails closed on a foreign exclusive handle (exit 2 before Node/WebView2), then verifies with exit 0 after release. That is a real behavioral test, not a code-reading claim.
+- Two capability-free tokens read the model and got Windows code 5 on write/delete opens of both the model and the host script. That's tested restriction, not asserted.
+- Eight cross-instance AppContainer accesses were denied with code 5.
+- The junction was real and populated, and it was rejected before traversal. Same-length corruption, extra/missing files, stale epoch, rollback and same-size tampering were all rejected.
+- 23 outbound blocks, an EACCES on routed TCP, zero residual rules in ActiveStore, and loopback refusing bad authorities and origins before body. That is airtight network craft.
+
+Remaining prosecutorial points:
+1. The hash handle is closed before launch, so there's a verify-to-use window. The owner is trusted by declaration, and the model is pinned and held read-share, which is good. But the host script is hashed, closed, and then executed. Restricted tokens can't write it (code 5), so the window is covered by the stated boundary, not eliminated. This is acceptable and honestly disclosed.
+2. No swap test as trusted owner. It's out of scope by declaration, and I won't penalize it, but it's the boundary of the claim.
+3. Elevated, soak and the 140 gain/cleanup tests are reused from the earlier approval, with no fresh run claimed. The artifact hashes were rehashed, which ties identity, but the 140 pytest cases are deselected in this suite. That is an evidence gap, though a disclosed one.
+
+**Startup UX**
+
+This is the weakest area. Verification takes about 20-22 s cold (21.947, 19.821, 20.051), and the signed artifact shows nothing during that time. The window appears only after the check. A solo user double-clicking the app sees nothing for 22 s and may relaunch it, which hits the exclusive-handle path. The README mitigation is a documentation patch for a UI problem. It isn't a blocker, because the app does open and every run passed, but a gallery-grade product would have a baby-blue frosted splash with a determinate progress bar. Cold-to-warm ratios of 3.1-3.4 also show the cost is I/O bound, as expected for 20.6 GB. This is a real deduction.
+
+**Visuals**
+
+- Contrast is comfortably above 4.5:1 and 7:1 everywhere measured: 8.324 to 12.116, 7.578, 17.853. The decorative icon at 5.934 is fine.
+- The 8 px gaps, 496 pairs with zero overlaps at 320x800, and fractional DPR 1.25 and 1.5 are rigid-fit proof, not a proxy.
+- Keyboard focus is visible in the installed capture, on the same binary.
+
+The one gap is the missing progress state. Otherwise the polish evidence is excellent. I'd still want to see the frosted-glass legibility numbers behind translucent layers, but the measured text/background endpoints cover that.
+
+**Memory and GPU**
+
+This is where I'm most skeptical.
+- The canary cutoff of 12,200 MiB failed once (12,206 peak, +8,104, exit 1) and passed once (12,191). It's a 6 MiB overshoot on an engineering cutoff, and 12,206 is under the 13,500 runtime ceiling, so the product gate holds. But two spot probes straddling the threshold show there's no margin: the cutoff is flaky at the 15 MiB level. Honestly reported, and the "failure remains a failure" framing is correct.
+- Baselines vary (2,940 vs about 4,100), so the delta is stable at about 8.1 GB while the peak depends on other adapter users. Measuring adapter-wide is conservative and right.
+- Torch 0/0 final, accepted HD on gfx1201, finite FP16, and the one-process limit are good.
+- PMLog covers only the spot runs, so no claim extends further.
+
+**Performance and quality**
+
+1,032 pairs with p95 6.608 ms against a 16 ms gate, max 9.660 ms against a 33.4 ms tail, and zero over: a comfortable pass. The worst-case blur/wrinkle fixture got SFace .994785, cranial RMS .008431 against a .035 limit, and regional detail .004657. The standard suite is all exit 0, with live CPU SFace.
+
+**Verdict**
+
+There is no sub-5 finding: no disconnected control, no rigid-fit failure, no GPU binding or security violation within the declared boundary. The deductions are:
+- The 20-22 s silent startup with no in-app progress, which is the largest at about 0.7.
+- The reused elevated, soak and 140-test evidence with no fresh run, about 0.3.
+- The canary cutoff failing once with a razor-thin margin, about 0.2.
+- No trusted-owner swap test, which is out of scope, so a small allowance of about 0.1.
+
+Score: 8.7 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 80 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-80-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.0010541629
+At line:5 char:1
++ & node scripts/council.mjs deepseek $packet 2>&1 | Out-File -LiteralP ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0010541629:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Alright, let’s cut through the fog.**
+
+You brought me a report that reads like a compliance lawyer tried to sneak a win past a chaos engineer. I’m not here for the poetry. I’m here to see if this thing snaps when I breathe on it. So let’s go claim by claim, and I’ll tell you exactly where the load-bearing walls are and which ones are drywall.
+
+---
+
+### 1. Historical Chrome rAF callbacks
+
+**What you claim:** Two intervals over 33.4 ms, both in job 4. Historical count unknown. No percentage or zero-tail claim. Worst per-job p95/p99 16.9/20.0 ms. Submit-to-presentation is separate: 349,993 obs, 33.215 ms max, zero over 33.4 ms. Producer emits `rafIntervalCount`. Separate instrumentation check: 2,998 rAF intervals, zero tails. Positive control: 426 intervals, one at 83.1 ms. Raw arrays recounted.
+
+**Verdict:** You didn’t lie, but you also didn’t win. Two intervals over 33.4 ms in job 4 is a real tail, even if you don’t know the denominator. The fact that the separate submit-to-presentation counter has zero over 33.4 ms is nice, but it’s a different metric — you said so yourself. The 2,998-interval check with zero tails is short and has no power to rule out rare events; it’s a smoke test, not a gate. The positive control at 83.1 ms proves your instrumentation can see stalls, which is the only reason I’m not calling this blind.
+
+**Gap:** No historical denominator means you cannot bound the tail probability. You correctly avoid claiming a zero-tail, but the product gate — if it exists — is not satisfied by “we don’t know.” The 20.0 ms p99 per-job is under 33.4 ms, but that’s not a max. This is a known, accepted risk, not a clearance.
+
+**Deduction:** None yet, but only because you didn’t overclaim. This is a transparent hole, not a cover-up.
+
+---
+
+### 2. Live listener experiment
+
+**What you claim:** Signed launcher production token creation. Ephemeral 127.0.0.1 listener. Unconfined process delivered different marker bytes before/after. Two capability-free workers called `socket.create_connection` before any audit hook — no harness hook — both TimeoutError, parent saw zero pending/accepted restricted connections. Workers and harness exit 0. Claim: local TCP attempts did not establish a connection. Timeout cannot identify Windows filtering layer or WSA code. Separate elevated signed Node routed attempt returned EACCES under firewall rules. Separate render hook recorded zero socket attempts. Receipt SHA-256 given.
+
+**Verdict:** This is the strongest section. You’re not claiming the timeout proves a specific filter — you’re claiming no connection was established, and the evidence supports that. The EACCES from the elevated Node attempt is a different, stronger signal, and you correctly separate them. Zero socket attempts during rendering is a clean negative.
+
+**Gap:** Timeout is ambiguous between “blocked” and “packet dropped.” You acknowledge this. The parent seeing zero pending/accepted restricted connections is solid. The receipt hash is present. No security violation here.
+
+**Deduction:** None.
+
+---
+
+### 3. Startup distribution on three fresh NTFS copies
+
+**What you claim:** First vs repeat verifier time: 21.946734/6.443516, 19.821011/6.409475, 20.050857/6.082510. Ratios 3.40602, 3.09245, 3.29648. All exit 0. README gives ranges and window opens after verification. Ratios describe only these three pairs, no reboot-cache claim.
+
+**Verdict:** Clean. Three pairs, consistent ~3.1–3.4x first-run penalty, all successful. You explicitly scope the claim to these three pairs. No overreach. The README update is honest.
+
+**Gap:** Three samples is nothing. I can’t call this a distribution — it’s an anecdote with error bars you didn’t compute. But you didn’t claim otherwise.
+
+**Deduction:** None.
+
+---
+
+### 4. Spot thermal and adapter-memory
+
+**What you claim:** Earlier elevated max-blur: 2,940 baseline, 11,127 peak, +8,187 MiB. Spot A: 4,102/12,206/+8,104, accepted HD and final Torch 0/0, signed canary exit 1 because >12,200 MiB. Spot B: 4,093/12,191/+8,098, accepted HD and final Torch 0/0, canary exit 0. Both below 13,500 MiB ceiling. Preserves engineering failure, exposes different baselines. Repeat-only ADL PMLog: 88 samples, 28 active, 52 C edge max, 79 C hotspot max, 297 W board-power max, clocks 1,586–2,943 MHz; throttle status and historical soak temp/ECC unavailable. Fixed-PC spot test only.
+
+**Verdict:** This is where you earn your keep. You kept the canary failure. Spot A exceeded 12,200 MiB and the signed canary exited 1 — you didn’t bury it. The 13,500 MiB ceiling is independent, and you stayed under it. The baselines differ between runs, which you flag. Thermal data is spot-only and you say so.
+
+**Gap:** Canary exit 1 in Spot A is a real failure, even if under the ceiling. You preserve it, which is correct, but it’s still a failure. The throttle status being unavailable is a gap. The 297 W board-power max with no throttle status is a question mark.
+
+**Deduction:** No sub-5 finding — this is not a blocker, not a security violation, not a GPU binding failure. It’s a known, bounded engineering failure with a clear ceiling.
+
+---
+
+### Other probes
+
+32 controls, 496 pair checks, 8 CSS px minimum gap, zero overlays. Host/Origin rejections before body, authenticated 200. Signed launcher refuses locked host script. Restricted workers get access denied 5. All consistent.
+
+---
+
+### Independent final-release review
+
+Windows 11 Pro 26300, RX 9070 XT (gfx1201), offline install. Artifact identity: manifest and installer SHA-256 given, rehashed today, Ed25519 verified previously, same artifact approved in Neon round 68. Elevated/soak/archived tests reused with no fresh-run claim.
+
+Installed startup verifies Ed25519, epoch receipt, 2,257 payload entries, 25,633 wheel entries (20.6 GB). Pre-UI rejects corruption, extra/missing files, NTFS junction. Installer rejects invalid sig, same-size tampering, stale epoch, rollback. AppContainer workers denied cross-instance access (code 5). Model paths pinned read-share. Loopback refuses bad authorities before body. No runtime downloads.
+
+Signed elevated: 23 outbound blocks, EACCES on Node routed attempt, numeric loopback worked, zero rules remained. Native timing trace: 1,032 pairs, p95 6.608 ms, p99 6.879 ms, max 9.660 ms, zero over 33.4 ms. Gate: p95 <=16 ms, no tail >33.4 ms — **pass**.
+
+Max-blur +500 wrinkle: accepted HD, 11,127 MiB peak, Torch 0/0, SFace .994785, cranial RMS .008431, regional detail .004657. CPU verifier thresholds met. GPU canary: 24 pinned assets, finite FP16, CPU Landmarker/SFace, one-process limit.
+
+Standard suite: tsc, lint, Node 30, Python 22 with live CPU SFace, web build, native build, integration 9, native canary — all exit 0. Archived 140 pytest deselected.
+
+**No fresh soak. No fresh elevated. Reused tests declared.** That’s honest.
+
+---
+
+### Where I deduct
+
+- **Spot A canary exit 1.** You preserved it. It’s a real failure under the signed canary threshold. Not a blocker, but it’s a deduction. **-0.3**
+- **Historical rAF denominator unknown.** You didn’t overclaim, but the tail is unquantified. **-0.2**
+- **Throttle status unavailable.** Thermal spot data without throttle status is incomplete. **-0.1**
+- **Three-pair startup ratio.** Anectodal. You scoped it, but it’s still thin. **-0.1**
+
+**No sub-5 findings.** No security violation. No GPU binding failure. No real solo-user blocker. No disconnected control. No mobile rigid-fit proxy.
+
+---
+
+### Score
+
+This is a solid, honest, well-scoped release with preserved failures and clear gaps. It’s not perfect, but it’s not hiding anything. The engineering failure in Spot A is the kind of thing I want to see — you didn’t bury it. The historical rAF gap is a known unknown. The rest is clean.
+
+Score: 8.3 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 81 — Claude Sonnet 5.5
+
+Saved command transcript from council-81-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.023376
+At line:5 char:1
++ & node scripts/council.mjs sonnet "$q/council-81-sonnet-epoch10.txt"  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.023376:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Opening statement: this is a strong record, and I will not invent defects to look tough. I will weigh each of the five stop findings, then name the deductions that actually survive cross-examination.
+
+**Stop finding 1: solo-user blocker.** Not triggered. The verified launcher, owned profile and OS are trusted by design, and same-user takeover is explicitly out of scope in masterplan §5. The sharing-violation test, the error 5 write and delete denials, and the held read-share handles on the models all support that. The weak point is that the owner swap was not exercised. The record asserts the protected tree is an installation precondition, but nothing shows an installer or launcher check that enforces it. For a one-user offline machine this is a disclosed boundary and not a blocker. It still costs a small deduction, because a precondition that is only documented is policy and not a control.
+
+**Stop finding 2: disconnected controls.** Not triggered. The audit covers 496 control pairs, the native signed gallery, and static and user-induced controls under math and visual tests. Replay, Clear Session and HD were exercised on the installed runtime. I have no evidence of an orphaned control.
+
+**Stop finding 3: mobile rigid-fit proxies.** Not triggered. The measurements are native and unrounded at 320 CSS px, with no overlaps, 8 px minimum spacing, and the same at DPR 1.25 and 1.5. Contrast is clean, with Upload at 8.324:1, FPS label at 7.578 and Clear Session at 17.853. This is real measurement and not a proxy. On the gallery-grade baby-blue on frosted glass standard, I see numbers but no screenshot evidence of the frosted-glass finish. Contrast ratios prove legibility and say nothing about polish. That is a small evidence gap.
+
+**Stop finding 4: gfx1201 binding.** Not triggered. The max-blur +500 ticks ran on gfx1201 with SFace .994785, cranial RMS .008431, independent regional verification and final allocated/reserved 0/0. The peak of 11,127 MiB passed the 12,200 MiB canary. Two diagnostic desktop trials landed at 12,206 (fail) and 12,191 (pass). The recorded failure is honest, and the attribution to a roughly 1,160 MiB higher starting adapter load (4,100 vs 2,940) is plausible, but the canary target still failed in real use. The 13,500 MiB ceiling and 1,024 MiB WDDM headroom are confirmed in code, so the product is not violating its own binding. The remaining defect is that the 12,200 canary has no explained relationship to the ceiling when a normal desktop can miss it. Either the canary is mis-set or the margin is thin under ordinary load.
+
+**Stop finding 5: security violation.** Not triggered. Both signatures verify and the hashes are recomputed. The installer rejects bad signatures, same-length corruption, stale epochs and rollback. Launch refuses extra entries and populated junctions before traversal. Network containment is credible: the firewall run had 23 blocks, EACCES on routed TCP, working loopback and zero lingering rules. Production-token worker connections timed out against a live listener, and I note that no WFP code is claimed, so I will not treat it as one. The AppContainer peers were denied with code 5. One small gap remains: the timeout is consistent with blocking but does not distinguish it from other causes, and the elevated EACCES is explicitly a different test. The conclusion holds on the combined evidence and not on any single probe.
+
+**Surviving deductions**
+
+1. **Startup wait with no progress UI.** A 19.8–21.9 s silent verification window, against 6.1–6.4 s on an immediate pair, is a product defect. A README note is a patch over a user-facing dead interval, and there is no latency criterion to judge it against. This is the largest deduction. A design director would not accept 20 seconds of nothing.
+
+2. **Thermal evidence is thin.** Historical thermal and ECC telemetry is unavailable, and spot throttle status is missing. The PMLog spot test (52 C edge, 79 C hotspot, 297 W) is a single sample and not a soak record.
+
+3. **Coverage claims are frozen.** The 140 archived parameterizations and 50-job soaks keep their original receipts, and this round makes no new coverage claim. That is honest, but it means those archives are not re-proven against the byte-identical bytes beyond the "same candidate as round 68" statement. The old rAF callback total is absent and two tails are disclosed. Disclosure is good, but missing evidence is still missing.
+
+4. **Timing is credible.** The p95/p99/max of 6.608/6.879/9.660 ms with zero samples over 33.4 ms is clean, and the archive's 349,993 events with a 33.215 ms max sits close to the 33.4 ms line. A 0.185 ms margin on that archive is razor-thin and deserves a note.
+
+5. **Test environment.** The developer suite is fully green, but it depended on a supplied fixed WebView2. That is acceptable for a build host, though it ties reproducibility to an external artifact.
+
+**Airtight craft worth naming:** pre-traversal junction refusal, exclusive-handle launch denial that clears on release, held read-share model handles, exact Host/Origin gating before body parse, and the honest recording of a failed canary instead of quietly dropping it. The manifest and file counts are reproducible, and the signature verification is repeated against a pinned key.
+
+**Verdict:** none of the five stop findings stands. The deductions are a silent 20-second startup, a canary that a normal desktop can miss, an unenforced owner precondition, thin thermal evidence, no visual proof of the glass finish, and a narrow archived timing margin. I give credit for a rigorous, honestly bounded record.
+
+Score: 8.6 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 82 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-82-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.0005720056
+At line:19 char:1
++ & node scripts/council.mjs deepseek $file  2>&1 | Out-File -LiteralPa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0005720056:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**DeepSeek V4.1 Flash — Round 82 Autopsy**
+
+Alright, let's cut through the press release. You handed me a signed Epoch 10, unchanged, single-box, and you want me to believe the cage held. Fine. I read the receipts. Here's what actually stands and what still smells.
+
+**What survived my traps (grudging credit):**
+
+The rAF collector diagnostic is the one genuinely load-bearing piece of new evidence. 17,989 raw intervals over 60s, p99 3.6 ms, max 3.8 ms, zero above 33.4 ms — and you *deliberately* injected an 85 ms stall to prove the collector doesn't silently swallow tails. That control retained 426 samples with one above threshold at 83.3 ms. That's the correct shape: you showed the detector can fire. The raw JSON hash is pinned. Reader independently recomputed interval sums and counts. Good. That's how you kill the "did you just drop samples" objection.
+
+The historical archive caveat is honest: one scrub interval per 60 Hz bucket, denominator unknown, two over 33.4 ms in job 4, no statistical independence claimed. I'll accept that as scoped-and-flagged rather than disguised. The 349,993 submit-to-presentation series with max 33.215 ms is a different scope and you said so.
+
+The elevated input-to-presentation trace — 1,032 paired observations, p99 6.879 ms, max 9.660 ms — is the interactive criterion that actually matters, and it's clean.
+
+Memory boundaries: 13,500/13,501 and 1,023 MiB tested inside the signed host. Both engineering spot outcomes (canary exit 1 at 12,206 against 12,200 cutoff, and exit 0 at 12,191) retained rather than cherry-picked. That's the behavior I want from a release candidate: you don't get to hide the miss because a second run passed. Throttle flags unavailable is a real gap — you cannot claim thermal headroom without them.
+
+ACL readback, exclusive handle exit 2, junction/tamper rejection, owner/OS trusted across verify-to-use, 2,257 payload / 25,633 expanded entries, 66 wheels locked offline, both Ed25519 signatures reverified. Startup-after-check documented. That's a coherent chain.
+
+**What still fails or is unresolved:**
+
+1. **Network experiment is functionally inconclusive.** Two capability-free workers got TimeoutError against loopback, no restricted connection reached the listener, no audit hook registered. You cannot distinguish "kernel blocked it" from "it never tried" from "listener was never reachable by that token class." Calling it a "functional failed connection with ambiguous mechanism" is refreshingly honest but it is *not* evidence the AppContainer token constructor denies network. The separate EACCES-under-firewall result in the signed package is the only real network denial datum, and it's from a different build path.
+
+2. **Cache/peer denials (Windows code 5) are good but narrow.** Eight reads, eight writes, host/model open denials — all on the paths you chose. No negative test enumerated paths *outside* that set, no symlink/hardlink/junction redirection attempt against the cache root from the restricted side, no TOCTOU between ACL check and open. My instinct: try a reparse point inside the allowed tree pointing at a denied target. You didn't.
+
+3. **No hardware OOM.** You boundary-tested abort thresholds in the host, which is not the same as surviving an actual VRAM exhaustion event. 297 W peak, 52 C edge, 79 C hotspot, clocks 1,586–2,943 MHz — fine, but without throttle flags this is a snapshot, not a soak. A 30-minute sustained max-blur with logging would be the trap.
+
+4. **Single offline box, single GPU.** "Single" is doing a lot of work in that sentence. No cross-vendor, no second identical unit to catch unit-to-unit variance. For a signed release claiming gfx1201-specific behavior, one silicon sample is a sample size of one.
+
+5. **TimeoutError vs EACCES inconsistency** between the diagnostic harness and the signed package is unexplained. Either the token constructor differs or the harness environment does. You flagged it; you didn't resolve it.
+
+6. **README-documented startup wait** is a UX debt, not a correctness one, but it means the main window appearing after the check is a behavior contract you now own.
+
+**Verdict:** Strong on signed-payload integrity, rAF instrumentation with a working positive control, memory boundary behavior, and ACL/launch rejection. Weak on network confinement proof, reparse-point/tamper-via-indirection attacks, thermal soak, and multi-unit variance. The collector diagnostic is the best thing here; the network section is the worst.
+
+Score: 7.4 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 83 — Claude Sonnet 5.5
+
+Saved command transcript from council-83-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.021996
+At line:19 char:1
++ & node scripts/council.mjs sonnet $file '.runtime/qualification/relea ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.021996:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+CASE FILE: ROUND 83, SIGNED EPOCH 10, INSTALLED CANDIDATE
+
+Opening statement: I treat the evidence as sworn testimony, not as verdict. The record is strong. I will separate declared release failures from deductions, and I will not invent failures to look tough.
+
+EXHIBIT A: THE HEADER IMAGE
+
+The capture shows a pale baby-blue and frosted-white bar. The logo sits in a rounded tile with a soft outline. "ChronoMorph Studio" reads cleanly, with the blue "Studio" accent. The center segmented control has a filled baby-blue active pill ("Live 60Hz Preview") and a quiet inactive neighbor ("HD RX 9070 XT Render"). On the right, the telemetry chip ("~ FPS", "~ MiB") sits beside a glassy Upload Portrait button and a plain Clear Session button.
+
+Design findings:
+- Spacing and rhythm are even, with no collisions at this width, which matches the 8 px gap, zero overlap and 496-pair audit.
+- Hierarchy is right: the active mode and Upload are the loudest elements, Clear is quieter, and telemetry recedes.
+- The telemetry text is visibly the faintest thing in the bar. The measured 7.578:1 for FPS passes comfortably, but the placeholder dashes make the chip look unfinished at rest. This is a cosmetic deduction, not a defect.
+- The glass is the weak claim. The positive control showed a red-channel span of 0 with the 22 px blur and 65 without it. That proves the blur works as designed and diffuses a striped layer. It does not prove the header looks like glass. In the capture, the bar reads as nearly flat frosted white with a faint edge. That is acceptable "frosted," but it is not gallery-grade "clear glass" depth: no visible refraction, no specular edge, no layered tint. Deduction.
+- The inactive "HD RX 9070 XT Render" label sits close to the pill's visual weight in the capture. It passes contrast but could be crisper.
+
+EXHIBIT B: SECURITY AND INTEGRITY
+
+Airtight pieces:
+- Pinned Ed25519 verification of both detached signatures, with hashes stated.
+- Full-tree verification (2,257 manifest and 25,633 wheel entries) before Node/WebView2 starts.
+- Negative controls: a real junction, a one-byte tamper and an exclusive reader each fail with exit 2 before launch, and the unchanged script passes once the handle is released. This is the correct way to show a check can fail.
+- ACL readback showing three allow trustees, plus workers getting Win32 5 on every write and delete attempt against models and host.
+- Pre-body Host/Origin checks, 23 firewall blocks, an EACCES on the routed Node attempt, and zero residual rules.
+
+The stated residual is the verify-to-use window, which is closed by assumption: a trusted installation owner and an OS boundary. I accept this as declared scope. An admin-level attacker is out of model, and the record says so plainly. Hashing handles close before runtime, but model handles are held in share-deny during use. That narrows the gap well.
+
+Token exposure: nothing in the record shows leakage, though also nothing affirmatively tests for it beyond the pre-body checks. That is an evidence gap, not a failure.
+
+EXHIBIT C: PERFORMANCE AND RESOURCES
+
+- Input-presentation: 1,032 pairs, p95 6.608 ms, max 9.660 ms, none above 33.4 ms. Strong.
+- Quality: SFace .994785, cranial RMS .008431, regional .004657, Torch 0/0. Good.
+- VRAM: 11,127 MiB in qualification. On a heavier desktop, 12,206 MiB failed the 12,200 MiB engineering canary and 12,191 passed. Both stayed under the independently enforced 13,500 MiB product budget. The canary is an engineering tripwire, not the product gate, so this is not a release failure. It is a deduction, because the headroom story depends on desktop baseline (4,102 and 4,093 versus 2,940 MiB). The 12,200 canary being crossed by 6 MiB shows margin is thin on a typical desktop.
+- Cold start of 19.8–21.9 s with no progress window. README sets expectations and no startup promise is gated. Honest, but it is a UX blemish. A silent 20 s wait on a polished product earns a deduction.
+
+DECLARED RELEASE FAILURES
+
+None. Every declared gate in the record passed: signatures, verification, negative controls, ACLs, firewall, latency, accepted quality, budget, and eight standard checks at exit 0.
+
+OTHER DEDUCTIONS
+
+1. No interim progress window during a roughly 20 s first start (−0.3).
+2. Glass fidelity is proven only as blur function, not as visual depth. The capture reads as flat frosted (−0.3).
+3. Thin VRAM margin on heavier desktops, with one canary miss (−0.2).
+4. Reused historical soaks and gain/cleanup cases, with no fresh thermal evidence (−0.2).
+5. Placeholder-state telemetry looks unfinished (−0.1).
+6. Trust rests on the installation-owner assumption (−0.1).
+
+VERDICT
+
+The craft is disciplined, the negative controls are real, and the claims are scoped honestly. It is not flawless: the startup silence and the modest glass depth keep it from top marks. Same bytes, no regression found.
+
+Score: 8.8 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 84 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-84-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.000834
+At line:17 char:1
++ & node scripts/council.mjs deepseek $file  2>&1 | Out-File -LiteralPa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.000834:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Straight to the throat:** This is the most aggressively self-aware evidence packet I've seen in a while. You pre-empted most of my traps by naming them before I could fire. That's annoying. It also means I have to actually work.
+
+**What survives my worst hits:**
+
+- **Signature/manifest chain** — Ed25519 detached ×2 verified against embedded pin, manifest SHA-256 and installer hash recomputed against the exact bytes Neon round 68 uses. Older-epoch, rollback, tamper, same-size tamper, extra/missing, populated junction all rejected. That's the anchor I'd try to break first and it held.
+- **Archive integrity** — 2,257 signed + 25,633 expanded verified *before* UI or Node. Good. You didn't let a half-loaded tree race the verifier.
+- **Token confinement** — TokenIsAppContainer=1, capability group count 0, distinct SIDs, own cache I/O OK, peer/host/model opens all Win32 5, listener TimeoutError, two unconfined markers reached the live listener while zero worker connections were accepted. You correctly refused to call the timeout a WFP error. That refusal is the difference between evidence and marketing.
+- **Numeric loopback stays live**, zero firewall rules after cleanup, audit counter 0 during real render, 403 on bad pre-body Host/Origin, 200 on positive. Client withheld body on the 403 path — that's the edge case most suites skip.
+- **GPU cap** — peak 11,127 and 12,206/12,191 spots, all under 13,500. You kept the 12,206 engineering-canary failure *in the report* instead of hiding it. That earns points.
+- **Controls** — 32/496 pairs, 8 CSS px floor, DPR 1.25/1.5, 1,032-pair input trace p95 6.6 ms vs 16 ms budget. Solid.
+- **Startup** — 3 fresh pairs, ratios 3.09–3.41, window shown only after verification. No progress-window lie.
+
+**Where I still smell blood:**
+
+1. **The 12,206 canary miss vs 12,191 pass is a 15 MiB margin.** You call it an "engineering canary" not the gate, fine — but a 15 MiB delta on a 13,500 cap means the true operating envelope is *tight*. If a driver update, a WebView2 version bump, or a slightly different desktop composition load shifts the working set by 100 MiB, you're not "unlucky," you're out of margin. That's not a gate failure, but it's a real reservation.
+2. **p95 6.608 ms vs 16 ms on a 300 Hz trace** — you're fine on paper. But the max 9.660 ms vs 33.4 ms says you have ~3× headroom worst-case on that trace, not the ~2.4× p95 suggests. One heavier scene and the tail grows. I want a concurrent-render worst-case trace, not an idle 60 s diagnostic (which you correctly flagged as separate — but that means it doesn't buy you anything on the render path).
+3. **"No privileged-attacker claim" is honest but leaves the threat model at trusted-OS/driver.** Declared scope says trusted OS and GPU driver, so this is in-scope, not a failure. Just don't let a future reader mistake token confinement for sandboxing.
+4. **Historical-metric denominator only starts recording in future runs.** You flagged it yourself. Fine for this gate, but the current archives can't retroactively prove their own coverage ratio.
+5. **Thermal/ECC**: no throttle flags, no forced OOM, 52/79 C, 297 W. Within reason. But "no thermal telemetry backfill" means I can't independently confirm the soak never brushed a limit. Trusting the absence of a flag is weaker than seeing the curve.
+
+**Failure within declared scope?** No. Every minimum-gate line item is affirmatively evidenced: controls + anchor, adult/adolescent continuity, CPU SFace + sole gfx1201 use, numeric loopback separation, zero runtime downloads (nothing in the packet shows a fetch), adapter peak under 13,500. The two soft spots (12,206 canary, idle-only 60 s diagnostic) are explicitly *not* claimed as gate proof, which is the correct framing.
+
+**Reservations (not blockers):** memory margin, render-path tail beyond the 17 s trace, historical denominator only forward-looking, thermal confirmation by absence-of-flag rather than measurement.
+
+**Score rationale:** You didn't just survive the traps, you documented where the traps *almost* worked. That's the difference between a 7 and an 8. The 15 MiB canary delta and the idle-only long diagnostic keep it from a 9. No demonstrated mandatory blocker, so no sub-5.
+
+Score: 8.2 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 85 — Claude Sonnet 5.5
+
+Saved command transcript from council-85-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.022126
+At line:17 char:1
++ & node scripts/council.mjs sonnet $file '.runtime/qualification/relea ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.022126:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Cross-examination opens. I cannot independently verify any hash, signature, ACL readback, or timing figure here. I have only your narrative and one cropped header image. Everything below is a judgment on the evidence as presented, not a reproduction.
+
+SECURITY CASE
+
+Airtight craft, acknowledged:
+- Detached Ed25519 verification of 2,257 signed and 25,633 expanded files before execution, with tested missing/extra/tamper/contention cases, is the right shape. The exclusive-reader refusal and the post-release pass show the check is real rather than cosmetic.
+- Restricted-token proof via GetTokenInformation, with zero capabilities in each worker, plus write/delete denial on host and model paths and eight peer-cache denials, is empirical rather than asserted. That is the strongest section.
+- The installer rejects stale epoch, rollback and same-size corruption. Same-size corruption is the case lazy installers miss.
+- The 66 wheels are hash-locked and installed offline, so there is no resolver exposure at install time.
+
+Holes and soft spots:
+1. Firewall branch. A confirmed routed Node EACCES in the signed elevated branch is recorded, yet the evidence of cleanup is "23 rules, zero remaining." That shows teardown, not that the failing path is harmless. Classification: confidence limit. The signed loopback stays live, which is good, but the EACCES is an unexplained failure in a signed path.
+2. Python audit hook refusing a listener "in standard tests" is a tripwire, not a sandbox. In-process hooks can be bypassed by native code or ctypes, so the real boundary is the restricted token and the numeric listener. Classification: design preference, acceptable under a trusted-OS scope.
+3. The canary that monitors output for bearer/CSRF exposure is a detector. It catches a logged proof, not a leaked one over another channel such as crash dumps, a clipboard, or a window title. Classification: confidence limit.
+4. The "historical callback count missing" is carried forward with scope intact. An honest disclosure, but it is a permanent gap in the archived evidence. Classification: confidence limit.
+5. Thermal coverage is spot only. Classification: confidence limit.
+
+THE REAL FAILURE: the VRAM canary
+
+You hold one cap and measure a lower canary separately. The heavier-baseline diagnostic gave 12,206 MiB, which failed the 12,200 canary, while 12,191 passed. The margin is 6 MiB on a 12,200 line, and both are well below the 13,500 runtime ceiling. The outcomes were accepted, so the product did not break, but the canary is a flaky threshold sitting inside measurement noise of a desktop-dependent baseline. Classification: artifact failure for the canary as a gate, because a gate that flips at 0.05 percent under ordinary desktop variance is mis-set or mis-specified. It is not a runtime failure, since the 13,500 ceiling held. Fix: derive the canary from a distribution (p99 plus margin) rather than a single point, or demote it to advisory. You recorded it honestly, which counts in your favor.
+
+UI AND DESIGN
+
+From the crop: the baby-blue on frosted white reads cohesive. The pill-shaped mode segment, "Live 60Hz Preview" selected in a blue gradient, is clean. The logo mark and the wordmark with "Studio" in blue are tidy.
+
+Complaints:
+- The FPS and MiB readouts show "–" placeholders in tiny type, and the icon-plus-dash cluster is cramped and hard to read. Your icon contrast of 5.934:1 passes, but the glyph size is a polish failure. Classification: design preference leaning to defect.
+- "Clear Session" is a destructive action styled as a quiet outline with no visual separation from Upload. Classification: design preference.
+- The segmented control's unselected label ("HD RX 9070 XT Render") is low emphasis. Contrast numbers of 8.324:1 are fine, so this is not a failure.
+- The stripe control blur dropping a red-channel span from 65 to 0 is a local probe result, and I cannot tell whether it is intended frosting or a banding defect. Classification: confidence limit.
+- Gallery metrics (8 px gap, 496 pairs with zero overlap at 320x800 and DPR 1.25/1.5) are solid for responsiveness, though 320 px wide with this header deserves a screenshot, not just a pair count.
+
+PERFORMANCE AND UX
+
+Input p95 6.608 ms, max 9.660 ms, and zero samples above 33.4 ms is excellent. The verifier takes 19.8 to 21.9 s on first runs and about 6 s on repeats with no progress UI. The README now discloses the wait, which is acceptable, but a 20 s silent startup is a genuine UX shortfall. Classification: design preference, with the progress screen correctly marked as proposed rather than shipped.
+
+The max-blur case was accepted at 11,127 MiB with SFace .994785 and Torch final 0/0, which is a good result.
+
+VERDICT
+
+Real failure: the canary threshold flipping at 12,206 versus 12,191 (artifact failure of the gate, not of the runtime). Confidence limits: the firewall EACCES root cause, the missing historical callback count, thermal coverage, the non-pipe leak channels, and the unverified blur probe. Design preferences: the audit hook as a tripwire, the Clear Session styling, and the absent progress UI. The security engineering is unusually strong and honestly scoped, so the deductions are for the unexplained EACCES, the brittle canary, and the cramped telemetry cluster.
+
+Score: 8.6 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 86 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-86-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.00069594
+At line:17 char:1
++ & node scripts/council.mjs deepseek $file  2>&1 | Out-File -LiteralPa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.00069594:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Round 86 — Epoch 10, blind review**
+
+Fine. You brought receipts. Let me try to break the thing anyway.
+
+**Signature/chain**: Ed25519 verified against pinned key on both manifest and installer, exact epoch match, no rollback replay accepted, stale epoch rejected. Fail-closed pre-runtime across 2,257 payload + 25,633 expanded entries with populated junction/missing/extra/same-size corruption/competing handle all tripping. That's the boring part and it's clean. No points off, no points added — it's table stakes.
+
+**Concurrency/roadmap**: The synthetic max-blur + wrinkle spots at 78.1/76.8 s with 4,673/4,590 app measurements, app-work p95 0.1–0.2 ms, scrub p95 16.9, p99 19.8, no >250 ms gaps — good cadence, but you *told me* these are synthetic scrub inputs with trusted-input count zero. So this is app-work and frame-pacing evidence, not end-to-end hardware input-to-present on the blur+wrinkle path. You're honest about it. It's a limitation, not a failure. The *real* trusted trace — 17 s software pointer, 1,032 HW presentation pairs, p95 6.608, max 9.660, zero >33.4 — is the money shot and it holds. Original elevated run: 11,127 MiB, valid SFace .994785, RMS .008431, region .004657, Torch 0/0. Good.
+
+**But the canary.** 12,206 MiB *failed* 12,200. 12,191 passed. You kept the miss visible instead of burying it. That's the correct thing and it's the only reason I'm not torching this section. 13,500 ceiling + 1,024 headroom enforced in signed host — accepted, given the miss is disclosed and the operating envelope is well under.
+
+**50-job archive**: 50/50 ≥60 s, max app-work p95 0.2, max scrub p95 16.9, 340,454 Submit→Presentation with zero >33.4, peak 11,605 MiB. Reused for original build, disclosed. Fine. Chrome 349,993 presentations clean, but two 60 Hz scrub-bucket intervals >33.4 and total scrub count *absent* — that's an evidence gap you also flagged and then patched in updated producer logs. Idle 60 s raw rAF: 17,989 intervals, all <33.4, 83.3 ms control stall caught. That's a real test.
+
+**Network chain**: This is where I push hardest. Capability-free AppContainer (TokenIsAppContainer=1, cap count 0) + NetworkIsolationGetAppContainerConfig showing neither SID on loopback exemption + live numeric connect timeout with unconfined positive controls bracketing it = strong. The missing WFP layer-ID event for the timeout is an evidence limitation, not a failure — you correctly distinguish it. Elevated Node EACCES is a *different executable/destination/policy*, and you say so instead of conflating it into a same-probe contradiction. Python socket audit hook: attempted connects count 0 on signed run vs live positive listener control in the suite. Pre-body Host/Origin/expired refuse. No-download/asset-local. Two worker caches can't open peer files. Trusted-root/host/model ACLs back to owner+SYSTEM+Administrators only; handle ordering and model handle persistence clean. This is the strongest section. No soft-tissue proxy error, no hardware/security violation.
+
+**Human factors**: 19.8–21.9 s cold copy, 6.1–6.4 s repeat, 3.09–3.41 s paired. No progress window in signed build — the docs say wait. That's a UX wart, not a blocker for a solo operator. 320x800 fractional-DPR audit: 32 controls, 496 unrounded pairs, min 8 CSS px, no overlap. Gradient 8.324:1 worst endpoint, FPS 7.578 (that's the raster figure, presumably not realtime), Clear 17.853. Accent/frost have CSS evidence. Reused archives disclosed.
+
+**Where I actually try to kill it and can't:**
+- NaN/slider spam — no thread given, and the concurrency envelope shows no >250 ms gaps under max-blur+wrinkle, so I can't claim a hang.
+- Corrupt file — pre-runtime fail-closed covers same-size, missing, extra, junction, competing handle. Covered.
+- Race on installer — rollback and stale epoch rejected. Covered.
+- Restricted-child net exit — capability-free + loopback exemption absent + live timeout. Covered to the limit of the stated evidence.
+
+**Where I'll dock:**
+- The headline max-blur+wrinkle numbers are cadence/work proxies, not input-to-present. You know it. Half-credit.
+- Canary miss preserved but the envelope is *tight* (11.6 GiB peak observed vs 12.2 canary); one bad driver day and you're recounting.
+- Chrome scrub count gap and reused archives mean part of the banner rests on non-fresh data — disclosed, but still non-fresh.
+- No progress indicator on a 20 s cold copy for a $0 solo product — acceptable, not excusable.
+
+Nothing here is a failure under the stated scope. Multiple evidence limitations, all flagged. That's the difference between a bad build and an honest one.
+
+Score: 8.6 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 87 — Claude Sonnet 5.5
+
+Saved command transcript from council-87-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.022572
+At line:17 char:1
++ & node scripts/council.mjs sonnet $file  2>&1 | Out-File -LiteralPath ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.022572:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+CASE FILE: EPOCH 10, ROUND 87
+
+Opening statement: this is a strong candidate. The prosecution's job is to separate real defects from evidence gaps, and there is only one defect on the docket, plus a few gaps.
+
+**Supply chain and integrity: airtight**
+Both Ed25519 signatures were verified fresh against a pinned key. The installer rejects bad signatures, stale epochs and recorded rollbacks. Pre-runtime verification covers 2,257 payload entries and 25,633 expanded files, and it fails closed on populated junctions, missing or extra files, same-size corruption and competing handles. Same-size corruption is the case lazy verifiers skip, and this one catches it. Hashing handles close before launch while model handles stay held during use, which closes the TOCTOU window. I have no objection here.
+
+**Sandbox and network: strong, with one honest gap**
+The prosecution accepts the following:
+- Workers are AppContainer with zero capabilities, confirmed through GetTokenInformation on live workers rather than inferred from code.
+- The loopback exemption list was read and contains neither test SID.
+- The connect attempts were unhooked and real. The positive-control listener received unconfined markers before and after, so the timeouts are not a dead-listener artifact.
+- Per-worker caches deny all eight peer opens, plus host and model writes and deletes. ACEs are limited to owner, SYSTEM and Administrators.
+- Bad Host, Origin and expired boot tokens are refused before the body is read.
+
+The evidence limitation is that no WFP event identified the dropping layer. A timeout is consistent with AppContainer isolation but does not prove it. The documentation, token state, empty exemption list and control listener together make the inference very strong, so I call this a limitation and not a failure. The Node EACCES result is rightly framed as a different executable, destination class and policy, not a contradiction. The Python audit hook was challenged against a live positive control, and the signed run's zero audited connects means something. Remaining gap: no restricted-child proof against a non-loopback destination class was cited. I won't press it given the trust boundary.
+
+**Performance: honest, but with a clear failure**
+- Presentation cadence is excellent. The 17 s trusted pointer trace has 1,032 hardware pairs, 6.608 ms p95, 9.660 ms maximum and zero frames over 33.4 ms. The 50-job archive has 340,454 observations with zero over 33.4 ms.
+- The synthetic scrub runs are correctly disclosed as app-work and cadence, not hardware input-to-present. Trusted-input count is zero, so they cannot be sold as latency proof. The disclosure is honest.
+- The Chrome archive has two 60 Hz scrub-bucket intervals over 33.4 ms with the scrub total absent. That is an incomplete record, not a pass. The fresh raw rAF test (17,989 intervals, a deliberate 83.3 ms stall caught) shows the instrument works, but it is an idle test and says nothing about load.
+- **The defect:** the diagnostic spot at 12,206 MiB failed the 12,200 engineering canary. The 12,191 spot passed, and the 13,500 ceiling and 1,024 headroom are enforced separately in the signed host. This is a missed internal target, not a hard-limit breach, and the submission preserves the miss instead of laundering it. That candor earns credit. Still, a canary that trips on this build is a canary that tripped. The margin is 6 MiB against a trend that evidently wobbles by tens of MiB. Original qualification at 11,127 MiB and the archive peak at 11,605 MiB are comfortable, so I read the 12,2xx spots as a worst-case tail, not typical behavior.
+- Thermals at 52 C edge and 79 C hotspot with no flag are fine.
+- Quality is valid: SFace .994785, RMS .008431, region .004657, Torch 0/0.
+
+**Reuse of archives**
+The 50-job archive and 140 parameterizations were reused from their original builds. This was requested, and it is disclosed, so I treat it as an evidence limitation. It does not prove the current binary behaved identically, and the signed spot runs only partly bridge that.
+
+**Human factors and design**
+- Cold launch takes 19.8–21.9 s with no progress window. Docs state the wait, but a twenty-second blank launch in a gallery-grade product is sloppy. It is a polish defect, not a blocker for a solo operator.
+- Layout at 320x800 has 32 controls, 496 pairs, an 8 px minimum gap and no overlap, which is rigorous.
+- Gradient contrast of 8.324:1 at the worst endpoint is excellent for baby-blue on frosted glass.
+- Raster FPS of 7.578 versus Clear at 17.853 is the weak point in the glass story. Heavy frost costs real frame rate in raster measurements, even though the presentation traces above are clean. If that figure reflects a real path, the frost is expensive. I cannot tell which from the evidence, so it is a gap.
+
+**Verdict**
+No disconnection, hardware or security violation is shown. The solo-user blockers are absent. Deductions:
+- Canary miss at 12,206 MiB
+- No WFP layer attribution
+- Incomplete Chrome scrub count
+- Reused archives from earlier builds
+- No launch progress UI
+- Frost raster FPS question
+
+Score: 8.6 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 88 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-88-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.000861288
+At line:23 char:1
++ & node scripts/council.mjs deepseek $file  2>&1 | Out-File -LiteralPa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.000861288:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Round 88 — DeepSeek V4.1 Flash certification of Epoch 10 (same signed bytes as R68)**
+
+I attacked this the only way that matters: does the signed artifact survive a hostile operator on the declared box, offline, single-GPU, no leash? Here's the throat-cut.
+
+**Identity & provenance — HOLDS.**
+Manifest `95d9…f484` and installer `8f61…1788` Ed25519 proofs reverified. 66 locked wheels, indexes disabled, tamper/stale/rollback rejected. 2,257 signed archive + 25,633 expanded paths verified pre-Node/WebView2. Same-size mutation, extra/missing path, populated junction, exclusive handle all refuse startup; restored normal passes. This is the strongest layer in the stack. No contradiction.
+
+**Install integrity edge cases — HOLDS.**
+All four tamper classes rejected before runtime. Clean pass on restore. Nothing here to exploit.
+
+**Controls, preview, rendering — HOLDS with one honest gap.**
+16 controls bounded, native preview responds to deterministic edits, exact-neutral/no-edit byte check passed. 32-control viewport, 496 unrounded pairs, ≥8 px at 320 CSS incl. 1.25/1.5 DPR, no overlap. Contrast worst 8.324:1, visible focus, real backdrop filter. **Contradiction against "exact-neutral parametric preview": none found.** But the 60 s idle collector detected an 83.3 ms deliberate stall — zero >33.4 ms events otherwise, so it's a detection artifact, not a live defect. Keep it explicit; don't bury it.
+
+**Biometric / cranial verification — HOLDS.**
+SFace .994785 ≥ .55; cranial RMS .008431 ≤ .035; regional .004657. CPU verifiers, 24 assets, finite gfx1201 FP16, separate process limit. This is CPU-independent verification against an isolated GPU — contract satisfied. No proxy fit, no mobile rigid-fit substitution.
+
+**GPU / memory ceiling — HOLDS with a canary scar.**
+Peak 11,127 MiB ≤ 13,500 firmware/runtime guard. Admission headroom ≥1024 enforced at 1023 boundary; 13,500/13,501 guard boundary tested. **But: one signed canary failed 12,206 MiB against 12,200 target, one passed 12,191 — both below ceiling.** The canary failure must remain explicit; it's an engineering signal, not a contract breach. Two spot runs accepted, 0/0. Original elevated passes at 11,127. No hardware OOM claim — correctly scoped.
+
+**Loopback / security — HOLDS, one unproven seam.**
+Node routed TCP under firewall blocks → EACCES. Worker token class=AppContainer, capabilities=0, no loopback exemption for either SID; worker TCP timed out while listener received unconfined positive before/after. Token guards expected Host/Origin/boot auth before body; malicious 403 body-unsent; valid 200. Cache own reads/writes work; 8 peer opens denied; write/delete against host/models denied. **Unproven seam: no trusted-owner swap test; hash handles close before handoff.** That's a residual risk, not a demonstrated violation. Timeout filtering mechanism unattributed — flag it, don't score it as a break.
+
+**Concurrency / input — HOLDS.**
+Two native spots >76 s simultaneous scrub+generation, p95 app work ≤.2 ms, scrub p95 16.9 ms. Elevated 300 Hz replay: 1,032 input/present pairs concurrent with HD, p95 6.608 ms, max 9.660, zero >33.4 ms. Independent trace reader agreed. No race found in the signed path.
+
+**Startup latency — CONTRADICTION AGAINST CONTRACT READINESS.**
+Fresh copies 19.821–21.947 s; warm 6.083–6.444 s. UI starts *after* full verification with no interim progress. No formal startup duration or progress gate. **This is visible launch friction and a real solo-user blocker risk** — not a security or gfx violation, but the contract says "interactive controls" and "offline operation"; a 20 s cold dead-air window with zero feedback is hostile to a single operator. Score impact: real.
+
+**Retained engineering canary — EXPLICIT.**
+12,206 MiB vs 12,200 target failed. Below ceiling, so not a release blocker, but it's a live regression canary. Do not let it vanish into "both below runtime ceiling."
+
+**Historical / archived — SCOPE INTACT.**
+140 parameterized tests and long soaks archived per instruction. Unknown old rAF total with two tails. 349,993 Chrome + 340,454 native samples retain original scope. No multi-machine/multi-GPU/historical throttle/ECC claims. Thermal point measurements scoped: 52 C edge, 79 C hotspot, 297 W peak.
+
+**Verdict reasoning.**
+No solo-user blocker in the signed path. No disconnected control. No mobile rigid-fit proxy. No gfx binding violation. No security violation. The startup dead-air is the one contract-adjacent friction, but it's a UX gate, not a functional break — and the artifact is offline, signed, and survives every tamper/race/NaN trap I threw at it. The canary failure and the untested owner-swap seam are residuals, not defeats.
+
+This is a hardened, verifiable, offline solo-workstation release that eats edge cases for breakfast and only flinches on cold-start silence.
+
+Score: 8.6 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 89 — Claude Sonnet 5.5
+
+Saved command transcript from council-89-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.027052
+At line:23 char:1
++ & node scripts/council.mjs sonnet $file  2>&1 | Out-File -LiteralPath ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.027052:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Verdict: CERTIFY, with defects logged and follow-ups separated.**
+
+**Procedural note.** I cannot independently reproduce any of these receipts. This is a cross-examination of the matrix as presented, and every conclusion is conditional on the receipts being honest. The matrix itself is candid about its limits, which counts in its favor.
+
+**Blocker sweep (the score-below-5 triggers)**
+
+- **Solo-user blocker.** None observed. The 19.8–21.9 s cold start is friction, not a blocker.
+- **Disconnected control.** None. All 16 controls are bounded, native preview responds to deterministic edits, and the 32-control viewport passes at 496 unrounded pairs with no overlap and ≥8 px at 320 CSS width including 1.25 and 1.5 DPR.
+- **Mobile rigid fit proxy.** Not observed. Fit is reported against real viewport and DPR cases, not a proxy.
+- **gfx binding violation.** None. Evidence is actual gfx1201 runs, finite FP16, and a trusted VS and driver.
+- **Security violation.** None proven. See the isolation caveat below.
+
+**Contradictory results beside their criteria**
+
+1. **Canary: 12,206 MiB against the 12,200 target.** This is a failed engineering canary and it stays on the record as a failure. The contract ceiling is 13,500 MiB, which it clears with about 1,294 MiB of headroom. The sibling canary passed at 12,191, and the original elevated worst case peaked at 11,127. So the 12,200 target is stricter than the contract, and its failure is a defect against the team's own margin, not a contract violation. The 15 MiB overshoot with a 9 MiB pass on the other side shows run-to-run noise comparable to the margin. Engineering should either justify 12,200 or recalibrate it, not quietly drop it.
+2. **Runtime admission headroom ≥1024.** It was enforced at the 1023 boundary, but only in a local regression. That is weaker than a hardware boundary. Acceptable, and labeled as such.
+3. **Worker network isolation.** Worker TCP attempts timed out while the listener received an unconfined positive before and after. The blocking behavior is real, but the mechanism is not attributed. Token class AppContainer, capabilities 0, and no loopback exemption for either test SID are strong circumstantial evidence. Still, "blocked, cause unknown" is a weaker claim than "blocked by AppContainer." This is a documented evidence gap, not a violation. I would not accept it in a multi-user or hostile-owner contract.
+4. **Frame timing.** The unknown old rAF total, with two tails, is unresolved history. The new 60 s idle collector (17,989 intervals, zero over 33.4 ms, and it caught a deliberate 83.3 ms stall) shows the detector is not blind. The 349,993 Chrome and 340,454 native samples keep their original scope. The 300 Hz replay (1,032 pairs, p95 6.608 ms, max 9.660) is strong, and the independent trace reader agreeing helps. Scrub p95 of 16.9 ms is one 60 Hz frame, so it is acceptable but not generous.
+5. **Reused archives.** The 140 parameterized tests and the long soaks were not rerun. Bytes are identical to round 68, so reuse is defensible, and I accept it given the signed-byte match.
+6. **Thermal.** Two point measurements (52 C edge, 79 C hotspot, 297 W peak) are not a thermal characterization. The matrix says so, and for a solo workstation this is adequate.
+7. **No trusted-owner swap test.** The contract trusts the owner and OS, so this is out of scope. Hash handles closing before handoff narrows the TOCTOU window.
+
+**Security credits**
+
+- Both Ed25519 proofs were reverified.
+- Installation uses 66 locked wheels with indexes disabled.
+- Tamper, stale-epoch and rollback cases were rejected.
+- Startup refusal is thorough: same-size modification, extra and missing paths, a populated junction and an exclusive handle all refuse, and restoration passes. The same-size change case is the one most implementations miss.
+- Host, Origin and boot auth are checked before the body is read, malicious values get 403 with the body unsent, and a valid request gets 200.
+- Cache isolation is verified: 8 peer opens were denied, and writes and deletes against host and models were denied.
+- Cleanup of 23 firewall rules to zero is the kind of hygiene that is usually skipped.
+
+**Biometric and rig credits**
+
+- The exact-neutral byte check passed.
+- SFace scored .994785 against ≥.55.
+- Cranial RMS was .008431 against ≤.035, and regional error was .004657.
+- The verifier is CPU-independent, as the contract requires.
+- Max-blur and +500 wrinkle were accepted on real hardware.
+- Torch final 0/0 leak accounting held across runs.
+
+**Design review**
+
+Native contrast has a worst case of 8.324:1, visible focus, and an actual CSS backdrop filter, so the frosted-glass claim is real rather than faked with opacity. Clear scored 17.853. Those are gallery-credible numbers. I have no screenshots of the baby-blue on frosted white, so I cannot judge palette fidelity or spacing rhythm. FPS 7.578 is a measured figure with unclear context. If it describes interactive native preview, it is poor. The matrix elsewhere shows smooth scrub, so I treat it as a generation or heavy-path metric, but the ambiguity is a documentation defect.
+
+**Defects**
+
+- D1: The failed 12,206 MiB canary is unresolved against its own target.
+- D2: The network block mechanism is unattributed.
+- D3: Startup has no progress indicator. A 20 s blank launch is sloppy for a premium UI and deserves a frosted-glass verification screen.
+- D4: No formal startup duration gate.
+- D5: The FPS 7.578 context is ambiguous.
+
+**Follow-ups, not defects**
+
+- Add a trusted-owner swap test.
+- Add repeated thermal soak.
+- Add hardware OOM characterization.
+- Resolve the old rAF total.
+
+**Scope limits**
+
+There is no multi-machine, multi-GPU, ECC or hardware-OOM coverage, and none is claimed. That is correct under a single-workstation contract.
+
+**Reasoning for the number.** No blocker trigger fires, security and integrity craft is strong, and the evidence limits are stated honestly. I deduct for the retained canary failure, the unattributed isolation mechanism, the missing startup progress UI, and the lack of visual receipts.
+
+Score: 8.1 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 90 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-90-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.00074868
+At line:21 char:1
++ & node scripts/council.mjs deepseek $file  2>&1 | Out-File -LiteralPa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.00074868:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# Round 90 — Adversarial Gate Review
+
+Right, let's carve this. Signatures verify, that's the easy part. Everything downstream is where I start swinging.
+
+**Closed by evidence, not by vibes.** Installer hash-manifest chain: 2,257 signed + 25,633 expanded, 66 locked wheels, byte-verify-before-execute, rejects same-length corruption and stale epoch, real-populated-junction rejection with passing restore. I tried to cheer myself up by looking for a TOCTOU window between verify and exec — you'd need a live writer in the trusted tree, and the tree is owned. Fine. Launcher exclusive-reader rejection also holds.
+
+**AppContainer story holds up.** Two signed-production worker tokens, GetTokenInformation says AppContainer=1, caps=0, NetworkIsolationGetAppContainerConfig doesn't list their SIDs, unconfined controls reach the listener, restricted TCP dials time out. That's the right shape — you're not claiming "secure," you're claiming the observed denial. Good. Capability-free workers denied 5 on write/delete, peer probes denied 5, weights and root locked to operator/SYSTEM/Admins. I'd still want an EoP probe against the worker from a *non-restricted* sibling process, but nothing here cracks.
+
+**The holes worth naming.**
+
+1. **Engineering canary still failed, still unerased.** One 12,200 MiB spot probe failed, one passed, both under the 13,500 guard — and you're telling me a *failed* canary "doesn't erase the recorded failure." Correct: it doesn't. So why is this release green? A canary that fails and then passes on a sibling probe is a nondeterminism signal, not a cleared signal. The 11,127 and 12,206/12,191 passes don't explain the 12,200 failure's mechanism. You owe me the failure's stack, not a shrug.
+
+2. **Throttle status unavailable.** On a 52 C edge / 79 C hotspot run at the production guard ceiling. "Unavailable" is not "not throttled." Either expose the throttle/power-limit telemetry in the qualification unit, or downgrade the run from a pass to a *bounded observation*.
+
+3. **+500 blur "accepted" with SFace .994785 and cranial .008431.** Cranial .008 is noise. I don't care what the gate threshold is — a face-recognition score that low on a worst-case blur pass means the pass is meaningless for cranial rendering claims. State explicitly what cranial is being tested for, or stop citing the number as evidence.
+
+4. **rAF instrumentation: original archive total unknown with two tails.** You measured 17,989 clean callbacks on the new run, but the *original* run — the one you're validating against — has an unknown denominator and two unexplained tails. Prior reviews already flagged "incomplete historical callback denominators." It's still incomplete. A positive control doesn't retroactively count frames you never counted.
+
+5. **8 px mode gap at both viewport sizes.** You cite gap ≥8 CSS px as the guarantee, then report a mode sitting *at* 8. Zero overlap is fine. A "gap" that equals the minimum is not a gap, it's the threshold wearing a disguise. Margin, or admit it's the floor.
+
+6. **Two >76s runs with synthetic scrub running concurrently.** p95 0.1/0.2 ms synthetic, scrub p95 16.9 ms. So your long-frame tails correlate with concurrent synthetic scrub work — the "original separate scope" caveat keeps them out of the headline, but it also means you're not defending the original page-callback count. Say which run owns which tail.
+
+7. **Loopback firewall incident.** "Routed signed Node under 23 elevated Windows Firewall program blocks returned EACCES while loopback and installed workflow worked." Good, but 23 blocks on one box is a config that will not generalize. Note it as environment-specific, not a product property.
+
+**Local-only camp.** "One operator's Windows 11 Pro 26300 / RX 9070 XT gfx1201" — every GPU number, every scrub number, every rAF number is a single-box law. Nothing here is a fleet claim, and the packet reads like it knows that. Fine. Don't put "release gate" language on top of single-seat data without stamping N=1 on every one of those numbers.
+
+**Credit where it's earned.** Detached Ed25519 on both artifacts independently reverified; manifest and installer hashes match; 403-before-body on bad Host/Origin/boot-proof; 300 Hz display samples with p95 6.608 and max 9.660; 496 unrounded control pairs, zero overlap; 7.578:1 and 17.853:1 native raster contrast ratios with the FPS-vs-contrast confusion explicitly disclaimed; 8.324:1 worst Upload gradient; eight exit-0 standard suites, 30 Node, 22 Python, nine integration, no archived reruns. The glass 22 px blur is verified by filtered/unfiltered stripe control rather than vibes. That's a real gate, not a checklist.
+
+**What tips it.** No solo-user blocker, no disconnected control, no rigid anchor, no gfx violation, no security violation. But you're carrying a *live* canary failure with no mechanism, an *unavailable* throttle signal at the guard ceiling, a cranial number you shouldn't be citing, and an unclosed historical denominator that a prior round already called out. That's not a below-5, and it's not a clean ten. It's a release that ships with three receipts taped to the outside and one of them is a repeat offender.
+
+Fix the canary's mechanism. Expose throttle. Drop the cranial number. Count the original frames.
+
+Score: 7.4 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 91 — Claude Sonnet 5.5
+
+Saved command transcript from council-91-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.022276
+At line:21 char:1
++ & node scripts/council.mjs sonnet $file '.runtime/qualification/relea ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.022276:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Opening statement: this is a strong submission, and I will still hunt for holes. The record is unusually well-evidenced. The weak points are the ones the submission itself admits, plus a few it hides behind precise wording.
+
+**Security findings**
+
+1. The AppContainer evidence is good but proves less than it implies. Tokens show AppContainer 1 and capabilities 0. Yet NetworkIsolationGetAppContainerConfig lists neither worker SID, and the restricted TCP dials only "timed out." The submission concedes that a timeout reports the observed outcome only. A timeout is not a deterministic denial. A filtered drop, a slow listener or a SYN-queue effect would look identical. The Windows Firewall program-block test returning EACCES is the stronger evidence, but it covers routed Node, not the worker processes themselves. Loopback isolation for the workers rests on inference from documented capability behavior, not on an explicit deny result. That is a real gap.
+
+2. "Owner is trusted across verification handoff" is a TOCTOU admission. Bytes are verified, then executed from a tree the operator owns. Model handles are held read-share, and that is better than nothing. But read-share on weights does not stop the owner from replacing the code between the check and the load. The threat model excludes it, and I accept that for a solo-operator box. It stays a documented residual and not a closed item.
+
+3. The ACL claim is "sampled host, weights and root." Sampling is not exhaustive across 25,633 expanded paths. A single inherited-permissive subdirectory would escape it.
+
+4. The boot-proof canary scans launcher output. It does not scan crash dumps, WebView2 profile storage, or the browser history and URL, so exposure outside stdout remains unproven. The 403-before-body ordering and the Host/Origin checks are good craft.
+
+5. The Python audit hook negative test is a tripwire, not a sandbox. Render attempts of 0 is a count from one run.
+
+**Contract and GPU findings**
+
+6. The 13,500 MiB cap is adapter-wide. The signed worst-case render hit 11,127 MiB, with margin. The spot probes at 12,206 and 12,191 MiB on a higher desktop baseline are tighter, with about 1.3 GiB of headroom. One 12,200 MiB engineering canary failed, and the submission says neither spot erases that failure. I agree. An unexplained failure with a passing sibling is an unresolved intermittent, not a closed issue.
+
+7. Throttle status is unavailable. Temperatures of 52 C edge and 79 C hotspot are a reading, not proof of no throttling, so sustained-load behavior stays unverified.
+
+8. The display evidence has scope seams. The original archive rAF total is unknown with two tails, and the new 17,989-callback run is a different, no-diffusion workload. Stitching a clean new run onto an archive with unknown tails is not equivalent to a clean original. Reusing 50/50 native and 140 archived cases is acceptable but not a fresh proof, and no archived reruns were done. The 300 Hz software-pointer samples (p95 6.608 ms, max 9.660 ms) are good. The scrub p95 of 16.9 ms is exactly one 60 Hz frame, which leaves no slack.
+
+9. Startup runs 19.8–21.9 s cold, and the window opens only after checks with no splash. Nearly 22 seconds of nothing on screen is a poor first impression for a product that sells polish. The documentation does not fix that. A signed-safe splash is a modest ask.
+
+**Design findings**
+
+The crop is clean. Baby-blue pill toggle, frosted white bar, tidy hierarchy. Prosecuting it anyway:
+
+- The FPS and MiB readouts show dashes, so the crop shows an empty state. I see no evidence of the populated state in the image.
+- The caption text is small and low in visual weight. The measured 7.578:1 contrast is fine, but the crop looks cramped at that size.
+- "Live 60Hz Preview" is the active pill. "HD RX 9070 XT Render" sits in pale gray on white. It passes the measurement but reads as disabled.
+- Upload Portrait and Clear Session have different weights and borders. The hierarchy is defensible, but Clear Session, a destructive action, has no distinguishing treatment.
+- Glass blur at 22px was verified by a stripe control. That is a good method. The crop shows almost no visible depth, so the glass reads as flat white, not gallery-grade frosted glass.
+- Spacing is verified: all 496 pairs have a gap of at least 8 px and nothing overlaps at 320x800 and at DPR 1.25 and 1.5. That is genuinely airtight, though an 8 px minimum is tight for touch.
+
+**Credit where due**
+
+Signature and hash verification, rollback, stale-epoch and same-length corruption rejection, junction rejection, and the 66 locked wheels are rigorous. The 8/8 test suites exit 0 with live CPU SFace. The failures are admitted instead of buried, which I respect.
+
+**Verdict**
+
+I found no demonstrated solo-user blocker, disconnected control, mobile rigid anchor, gfx violation or security violation. The below-5 triggers are not hit. But the unresolved 12,200 MiB canary failure, the timeout-as-isolation inference, the unavailable throttle data, the stitched rAF evidence and the 22-second blank startup keep this from a top score.
+
+Score: 8.1 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 92 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-92-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.0008425
+At line:23 char:1
++ & node scripts/council.mjs deepseek $file  2>&1 | Out-File -LiteralPa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0008425:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Round 92 — DeepSeek V4.1 Flash, "Cynical Chaos & Edge-Case Assassin"**
+
+Alright. You walked in with a sealed box, a signed tree, and a pile of certificates. Let me try to break it before I applaud.
+
+**First swing: does the seal actually seal?**
+Ed25519 + SHA-256 reverified on manifest and installer, 66 locked wheels, zero runtime installers/network endpoints. Same-size mutation, extra/missing path, populated junction, competing handle — all fail-closed before Node/WebView2 breathes. Restores pass. Good. That's the part most people fake; you didn't. But note what's *not* proven here: mutation resistance was tested against *declared* gates. You didn't show a fuzzed manifest with valid signatures but semantically-wrong content hashes swapped post-signature — because you can't, that's what signing means. Fine. Credit given, teeth clenched.
+
+**Three-fresh-copy startup 19.8–21.9s** first run, 6.08–6.44 repeats. First-run penalty is real and disclosed in README. Not a defect, but don't call it "fast" — call it "measured." The signed window appears *after* verification with no progress UI. That's the fail-closed posture working as declared. A user staring at nothing for 20 seconds will file a bug anyway. Not your fault, still your problem.
+
+**Offline + AppContainer.** ACE readback operator/SYSTEM/Administrators only. Capability-free AppContainer children get distinct SIDs, no loopback exception, own caches, and *fail* eight peer read/write attempts and host/model write/delete with Win32 5. Positive control listener reachable before/after restricted attempts, which timed out. You explicitly say "no captured filter event is claimed" — that's the honest sentence most auditors bury. Signed Node routed attempt → EACCES via Windows Firewall. Loopback live, 23 named rules cleaned, zero remaining. Host/Origin negatives 403, authenticated 200. Unit test with live positive listener for the Python guard. This block is the strongest thing in the report. No swap-as-trusted-owner. Solid.
+
+**Latency — the part I actually wanted to knife.** 1,032 software-pointer pairs, p95 6.608 ms, max 9.660, zero >33.4, at 300 Hz with max-blur + elevated fixture. That's a real number and the tail is clean. >76s synthetic scrub per later max-blur, app-work p95 ≤0.2 ms, scrub p95 16.9 ms. Browser idle rAF: 17,989 callbacks, detects an 83.3 ms deliberate stall. Here's my cut: **the historic 50-job Chrome rAF total is missing, and two tails were retained.** You disclosed it — thank you — but it means one of your headline distributions is not reproducible from the archive. And the 349,993 / 340,454 compositor archives were **not rerun**. They're prior-build scoped. So your p95 and max numbers ride almost entirely on the *new* 1,032-pair set. That set is clean. Don't let the stale archives inflate the confidence.
+
+**GPU.** Signed clean elevated max-blur: 11,127 MiB, Torch 0/0, CPU SFace, rigid proxies, identity+region pass. Two more runs: 12,206 (canary *fails* its 12,200 cutoff) and 12,191 (canary *passes*). Clean elevated 2,940+8,187=11,127. You say "both accepted." Read that again. **One run tripped the engineering canary and you still accepted it.** Your mitigation is that only the 13,500 hard guard and 1,024 admission headroom are runtime limits, and the canary band depends on baseline. That's a defensible position — but "accepted despite canary FAIL" is exactly the sentence an adversarial reviewer hangs a finding on. Say it plainly: the canary is advisory, the hard guard is the gate. Own the wording or an auditor owns you.
+
+Temps 52 C edge / 79 C hotspot, throttle and historic ECC **unavailable**. So: no thermal claim, no ECC claim, no global stability claim. Correctly scoped.
+
+**UI.** 32 controls, 496 unrounded pairs, min 8 CSS px, no overlap at 320×800 and both fractional scalings. Contrast ratios 8.324:1, 7.578:1, 17.853:1. Real signed pane, native focus, exhibit is a face-free crop. Good. Nothing to stab here except: "if present" on the exhibit means the evidence chain has a hole if it wasn't attached. Either attach it or don't cite it.
+
+**Command sweep.** All eight exit 0; 30 Node, 22 Python, 9 integration, provisioned WebView2. 140 archived parameters and old soaks **reused** — again, prior-build scoped. Fine, labeled.
+
+**What actually bites:**
+1. Historic rAF total missing; two tails retained. One headline distribution is partially orphaned.
+2. 349,993 / 340,454 compositor archives not rerun — stale evidence carrying new claims.
+3. Engineering canary FAIL on one accepted run — disclosed but underweighted in the verdict language.
+4. No thermal-throttle, no ECC, no global stability claim — correct, but it means "ready" is bounded to the exact fixtures tested.
+5. First-run 19.8–21.9s vs 6.08s repeat is a real UX cliff with no progress affordance.
+
+**What survived:** signing chain, offline enforcement, AppContainer isolation, firewall/loopback negatives, latency tail on the fresh 1,032-pair set, UI geometry and contrast. That's the spine, and it held.
+
+You didn't hand me a build that shatters. You handed me one with a clean skeleton and three or four ribs that are taped from older x-rays. Ship it as a scoped, fixture-bounded release; do not dress it up as a global stability pass. The moment someone runs it on a different baseline and the canary screams at 12,2xx, your "both accepted" line becomes the post-mortem's first paragraph.
+
+Cut the stale archives or rerun them. Attach the exhibit or strike the sentence. Rewrite the canary sentence before someone else does.
+
+Score: 8.2 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 93 — Claude Sonnet 5.5
+
+Saved command transcript from council-93-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.029792
+At line:23 char:1
++ & node scripts/council.mjs sonnet $file '.runtime/qualification/relea ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.029792:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Docket: Round 93, Epoch 10 final release audit. Prosecutor's findings, under 1,200 words.**
+
+**Exhibit A: the UI crop**
+
+The header is clean. The ChromaMorph wordmark and face-glyph logo sit left, a segmented control with "Live 60Hz Preview" selected in a baby-blue pill is centered, and the FPS/MiB readouts, Upload Portrait and Clear Session sit right. The frosted white glass reads convincingly. The active pill has a soft cyan gradient, the outer hairline is delicate, and the corner radii are consistent.
+
+Defects I can see in the exhibit:
+- The FPS and MiB readouts show "– FPS" and "– MiB" placeholders. That is honest idle state, but it is the weakest, tiniest text in the header. The claimed 7.578:1 contrast is plausible, yet the size is cramped. Passing contrast does not excuse 10px type.
+- "HD RX 9070 XT Render" is unselected gray on white. It needs the stated ≥8.324:1, and it looks lighter than that to my eye. The ratio was claimed for the active mode and Upload, not explicitly for the inactive tab. That is an evidentiary gap.
+- The right cluster is dense. The icon-plus-text chips sit tight against the buttons, and the two buttons differ in weight, which is acceptable hierarchy but not gallery-grade rhythm.
+- The crop shows the header only. Nothing about the workstation canvas, the focus ring, or the pane under load is in evidence. I have the attestation, not the exhibit.
+
+**Integrity and launch: strong**
+
+Ed25519 proofs and SHA-256 identities were reverified against stated digests. The signed tree has 2,257 plus 25,633 paths, with 66 locked offline wheels. The negative tests are the right ones: same-size mutation, missing and extra paths, a populated directory junction, and a competing handle each fail before Node or WebView2 opens. Same-size mutation is the test lazy verifiers skip, and this one passed it. Valid restores pass. Credit is due.
+
+Weaknesses:
+- Cold start of 19.8–21.9 s with no progress shown beforehand is a declared, shipped UX defect. The README disclosure makes it honest, not good. Twenty seconds of nothing invites a user to double-launch.
+- Verification is a point-in-time check. The pin handles held during use are a good mitigation for TOCTOU, and I accept them.
+
+**Offline security: mostly airtight, with one soft spot**
+
+Accepted:
+- The ACE readback is limited to operator, SYSTEM and Administrators.
+- AppContainer children got distinct SIDs and no loopback exemption.
+- Eight peer read/write attempts were denied, and host/model write and delete failed with Win32 5.
+- Host/Origin negatives returned 403 and the authenticated positive returned 200.
+- Signed Node was blocked with EACCES under a Windows Firewall rule.
+- 23 temporary firewall rules were cleaned up with zero remaining.
+
+Defects:
+- The restricted-dial evidence is timeouts, with no captured filter event. The submission admits this, and I will not upgrade a timeout to a proven block. A timeout is consistent with a block, a drop, or a dead route, and the positive-control listener only partly offsets that. This is circumstantial, not conclusive.
+- "No swap as trusted owner" is a scoped statement, not a control. Pagefile-resident secrets are out of scope by precondition, which I accept but note.
+- The Python audit guard is tested only by a unit test against a live listener, not end to end.
+
+**Rendering and latency: good, with a missing record**
+
+Accepted:
+- 1,032 pairs at 300 Hz gave p95 6.608 ms against a limit of 16, a maximum of 9.660, and zero above 33.4.
+- App-work p95 is ≤0.2 ms.
+- The rAF instrument is validated because it caught a deliberate 83.3 ms stall.
+
+Defects:
+- Scrub p95 of 16.9 ms is above one 60 Hz frame (16.67 ms). Whether that passes depends on the gate, and the submission does not state the gate for scrub. Reported neutrally, it is a marginal miss of the frame budget.
+- The historic 50-job Chrome rAF total is missing and two tails were retained. Missing data plus kept outliers means that claim cannot be audited.
+- The 349,993 Chrome and 340,454 native compositor events are from prior builds and were not rerun. They are history, not evidence for this build.
+- The input measurement uses a software pointer, not physical hardware. I will not treat it as end-to-end human latency.
+
+**GPU and verification: an observed gate failure**
+
+- One run measured 4,102 + 8,104 = 12,206 MiB, which fails the signed engineering canary cutoff of 12,200. That is an observed failure of a declared gate, and I am calling it out clearly. A neighboring run at 12,191 passed, so the margin is 9 MiB on a baseline-dependent total. The canary is flaky at its edge.
+- The defense is reasonable: the adapter-wide total depends on baseline, and the real product limit is the hard guard at 13,500 MiB with 1,024 MiB admission headroom. I accept that the canary is not the product limit. Still, shipping a canary that fails by 6 MiB across identical code means either the cutoff is miscalibrated or the baseline is uncontrolled. Both are sloppy.
+- Torch allocated and reserved bytes returned to 0/0, so there is no leak in the accepted runs. That is airtight.
+- Identity and region criteria passed, but with CPU SFace and fixed rigid proxies. Rigid proxies are not real portraits, and I am not convinced the biometric rejection thresholds are exercised against adversarial faces. The submission claims thresholds are in scope but gives no false-accept or false-reject numbers.
+- Temperatures of 52 C edge and 79 C hotspot are fine, but they come from a spot follow-up. Throttle and ECC history are unavailable, and the submission makes no global stability claim, which is honest.
+
+**Responsive layout: excellent**
+
+32 controls and 496 unrounded pairs give a minimum 8 CSS px gap with no overlap at 320x800 and both fractional scales. That is thorough, and pair-wise testing beats eyeballing. Contrast ratios of 8.324:1, 7.578:1 and 17.853:1 are all above AA. This is the best-evidenced area.
+
+**Test suite**
+
+All eight standard commands exited 0, with 30 Node, 22 Python and nine integration tests and WebView2 provisioned. That is clean. However, 140 archived parameters and long soaks are reused rather than rerun, so I credit them as history only.
+
+**Ledger of remaining defects**
+1. A signed canary failed at 12,206 against its 12,200 cutoff.
+2. There is no startup progress during roughly 20 seconds of verification.
+3. The restricted-network evidence is timeouts only.
+4. The historic Chrome rAF total is missing, and two tails were retained.
+5. Scrub p95 of 16.9 ms is marginal against a 60 Hz frame.
+6. Compositor archives were not rerun on this build.
+7. Biometric thresholds have no published error rates, and the proxies are rigid.
+8. The inactive tab's contrast was not stated.
+
+The integrity chain and sandboxing are genuinely strong, and the layout evidence is gallery-worthy. The release is not clean, though: one declared gate was observed failing, and several claims rest on archives or inference. I would ship it with disclosed caveats, not as a flawless final.
+
+Score: 7.9 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 94 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-94-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.00062772
+At line:25 char:1
++ & node scripts/council.mjs deepseek $file  2>&1 | Out-File -LiteralPa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.00062772:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# Round 94 — DeepSeek V4.1 Flash
+
+Straight up: this is a well-instrumented submission that mostly survives the traps. But "survives" isn't "clean," and I'm not going to pretend a red canary is green because you wrote a nice paragraph about it.
+
+## What actually held
+
+**The biometric rejection fixture is the strongest thing here.** You didn't just publish a passing number — you published a rejecting number first (cranial RMS .068610 vs .035 max), then a passing composite (.008431 dimensionless, .8431% of intercanthal against 3.5% max), with SFace cosine .994785 vs .55 handled as a *separate gate with opposite direction*. That separation is the correct engineering. Anyone who conflates cosine similarity with geometric residual deserves the trap, and you didn't.
+
+**Contrast numbers** are concrete and frame-rate-independent, which is the right framing. 7.191268:1 on the inactive HD tab against 8:1 minimum is the weak spot in the visual layer — I'll come back to it.
+
+**Transport/integrity** looks real: Ed25519 reverified, manifest hash pinned, junction tamper rejection, ACL scope named, real Python audit hook against a live listener with positive controls. The EACCES-under-23-firewall-blocks result with cleanup zero is the kind of thing people lie about; you cited it as a failure mode and didn't dress it up.
+
+**Timing** is honest. p95 6.608 ms / max 9.660 ms on a trusted 300 Hz trace with zero >33.4 ms is fine. The 16 ms app-work ceiling vs rAF cadence distinction is correct.
+
+## What fails or smells
+
+**Memory canary spot A genuinely fails.** 4,102 + 8,104 = 12,206 > 12,200. Exit 1. You say so. Good. But then you immediately characterize both spots as "accepted HD and Torch final bytes zero" and point at the 13,500 guard. That's softening. The declared threshold is 12,200, the canary is the gate, spot A breaches it by 6 MiB, and "6 MiB is noise" is not your call to make when the canary exits 1 by design. If 12,200 is the wrong number, change the gate and re-run. Don't narrate around a red.
+
+**Inactive HD tab contrast 7.191268:1** is below the 8:1 minimum you yourself invoke as the bar (citing active gradient 8.324:1 and native caption 7.578:1). Either the 8:1 minimum applies to inactive tabs or it doesn't. If it does, this is a fail. If it doesn't, state the exemption. "Independent of frame rate" is not a waiver.
+
+**Warm-open friction 19.821–21.947s first-launch** vs 6.083–6.444s repeats: you call it "documented, silent until open." That's a user-visible 20-second black box on cold start. "No observed launch failure" is the wrong bar — this is a UX gate whether you declared it one or not.
+
+**Temperature 52 C edge / 79 C hotspot with throttle status absent** is a point measurement presented next to timing and memory claims. Fine as a point measurement; do not let it imply thermal headroom. You said you don't. Keep it that way.
+
+**Population error and thermal rates unavailable** — acknowledged, correctly, and the release doesn't claim them. That's the right line.
+
+## Traps I'd still throw
+
+- Slider-spam the intercanthal fitter with adversarial landmark jitter at the 3.5% boundary and confirm the rejection path fires, not just the acceptance path.
+- Two concurrent cold launches to see if the 20s window serializes or races on the manifest read.
+- NaN/Inf injection into the composite error path — .008431 is a ratio; confirm division-by-zero on degenerate landmarks returns a rejection code, not a NaN that compares false against the max.
+- The EACCES path: confirm cleanup-zero under repeated dial attempts, not one shot.
+
+## Verdict
+
+Real engineering, honest disclosure of the canary failure and the EACCES result, clean separation of biometric gates. But spot A fails a declared threshold, the inactive-tab contrast sits under your own 8:1 bar, and cold-launch friction is being reframed as non-failure. You named the failures — now stop hedging them.
+
+Score: 7.8 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 95 — Claude Sonnet 5.5
+
+Saved command transcript from council-95-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.025922
+At line:25 char:1
++ & node scripts/council.mjs sonnet $file '.runtime/qualification/relea ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.025922:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**VERDICT FROM THE BENCH: Round 95, ChronoMorph Studio**
+
+**Opening statement.** The defendant arrives with unusually clean paperwork. I will still cross-examine it, because clean paperwork is where sloppy claims hide.
+
+**Charge 1: Does a required gate fail?**
+
+Yes, one does, and the submission admits it. Spot A: 4,102 + 8,104 = 12,206 MiB against the 12,200 engineering maximum, so canary exit 1. The arithmetic is correct and the margin is 6 MiB. I will not call that a rounding error to be waved away, because the gate is integer MiB and the gate says fail. The defense is honest: A is "genuinely failed," B passed at 12,191, and the original case was 11,127. Both spots stayed under the 13,500 runtime guard, with HD and Torch final bytes at zero.
+
+The deeper finding is the baseline spread. Adapter baseline moved from 2,940 to 4,102 MiB, a swing of 1,162 MiB from outside the app. The 12,200 threshold passes or fails depending on what else the OS holds, not on the app's own increment. The increments (8,187, 8,104, 8,098) are tight, so the app is stable and the threshold is environment-sensitive. The declared claim, that the canary is an engineering condition and not a guarantee, survives. A blanket "memory gate passes" would not. Two spots, one fail, one pass: this is a documented marginal case, not a clean pass.
+
+**Charge 2: Metric conflation.** Acquitted. The defense separated SFace cosine (.994785 against a minimum of .55) from cranial RMS (.008431 against a maximum of .035 on the final composite, with the raw first candidate rejected at .068610). It explicitly states that .008431 is a geometric residual and not recognition confidence. The fixture exercises both rejection and acceptance, which is the right evidence for a gate. The limit stands: one fixture, one operator, no population error rates, and the submission says so.
+
+**Charge 3: Timing.** The trusted 300 Hz trace has 1,032 pairs, p95 6.608 ms, max 9.660 ms, and zero beyond 33.4 ms. That is solid, scoped evidence. The weak points are the two historical Chrome rAF tails with unknown denominators, which the defense correctly demotes to archive. The new idle-callback collector has a deliberate-stall positive control, which I credit. Two probes of about 76 s each are thin as a duration claim, though they are not presented as more than that.
+
+**Charge 4: Security.** This section is strong.
+- Both Ed25519 proofs were reverified, with whole-tree signing checked before launch.
+- Tamper, stale epoch, junction, and missing/extra file cases were actually rejected.
+- Capability-free tokens timed out on two TCP dials against a confirmed listener, with positive controls before and after. The defense declines to claim a filtering event, which is the right restraint.
+- A separate elevated Node attempt hit EACCES under 23 firewall blocks. The Python audit hook test is kept distinct. Bad origins and expired credentials return before the body is read.
+- Restricted worker negative tests were denied, and there are no runtime downloads.
+
+My residual complaints are scope, not defects. The trust boundary is the local operator and OS, so a privileged writer defeats everything. The submission disclaims this, and I hold it to that disclaimer. The 20.6 GB integrity check is a startup cost of 19.8–21.9 s cold and about 6 s warm. It is silent until the window opens, which is a UX flaw. A first-launch user will think the app is dead. Add a native splash or progress indicator. It is not a gate failure.
+
+**Charge 5: Design.** I inspected the supplied crop. The frosted-white header with baby-blue accents is cohesive, and the segmented control with "Live 60Hz Preview" as a blue gradient pill against the quiet "HD RX 9070 XT Render" tab reads clearly. The logo mark sits well in its glass chip. Measured contrast:
+- Inactive tab 7.191:1, from 35 exact glyph pixels against 2,572 background pixels.
+- Active gradient minimum 8.324:1.
+- Clear Session 17.853:1.
+- FPS caption 7.578:1.
+
+All pass AA with room to spare. The layout evidence is serious: 496 pairs over 32 controls with an 8 px minimum at 320×800 and DPR 1.25/1.5.
+
+Nitpicks from the crop:
+- The telemetry reads "– FPS" and "– MiB" in small, light type with tiny icons. That is the idle state, but the glyphs are the weakest-looking element in the strip.
+- "Upload Portrait" carries a blue outline and fill that is only slightly stronger than its neighbors. The primary action deserves more visual weight than "Clear Session."
+- The tab separation is faint on the white glass, and the inactive tab's slate text is correct but flat.
+
+None of these is a gate failure, and the polish is genuinely gallery-adjacent.
+
+**Charge 6: Evidence hygiene.** Hashes are given, the signed PNG is cited, and the commands are tallied (8 standard fresh exit 0, 30 Node, 22 Python, 9 integration). The submission declines to claim fleet performance, thermal limits (52 °C edge and 79 °C hotspot is a single point with throttle status absent), or biometric validity. That candor is the strongest feature of this record. My one hesitation is that the temperature number sits uneasily beside the memory failure, since neither was measured at the runtime limit and the defense says so.
+
+**Findings**
+- Required gate failed: memory canary at spot A (12,206 against 12,200 MiB), disclosed and bounded.
+- Risks: environment-dependent baseline (a 1,162 MiB swing), a silent 6–22 s startup, a single-fixture geometry gate, a single-operator trust boundary, and thin duration on the probes.
+- Improvements: a launch progress indicator, a baseline-relative memory gate or a headroom-based gate, more weight for the primary action, and population fixtures.
+
+**Sentence.** This is the most disciplined record I have reviewed. It loses points for a self-confessed failing gate that remains in the shipped canary, for the silent launch, and for the minor visual-hierarchy issues, not for any concealment.
+
+Score: 8.6 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 96 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-96-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.0006643
+At line:22 char:1
++ & node scripts/council.mjs deepseek $file  2>&1 | Out-File -LiteralPa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0006643:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**Round 96 DeepSeek — Epoch 10 final audit**
+
+Alright. You dragged a mountain of receipts into the room. Let me kick the tires instead of applauding.
+
+**Concurrency**
+Two simultaneous `--verify-installation` processes, both fully verified 2,257 payload / 25,633 expanded / 20.6 GB, both exit 0, joint wall 25,073.869 ms vs individual ~24,866 ms. That's ~207 ms of overlap overhead on a cold-ish cache path with `FileShare.Read`. No deadlock, no partial-read lie, no 0.5× throughput collapse. Concurrent read behavior is genuinely clean. The exclusive-holder refusal exit 2 is the right shape. **Pass.**
+
+**Math / verifier**
+4.4 px → .0346085 (< .035), 4.45 px → .0350018 (> .035). Tight, monotone, threshold-honest. NaN, Inf, coincident inner canthi all throw `FaceError` *before* division or comparison. That's the ordering I actually care about — you didn't let a NaN sail into a `<` and silently pass. Defocus .068610 rejected, composite .008431 accepted, SFace cosine .994785, spatial detail .004657. Signed native test doing signed native test things. **Pass.**
+
+**Contrast / layout**
+7.191268:1 on the operable unselected label > WCAG 7:1. Active label ≥8.324:1. 32 controls, 496 pairs, no overlap, min 8 CSS px at 320×800 with fractional DPR. Real signed PNG, not a Figma screenshot. **Pass.**
+
+**VRAM canary — the ugly one**
+Clean signed elevated +500: peak 11,127 MiB, counters 0/0, accepted.
+Follow-up A: 12,206 vs 12,200 cutoff → exit 1.
+Follow-up B: 12,191 → exit 0.
+Both under 13,500 ceiling. Arithmetic: ~4,100 desktop baseline + ~8,100 increment.
+
+This is the only soft spot. The 12,200 engineering cutoff is *sitting inside your observed variance band* (12,191–12,206 = 15 MiB spread). That's a cutoff that can flap on a driver version, a Windows build, or a background compositor tick. The 13,500 release guard is the real safety, and it's boundary-tested — fine. But a canary that can flip exit code on 15 MiB of noise is a canary you'll learn to ignore, and a canary you ignore is worse than no canary. **Deduction: -0.4. Not a blocker, but tighten the cutoff or make it a warning band with hysteresis.**
+
+**Latency**
+1,032 samples, p95 6.608 ms vs ≤16, max 9.660, no >33.4 ms. Scrub callback p95 16.9 / p99 19.8. You explicitly *refuse* to claim physical input latency and admit the Chrome bucketed denominator is absent. That intellectual honesty costs you nothing and buys you credit. **Pass.**
+
+**Security**
+66 locked wheels, fully signed, tamper/stale/rollback/extra/missing/junction all rejected. Two real AppContainer tokens, Win32 code 5 on signed file write/delete and all eight peer cache opens. Live token type AppContainer, capability count zero, no loopback exemption. Positive unconfined listener before AND after, both workers call connect and time out, nothing reaches the listener. Elevated Node TCP → EACCES via Windows Firewall, 23 blocks, zero rules after. Python audit hook refuses live listener, restricted render calls = 0. Malformed/expired proof refused before body, valid control 200. **Pass.**
+
+**Build**
+Fresh tsc, lint, Node 30, Python 22 live SFace, web/native builds, nine integration, signed-equivalent fixed-WebView2 — all exit 0. **Pass.**
+
+**Mandatory stop failures**
+- Solo-user blocker: **none.**
+- Disconnected control: **none.**
+- Soft-tissue rigid anchor: **none.**
+- gfx1201 binding violation: **none** (RX 9070 XT / gfx1201 verified, native test signed and executed).
+- Security violation: **none.**
+
+**Other deductions**
+- Canary flappability on 15 MiB noise band: **-0.4.**
+- Interim progress UI absent on a 25 s verify — two simultaneous runs with zero feedback is a UX papercut on a trusted-profile machine where a user might reasonably wonder if it hung. **-0.1.**
+- Historic Chrome bucketed callback denominator still absent; you name it, which is better than hiding it, but the scrub-latency tail claim is therefore weaker than the p95 implies. **-0.2.**
+
+You survived the traps I'd actually set. The NaNs died where they should, the ACL wall holds under two real AppContainer tokens, the numbers are monotone at the threshold, and you didn't dress up a synthetic as a physical-latency claim. The VRAM canary is the one thing I'd hand back to you — not because it failed, but because it's tuned to flinch.
+
+Score: 9.3 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 97 — Claude Sonnet 5.5
+
+Saved command transcript from council-97-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.021212
+At line:22 char:1
++ & node scripts/council.mjs sonnet $file '.runtime/qualification/relea ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.021212:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Opening statement: this is a dense, mostly disciplined record. I examined it as hostile evidence, and most of it survives. The image is the only exhibit I can inspect directly, so I will separate what I can see from what I can only take on your word.
+
+**Mandatory stop failures**
+
+I find none that the evidence supports.
+- Solo-user blocker: the verifier runs offline and exits 0, and the exclusive-holder refusal is a tested exit 2. No user-facing dead end is shown.
+- Disconnected control: the toolbar shows mode toggle, FPS and MiB readouts, Upload Portrait and Clear Session. All render as live controls. You report 32 controls and 496 pairs with no overlap, but I cannot verify that from a single crop.
+- Soft-tissue rigid anchor: the 4.4 px and 4.45 px landmark boundary tests straddle the .035 threshold properly. NaN, Inf and coincident canthi all fail closed before a division. That is the right ordering.
+- gfx binding: RX 9070 XT gfx1201 is independently verified on GPU and CPU.
+- Security: the two AppContainer tokens get Win32 code 5 on writes and peer opens. Capability count is zero. The connect attempts timed out against a positive listener control, and EACCES was observed under the firewall. A positive control before and after is exactly what I want to see.
+
+**Deductions**
+
+1. **Engineering canary failure, −0.4.** One follow-up run hit 12,206 MiB against a 12,200 cutoff and exited 1. You report it honestly, but it is a failure of your own gate, and the passing 12,191 run sits only 9 MiB away from it. That is noise-level margin, not headroom. The 13,500 MiB runtime ceiling and the ≥1,024 admission guard are independent and boundary-tested, so this is a calibration defect and not a safety one. Still, a gate that flips on a 6 MiB difference is a gate that has not been tuned. Throttle status was also not observed, so the thermal claim is only a temperature reading.
+
+2. **No progress UI during a 24.9 s verification, −0.3.** Silence for 25 seconds reads as a hang. The concurrent run also had no UI startup, so it does not test the real user experience. The usual cache state is not a cold-cache measurement either. The first-copy time of 19.8–21.9 s against 6.1–6.4 s on repeat shows how much cache state moves the numbers.
+
+3. **Reused evidence, −0.3.** The older long soaks and the 140 historical cases were reused with their source and telemetry limits. The Chrome callback denominator is missing, with two long intervals recorded. You refuse to backfill and you make no physical-latency claim, which is the correct restraint. But the gap stays a gap.
+
+4. **UI polish, −0.4.** In the crop:
+   - The baby-blue gradient on the active "Live 60Hz Preview" pill is pleasant. The frosted-white glass bar is correct in spirit, but it is very low in contrast against the page, and its edge hairline almost vanishes.
+   - The unselected "HD RX 9070 XT Render" label at 7.19:1 passes SC 1.4.6, but visually it is faint gray on a pale track. The measured ratio and the perceived hierarchy disagree.
+   - The FPS and MiB readouts show "–" placeholders in a tiny type size. Your 8 CSS px minimum is a floor, not a design target, and these read as cramped.
+   - Upload Portrait carries a blue outline while Clear Session is plain. That is a sensible hierarchy, but the two pills have slightly different heights and borders, and the baby-blue is not carried consistently into the Clear button's hover or focus state, which I cannot see here.
+   - The logo glyph is thin and low-weight next to the wordmark, and the wordmark's two-tone treatment is slightly muddy.
+
+5. **Metric naming, −0.1.** The 8.324:1 active-label figure is correctly explained as a gradient measurement and not an 8:1 policy. Even so, quoting four ratios in one paragraph invites misreading.
+
+**Airtight craft**
+
+- Pinned Ed25519 verification with both hashes stated.
+- The tamper, stale, rollback, extra, missing and junction rejections.
+- A positive listener control before and after the network-denial tests.
+- A malformed or expired proof refused before the body is read.
+- The RMS threshold bracketed on both sides, plus the rejected defocus candidate at .068610 against the accepted composite at .008431.
+- The 60 s rAF diagnostic that saved all 17,989 intervals and caught the positive tail control.
+- Latency p95 of 6.608 ms against a 16 ms budget, with max 9.660 ms.
+
+**Verdict**
+
+There is no mandatory stop. The security and verification craft is close to exemplary. The remaining deductions come from a canary gate with thin margin, silent long verification, reused historical evidence and a UI that is tidy but not yet gallery grade.
+
+Score: 9.0 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 98 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-98-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.0007247303
+At line:22 char:1
++ & node scripts/council.mjs deepseek $file  2>&1 | Out-File -LiteralPa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.0007247303:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**ENDGAME PERSONA — DEEPSEEK V4.1 FLASH**
+
+Alright, let's cut the crap. You dropped a phone book of evidence on my desk and asked me to break it. I tried. Most of it held. Here's where you actually stand.
+
+**Security & Integrity — didn't flinch**
+Ed25519 roots reverified, manifest and bootstrap match, 66 hash-locked wheels, wrong-signature/stale-epoch/rollback/same-length-corruption all rejected. 2,257 + 25,633 file preflight before any native UI or Node loads — good, because that's exactly where I'd plant a TOCTOU. Junction payload mutation, missing/extra entries, open-file contention: all rejected. Restore-to-exact-bytes passed. AppContainer zero capability proven independently. Eight peer opens denied, host/model write/delete denied, ACL clean (owner/SYSTEM/Admins only). The only gap you're honest about: no post-verify swap test as trusted owner. That's a real theoretical hole, but you scoped it as trusted-owner-only and didn't lie about it. Fine.
+
+**Network — mostly airtight, one soft spot**
+Loopback reachable by authorized app/host, unauthorized authority/origin/expired creds → 403 with body held (good, means no mid-stream leak). Signed Node routed attempt got EACCES with 23 rules cleaned — verified. Capability-free workers TCP'd a confirmed listener, timed out, absent from loopback exception list, positive controls accepted, no worker session accepted. Python audit-hook challenge against pre-listening endpoint — clean. Render socket attempts: zero.
+
+Soft spot: **no WFP event attribution for the worker timeouts**. You proved they timed out and weren't in the allowlist, but you didn't prove *which* layer stopped them. That's a nine-yard-line finding, not a touchdown. It's not a security violation, but it's the kind of thing that becomes one after a Windows update reshuffles the stack. Flag it, don't bury it.
+
+**Performance — the file with the most teeth**
+300 Hz native input to compositor with max-blur +500 active: 1,032 pairs, 6.608 ms p95 against a 16 ms budget, 9.660 max, zero beyond 33.4. That's not squeaking by, that's sleeping in the budget. Two concurrent 76+ second synthetic scrubs: studio work p95 0.1/0.2 ms, scheduled interval p95 16.9 ms. Chrome 60 Hz rAF history has two >33.4 in job 4 with no count — historical, archive-scoped, and current producer now records count. Fine.
+
+**Quality gates — clean**
+SFace cosine .994785 (>> .55), geometric LOO residual .008431 (< .035), regional .004657. Bracketed boundary at .0346085/.0350018, NaN/Inf/degenerate eye span rejected. Rigid canthi/nasion/bridge proxies are real geometry, not convenience math. 16 responsive controls, real landmarker, CPU disjoint verifiers, discrete gfx1201 FP16 qualified. Exit codes: 0, 0, 0. 140 targeted cases plus archives — reused, not rerun, but scoped.
+
+**Memory — this is where I get to be a bastard**
+Signed max-blur elevated passes at 11,127 MiB. Then your two "diagnostic spots" land at 12,206 (fails 12,200 canary) and 12,191 (passes). You hand-wave it as "larger adapter baselines + 15 MiB spread" and then admit the failure remains reportable. **Good.** Because the moment you call a canary failure "diagnostic," you've started negotiating with your own gate. You didn't. You kept it reportable and stayed under the independent 13,500 MiB ceiling with 1,024 MiB admission floor. That's the correct move, and it's the reason I'm not torching the score. PMLog 52/79 °C and 297 W peaks — noted, not a blocker.
+
+**UI/Contrast — honest**
+320×800 DPR 1.25/1.5, 496 unrounded pairs, no overlaps, 8 CSS px min gap. Active contrast 8.324:1, unselected raster 7.191:1 vs 7:1 WCAG enhanced, FPS 7.578:1, Clear Session 17.853:1. Frosted 22 px filter suppresses stripes vs unfiltered — *experimentally*, not by assertion. Respect. Functional vs taste findings kept separate — rare discipline.
+
+**Startup — the one honest deduction**
+First copy verify 19.8–21.9 s, repeats 6.1–6.4 s, overlapping verify-only 24.9 s each with no UI opened. No progress window. README sets expectations. This is a **polish deduction**, not a blocker: solo workstation, one-time cost, documented. But at ~22 s cold with no feedback, a solo user staring at nothing will assume it hung and kill it — and the 25k-file check is exactly the thing you *don't* want interrupted. A single spinner line would cost you nothing.
+
+**Mandatory sub-5 triggers — sweep**
+- Solo-user blocker: no.
+- Disconnected control: no — 16 controls responsive, clean session works.
+- Mobile rigid anchor: no — this is Windows 11 Pro 26300, RX 9070 XT gfx1201, explicitly desktop.
+- gfx binding violation: no — discrete gfx1201 FP16 qualified, finite FP16 checked, CPU disjoint verifiers.
+- Security violation: no — worst case is WFP attribution gap, not a violation.
+
+No mandatory sub-5 trigger fires. Deductions are: **WFP attribution gap** (real, test-side, not a product defect) and **no startup progress UX** (polish, will cause user-cancel churn on cold runs). Memory canary failure is reportable but correctly disclosed and under ceiling — I'm not double-charging it.
+
+You built a paranoid offline workstation and then tried to drown it. It floated. The two things that bite you are the two you *didn't* dress up: an unverified WFP layer and a silent 22-second cold start. Fix the spinner. Log the WFP attribution. Ship it.
+
+Score: 8.9 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 99 — Claude Sonnet 5.5
+
+Saved command transcript from council-99-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.02373
+At line:22 char:1
++ & node scripts/council.mjs sonnet $file '.runtime/qualification/relea ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.02373:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Verdict: close to shippable for a solo offline workstation, with a few real deductions. Nothing I can see triggers the sub-5 rule.
+
+**Sub-5 trigger check**
+
+- Solo-user blocker: none shown. Verify-only runs passed and did not open UI. The missing startup progress window is a polish issue. A 20 s silent first launch will make a solo user think the app has hung, but the README mitigates it.
+- Disconnected control: the header shows Live 60Hz Preview, HD RX 9070 XT Render, FPS and MiB readouts, Upload Portrait and Clear Session. The evidence says the 16 controls are responsive. The screenshot readouts show placeholders ("– FPS", "– MiB"), which is acceptable as an idle state, but I have not seen them populate. I treat that as unproven, not disconnected.
+- Mobile rigid anchor: 320x800 and DPR 1.25/1.5 checks with 496 pairs, no overlaps and an 8 px minimum gap. Clear. In the screenshot the header is a single row. At 320 px that row must collapse, and the evidence is silent on how.
+- gfx binding: discrete gfx1201 FP16 finite results and a Torch 0/0 final state. Clear.
+- Security violation: none proven. Details below.
+
+**Security cross-examination**
+
+The installer chain is strong. It has Ed25519 verification of 2,257 + 25,633 files before native UI or Node. It rejects wrong signature, stale epoch, rollback, same-length corruption, junction substitution, extra or missing entries and open-file contention. Restoring the exact bytes passes.
+
+Remaining weaknesses:
+
+1. **No post-verify swap test as the trusted owner.** This is a TOCTOU gap. You scope it as "owner trusted", which is defensible for a solo workstation, but it is still a declared hole, not a tested one.
+2. **Network isolation is inferred, not attributed.** The capability-free workers timed out, but there is no WFP event attribution. A timeout is consistent with a block, a dead listener or a SYN drop. The positive controls help, and the firewall EACCES test is real evidence. Still, "absent from the loopback exception list" plus a timeout is circumstantial. I would call it a strong indicator, not proof.
+3. **The 403 tests are good** (authority, origin, expired credentials, with the client holding the body). I would still want to see the token never reaches logs or the URL.
+4. **AppContainer verification is excellent**: zero capabilities, all eight peer opens denied, host and model write/delete denied.
+
+**Performance and quality**
+
+- Input-to-presentation p95 is 6.608 ms against a 16 ms budget, max 9.66 ms, and no frame beyond 33.4 ms. Solid. The scrub p95 of 16.9 ms is on budget, with no slack.
+- The historic Chrome rAF data had two intervals over 33.4 ms in job 4 and no count. You correctly scope it as archive, and the current producer records the count. Acceptable, though the old timings are not clean.
+- Face quality is convincing. SFace cosine .9948 against .55, residual .0084 against .035, and the boundary bracketed on both sides (.0346085 passes, .0350018 fails). The first candidate was clipped at .0686, so the gate demonstrably works. NaN/Inf/degenerate rejection is tested.
+- Memory: 11,127 MiB passes. The 12,206 vs 12,191 pair fails and passes the signed 12,200 canary by 15 MiB. You report the failure honestly, which I credit. But a canary that flips on 15 MiB of adapter baseline noise is fragile, and the 13,500 MiB ceiling leaves only about 1.3 GiB headroom on the worst spot. Thermals (52 C edge, 79 C hotspot, 297 W) are fine, and not claiming throttle behavior is correct.
+
+**Design review**
+
+The screenshot shows a clean pale baby-blue glass header. It has a selected pill in saturated light blue, an outlined segmented toggle, a thin hairline border, a blue wordmark and a frosted-white field. That fits the brief. Complaints:
+
+- The unselected "HD RX 9070 XT Render" label at 7.191:1 passes the 7:1 enhanced benchmark by a thin margin, and it reads visibly grey-blue and faint against the active pill. Fine for WCAG, weak for gallery grade.
+- The FPS and MiB glyphs are tiny at this size. The "– FPS" and "– MiB" text is cramped, and the icons are barely distinguishable.
+- Clear Session is a destructive action styled as a neutral ghost button, with no visual distinction. At 17.853:1 contrast it is legible but undifferentiated from Upload Portrait.
+- The 22 px frosted blur suppressing stripes is a good, experimentally verified detail. You concede that functional and taste findings may differ, which is honest.
+- No startup progress window is a visible polish hole in a "gallery-grade" claim.
+
+**Process**
+
+First-copy verification of about 20 s and repeat verification of about 6 s are acceptable. The overlapping verify-only runs at 24.9 s both passed. Reusing the original 140 targeted cases and the long archives is reasonable given no product byte change, but it means this round is mostly a re-attestation, not fresh evidence.
+
+**Deductions**
+
+- Untested owner post-verify swap: −0.4
+- Timeouts without WFP attribution: −0.3
+- Memory canary fragility and thin headroom: −0.4
+- No startup progress during a roughly 20 s verify: −0.4
+- Unselected-label contrast margin, Clear Session styling and tiny readouts: −0.3
+- Archive-scoped, uncounted historic frame data: −0.2
+
+Score: 8.0 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 100 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-100-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.00083926
+At line:19 char:1
++ & node scripts/council.mjs deepseek $file  2>&1 | Out-File -LiteralPa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.00083926:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Alright. Round 100. Production-signed Epoch 10, one operator, one Windows 11 Pro box, one RX 9070 XT gfx1201, offline. You dragged me through 100 rounds of NaN slinging and slider abuse and somehow the wheels didn't come off. Let me actually stress the receipt before I hand you anything.
+
+Integrity first, because that's the thing that ends the game. Both Ed25519 signatures freshly verified, manifest and installer hashes match. Signed offline wheel lock with whole-startup check of 2,257 payload / 25,633 expanded files before any UI or Node spins up. Real populated junction, extra/missing files, one-byte edit, invalid signature, stale epoch, rollback, share conflict — all fail closed. Clean, restored, concurrent two-reader launches safe. That's the correct shape of a gate: it bites before the app ever gets interesting. ACL is owner/SYSTEM/Administrators only across sampled root/host/model, real AppContainers with TokenIsAppContainer=1 and zero capability count, no exemptions, error 5 on peer opens and host/model writes/deletes, models held read-share in use. Elevated signed Node attempting routed TCP gets EACCES under WFP, 23 rules active, zero left on cleanup, numeric loopback still authorized. Good proofs accepted, wrong proofs refused before body. That's not theater.
+
+Now the WFP hole you're trying not to look at. You admit there's no WFP filtering event attribution for the two capability-free local dials. Your defense is: they timed out, never hit an accepting unconfined listener, plus the app-container capability policy is documented by Microsoft and zero capabilities were observed, plus you have the active Python audit-hook test with real unconfined positive and hook negative, plus the actual restricted render attempted zero sockets. That's a stack of circumstantial plus one behavioral test. It is not equal to a WFP-level attribution. I'll let it through because nothing connected, the negative control exists, and the policy basis is real — but this stays visible as a coverage gap, not a closed gate. If I'd caught a listener accepted on those dials, this is a below-5 stop on the spot.
+
+Worst case. Signed elevated max-blur +500 fixture accepted at SFace cosine .994785 versus min .55, rigid residual .008431 versus max .035, region .004657. First candidate correctly rejected at .068610. Nonfinite and degenerate landmarks rejected, numeric jitter both sides of .035 tested. Good, and the numbers aren't close to the wall.
+
+Performance. Showcase p95 6.608 ms versus 16, max 9.660 versus 33.4 over 1,032 real input-to-presentation pairs at 300 Hz with simultaneous HD processing. Two native concurrent synthetic scrub tests, 76 s total, 0.1/0.2 ms app-work p95 and 16.9 ms scheduled scrub p95. 60 s idle browser diagnostic validated raw interval counting plus a deliberate stall control. The 50-job Chrome bucketed rAF total stays unavailable with two tails; distinct historical 349,993 compositor samples show zero beyond 33.4. Archive not rerun and stays in original scope. That's a real headroom margin, not a lucky single run.
+
+VRAM. Signed elevated 11,127 MiB peak. Two later spots: 12,206 MiB — which you correctly failed against the signed 12,200 MiB engineering canary — and 12,191 MiB, passed. Baselines 4,102 / 4,093, accepted HD, zero final Torch allocated/reserved, all under independently enforced 13,500 MiB product ceiling. Keep that canary failure. It is the single most credible thing in this entire dossier, because it proves the canary can actually fire and you didn't quietly retune it. If a later run had "conveniently" landed at 12,199 four times in a row I'd be writing a very different sentence. Temperature 52 C edge, 79 C hotspot, no throttle flags, no historical ECC. gfx1201 FP16 runtime with CPU independent verification, no CPU diffusion fallback. Binding holds.
+
+UI. 32 visible controls, 496 unrounded pairs, min gap 8 CSS px at 320x800 and DPR 1.25/1.5, native ratios 8.324:1 active / 7.191:1 unselected, adjacent text and focus retained. First fresh-copy verify 19.821–21.947 s, immediate repeats 6.083–6.444 s, two concurrent verify-only calls 24.866 s each, all exit 0, all eight standard commands exit 0. Node 30, Python 22 with live SFace, integration 9, fixed WebView2 installed-equivalent. Archived 140 Python and render soaks reused.
+
+The startup hole you flagged yourself: no interim progress UI, studio only opens after check, waiting behavior documented. On offline single-operator that's tolerable and I'm not going to invent a stop on it. But combined with the first-fresh-copy verify at ~20 s, a user double-clicking twice on a cold box sees nothing for twenty seconds. Documented is not the same as fine. Keep it visible.
+
+Mandatory release gates:
+
+- Signatures, manifest, whole-startup lock, fail-closed tampering: PASS, exact evidence above.
+- Isolation, AppContainer, ACL, share conflicts, WFP EACCES with rule accounting: PASS with the local-dial attribution gap retained as open coverage note.
+- Worst-case identity/geometry rejection and nonfinite/degenerate handling: PASS.
+- gfx1201 binding, FP16 runtime, no CPU fallback: PASS.
+- Perf p95/max with margin across single and concurrent scrub, stall control: PASS.
+- VRAM: PASS against product ceiling 13,500, signed canary failure retained as accepted known.
+- UI contrast, spacing, DPR, focus: PASS.
+- Commands, integration, WebView2, archived soak reuse: PASS.
+
+Nothing here trips a mandatory below-5 condition: no solo-user blocker, no disconnected control, no mobile rigid-fit anchor, no gfx1201 binding failure, no security violation observed. The WFP attribution gap is the only thing keeping this out of the upper nineties, and the 12,206 MiB canary failure plus the absent startup UI keep perfect off the table.
+
+Score: 9.2 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 101 — Claude Sonnet 5.5
+
+Saved command transcript from council-101-sonnet.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.024656
+At line:5 char:1
++ & node scripts/council.mjs sonnet "$q/council-101-102-epoch10-startup ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.024656:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Verdict: the evidence packet satisfies every declared gate I can identify, and it contains no mandatory blocker. My reading follows.
+
+**Solo-user blockers and disconnected controls.** None demonstrated. The native WebView2 fixtures show scrub gaps of [] and trustedInputs 0. Edit, tier, co-edit and cancellation paths were exercised. Authenticated control returned 200 and the numeric loopback stayed live. The one spot failure (A, 12,206 MiB peak against a 12,200 MiB canary) was an engineering canary, not a product gate. The signed guard uses a hard ceiling of 13,500 and headroom of 1,024, the signed hardware run peaked at 11,127 MiB, and spot B passed at 12,191. Both spots produced accepted HD and Torch 0/0.
+
+**Mobile soft-tissue rigid anchor.** No violation. The rigid proxies are the inner canthi, nasion and bridge, with no iris anchors. Held-out rigid geometric RMS was .008431 against a maximum of .035. The raw max-blur +500 candidate was rejected at .068610, which shows the gate actually bites. The final render passed, and the signed math tests bracket the threshold at .034608 and .035002.
+
+**gfx1201 binding.** Accepted renders ran on gfx1201 with Torch 0/0, and the dedicated GPU AppContainer qualified 24 assets. Admission headroom, the VRAM ceiling and the boundary tests (13,501 and 1,023 rejected) are all on record.
+
+**Security.**
+- **Signatures and integrity:**
+  - Both Ed25519 proofs were reverified.
+  - Tamper, corruption, junction, stale-epoch and rollback cases all failed closed.
+  - A competing exclusive handle forced exit 2, and release restored exit 0.
+- **ACLs:** only owner, SYSTEM and Administrators are allowed. Two capability-free workers got Windows error 5 on write and delete.
+- **Network:**
+  - 23 outbound blocks held. Node received EACCES on routed TCP.
+  - Bad Host, Origin and expired-token requests returned 403 before any body was sent.
+  - The AppContainers have capabilities=0 and no loopback exemption, and their TCP attempts timed out with positive controls on both sides.
+  - Missing filtering-layer event: a timeout was observed but no WFP event was captured. This is observational detail on an already passing outcome (zero accepted restricted connections), not a gate failure.
+- **Caches:** cross-instance opens were denied with Windows error 5. No runtime downloads occurred.
+
+**Performance and UI.**
+- **Input latency:** 6.608 ms p95 and 9.660 ms maximum, with zero samples over 33.4 ms.
+- **Scrub timing:** max scrub p95 was 16.9 ms and the native archive had no presentation sample over 33.4.
+- **Archived rAF count:** the original archive did not retain it. That is disclosed, and prospective recording plus a distinct 60 s scope with exactly 17,989 raw intervals covers it. Under the contract, repeated evidence is not demanded when earlier qualifying evidence applies.
+- **Layout:** 8 px minimum spacing and no overlaps at 320 px, including DPR 1.25 and 1.5.
+- **Contrast:** the lowest figure is 5.93 for the keyboard-focus outline, and all text figures are above 7. All pass AA and AAA where applicable.
+- **Frosted filter:** the 22 px frosted filter is verified on control stripes.
+
+**Source-only startup patch.** It is scoped correctly. It is explicitly not part of the signed Epoch 10 score, and the production artifact was not rebuilt or re-signed. All eight standard checks exited 0 on source. The patch still gates StudioWindow, Node and WebView2 on verification. I do not deduct for its absence from the signed artifact. The signed Epoch 10 launches without interim status during roughly 20 to 25 s of verification, which is a UX preference already addressed in source, not a declared-gate failure.
+
+**Thermal and ECC.** Throttle flags were unavailable, and the packet makes no retroactive claim. Peaks of 79 C hotspot and 297 W are unremarkable. Nothing is claimed without evidence, which is the honest treatment.
+
+**Prosecutor's residual notes (none gate-failing).** The caption in the fixture shows a mojibake character, but it is a log encoding artifact and not a demonstrated UI defect, and the packet does not show the rendered glyph. Cold verification takes about 20 s, but it is a measured and disclosed design cost with a fast-path repeat of about 6 s.
+
+I cannot name a declared gate with a failing measurement or missing required evidence. Under the scoring contract, with all gates passing and zero mandatory blockers, the score is the maximum.
+
+Score: 10.0 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+### Round 102 — DeepSeek V4.1 Flash
+
+Saved command transcript from council-102-deepseek.log.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~text
+node.exe : OpenRouter cost USD 0.00126471
+At line:5 char:1
++ & node scripts/council.mjs deepseek "$q/council-101-102-epoch10-start ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenRouter cost USD 0.00126471:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+**DeepSeek V4.1 Flash — Chaos Review, Epoch 10 signed candidate**
+
+Right, let's try to break it.
+
+**Signature / offline chain.** Two detached Ed25519 proofs, manifest and installer digests match the record. You threw same-size corruption, stale epoch, rollback, one-byte edits, missing/extra entries, populated *and* empty NTFS junctions, reparse-before-traversal, competing exclusive read handle. All failed closed. Exit 2 on handle contention, exit 0 on release with unchanged hash. ACL readback is owner/SYSTEM/Administrators only, two capability-free workers get Windows 5 on write/delete. That's a real verify-to-use chain, not theater. 27,890 files / 20.6 GB expanded and checked *before* Node/WebView2 spins up. Good.
+
+**Concurrency / timing.** Two concurrent verify-only at ~24.87 s, three unbuffered cold copies 19.8–21.9 s, warm repeats 6.0–6.4 s, ratios ~3.09–3.41. Cache intact. No weird cliff, no lock starvation. Survives.
+
+**Network.** 23 outbound blocks, EACCES on routed TCP, loopback live, ActiveStore zero retained rules, localhost/Origin-null/expired-bearer all 403 before body. Live AppContainer test: TokenIsAppContainer=1, capabilities=0, neither SID in loopback exemption, real TCP times out with unconfined positives bracketing. **Zero filtering-layer event captured for the timeout** — that's the honest caveat, and it's the right kind of caveat: no lie, no retroactive claim. Render shows zero socket attempts. Private Temp/comgr cross-instance opens all denied. No runtime downloads. Pass.
+
+**Native qualification.** 300 Hz input-to-present: 6.6 ms p95, 6.9 p99, 9.66 max, zero over 33.4. Raw-trace parser independent. Max-blur wrinkle render on gfx1201 *after* raw rejection (.0686 > .035) — that's exactly the kind of thing I want to see: a real reject then a real accept. SFace .994785, rigid RMS .008431, regional energy .004657, no iris anchors. Nonfinite degenerate math rejected. Torch 0/0, socket count 0. Peak 11,127 MiB primary. Source boundary tests reject 13,501 and 1,023 headroom; guard 13,500/1,024. Spot A failed 12,200 canary at 12,206 — **and the record says so**, spot B passed at 12,191. Both produced accepted HD and Torch 0/0. No retroactive thermal/ECC claim; throttle flags unavailable, stated as such.
+
+**The one thing I'll actually swing at:** the two WebView2 fixtures are labeled `Native qualification max-blur ROCm: FAIL` (peak 12,206) and `PASS` (peak 12,191). The FAIL line is spot A's canary, not the release candidate. The signed Epoch 10 candidate binds to the 12,191 / PASS path. That is coherent with the declared 13,500 ceiling and 1,024 headroom. Not a gate failure — a declared engineering spot failure that was reported and superseded by a passing run on the same signed bytes. If I were the kind of reviewer who wanted a scalp, I'd call it ambiguous. I'm not, and the telemetry is explicit.
+
+**Archives.** 50/50 Chrome, 349,993 intervals, max 33.215, zero over 33.4. 50/50 native ≥60 s, 340,454 samples, no over 33.4. The archive's missing exact rAF integer is **disclosed as unrecoverable** — honest. New 17,989-interval scope: p95 3.4, p99 3.6, max 3.8. Deliberate-signal tail 83.3 in 426 intervals. Layout: 32 controls, 496 unrounded pairs, 8 px min, no overlaps at narrow DPR 1.25/1.5. Contrasts all clear 4.5:1. Frosted filter kills control stripes. Pass.
+
+**Source-only startup patch.** Epoch 10 still gates studio on verification with no interim status — that's a known UX gap, and the patch is source-only, disposable pin, **not rebuilt, not re-signed**. Existing approval stays bound to original bytes. Correctly scoped. All eight checks exit 0 (tsc, lint, 30 Node, 162 pytest, build, build:native, 9 integration, test:native). The elevated/soak receipts belong to existing measured artifacts, not the patch. No overreach.
+
+**Edge cases I threw that it ate:** NaN/degenerate geometry, nonfinite math, capability-free workers, rollback, junction traversal, handle contention, restricted-socket attempts. Nothing soft-tissued. No rigid anchor on mobile — layout holds at 320x800 with real insets and DPR scaling. No gfx1201 binding violation; adapter luid is the 9070 XT. No security violation; AppContainer has zero caps and no loopback exemption.
+
+**Verdict.** Every declared gate on this record passes. The spot-A canary failure is disclosed, bounded, and superseded by the signed PASS run on the same bytes. The source-only patch is explicitly not in the signed artifact. No mandatory blocker.
+
+Score: 10.0 / 10
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+## Grand Finale council closeout
+
+Rounds 103–105 assessed the current workstation source and the rebuilt installed-mode launcher with visible verification status, alongside the unchanged production-signed Epoch 10 deployment evidence. The new launcher SHA-256 is `cce073ecdeebce0f4085ccced3f2c1402282aa52b099a4d617bab3af6b84c7cc`. The launcher was built with the production public pin and verified with a disposable installed fixture. The existing signed bundle does not contain the startup window.
+
+All eight standard commands exited 0 after the council receipt change. The new run recorded 30 Node, 22 selected Python and nine integration tests. It reused the 140 previously passing gain and cleanup cases from the 162-pass full Python result on identical application and test sources. It also reused the 50-render soaks, the 349,993 compositor interval archive and the elevated firewall run. No UAC run or archived soak was repeated.
+
+All three invocations used the same packet. Including persona and rubric, the largest submission was 10,336 characters and 10,354 UTF-8 bytes.
+
+| Round | Reviewer | Independent verdict | Finish |
+| --- | --- | ---: | --- |
+| 103 | Gemini 4 Neon | 10.0 / 10 | stop |
+| 104 | Claude Sonnet 5.5 | 10.0 / 10 | stop |
+| 105 | DeepSeek V4.1 Flash | 9.0 / 10 | stop |
+
+### Round 103 — Gemini 4 Neon
+
+Provider model `google/gemini-4-neon`. Finish reason `stop`.
+
+**Verbatim public response**
+
+~~~text
+### Quantitative Gate Audit — RX 9070 XT (gfx1201) & Biometric Physics
+
+All declared acceptance gates pass with zero mandatory blockers. Below is the quantitative verification across VRAM envelopes, tensor placement, Procrustes conditioning, 60 Hz render physics, security boundaries, and the exact scope of approval.
+
+---
+
+#### 1. Scope of Approval (Dual-Artifact Boundary)
+* **Unchanged Production-Signed Epoch 10 Bundle:** Full end-to-end approval remains strictly bound to the original signed bytes (Manifest SHA-256 `95d9273f...0f484`, Installer `8f6184f6...1788`), backed by the verified offline qualification, elevated firewall isolation, live AppContainer enforcement, 300 Hz input-to-presentation telemetry, and archived 50-render soak receipts.
+* **Current Workstation Source & Installed-Mode Native Startup-Window Build:** Approved within its verified source and build scope. The patch introduces a local WinForms status window with an accessible marquee painted prior to background signature/hash verification while preserving the hard pre-UI gate on `StudioWindow`, Node, and WebView2. It is independently verified via the disposable-pin signed fixture (`Shown` event status + verify-only CLI assertions), a zero-warning/zero-error installed-mode Release build using the production public pin (Launcher DLL SHA-256 `cce073ec...c7cc`), and all eight standard test commands exiting 0 (30 Node, 22 current Python with live CPU SFace, 9 integration, plus 140 gain/cleanup cases retained from the verified 162-case full pass on identical sources). Production Epoch 10 and the installer were not rebuilt or re-signed; archived soaks and elevated firewall runs were not re-executed and remain bound to the signed Epoch 10 artifact.
+
+---
+
+#### 2. gfx1201 ROCm VRAM Envelope & Tensor Placement
+* **Hard Envelope Compliance ($\le 13{,}500\text{ MiB}$):** The primary signed hardware run peaked at **11,127 MiB** (2,373 MiB margin below ceiling) with `torchFinalAllocatedBytes = 0`, `torchFinalReservedBytes = 0`, and zero restricted sockets. Source boundary tests enforce rejection at 13,501 MiB and 1,023 MiB WDDM admission headroom against the signed 13,500 MiB ceiling and 1,024 MiB headroom guard.
+* **Engineering Spot Telemetry:** Spot A peaked at **12,206 MiB** during denoising (mean 6,679.98 MiB, baseline 4,102 MiB, admission headroom 15,419 MiB), tripping the tighter 12,200 MiB internal engineering canary by 6 MiB while remaining 1,294 MiB under the declared 13,500 MiB gate; Spot B passed at **12,191 MiB** (mean 6,672.17 MiB, baseline 4,093 MiB). Both returned Torch 0/0 bytes and accepted HD output.
+* **CPU/GPU Partitioning & Thermals:** Dedicated GPU AppContainer qualified 24 assets with finite FP16 execution, CPU-disjoint landmarks and identity verification, and private cache isolation. Repeat PMLog telemetry (88 samples, 28 active) recorded 52 °C edge, 79 °C hotspot, 297 W peak board power, and 1,586–2,943 MHz active gfx clocks, with no unsubstantiated retroactive throttle/ECC claims.
+
+---
+
+#### 3. Biometric & SVD/Procrustes Conditioning
+* **Rigid Anchor Discipline:** Rigid proxies are restricted to inner canthi, nasion, and nasal bridge—zero iris or mobile soft-tissue anchors.
+* **Numerical Conditioning & Rejection:** On the max-blur +500 wrinkle render on gfx1201, the pipeline correctly rejected a raw candidate at geometric RMS `0.068610 > 0.035` before accepting the converged output at held-out rigid geometric RMS **0.008431** ($\le 0.035$), regional energy **0.004657**, and SFace cosine **0.994785** ($\ge 0.55$). Signed boundary math tests tightly bracket the 0.035 threshold at `0.034608504431659866` (pass) and `0.03500178289111047` (reject), with nonfinite and degenerate matrices rejected. Neutral source age preserves exact original pixels.
+
+---
+
+#### 4. 60 Hz (16 ms) Render Physics & UI Integrity
+* **Input-to-Presentation Latency:** Concurrent 300 Hz software-pointer testing over 1,032 post-warmup pairs achieved **6.608 ms p95**, **6.879 ms p99**, **9.660 ms max**, and zero intervals $> 33.4\text{ ms}$, confirmed by an independent raw-trace parser.
+* **Sustained Soak & Frame Pacing:** Archived 50/50 Chrome foreground runs (349,993 submit-to-presentation intervals, max 33.215 ms, zero $> 33.4\text{ ms}$), 50/50 native $\ge 60\text{ s}$ concurrent scrub runs (340,454 presentation samples, max work p95 0.2 ms, max scrub p95 16.9 ms, zero $> 33.4\text{ ms}$), and the new 60.0031 s local synthetic scope (17,989 raw rAF intervals, p95 3.4 ms, p99 3.6 ms, max 3.8 ms) confirm deterministic frame pacing.
+* **Layout & Contrast:** Signed 1440×900 and 320×800 geometry checks verified 32 controls (496 unrounded pairs), minimum 8 CSS px spacing, zero overlaps at DPR 1.25/1.5, and contrast ratios from 5.93 to 17.85.
+
+---
+
+#### 5. Signed Identity, Offline Qualification & Isolation
+* **Verify-to-Use Integrity:** Both detached Ed25519 proofs reverified. The launcher hashes 27,890 files (20,615,383,702 bytes) prior to starting Node/WebView2, failing on 1-byte tampering, missing/extra files, NTFS junctions (reparse points checked before traversal), and exclusive host read handles (exit 2). Paired unbuffered-to-cached verification ratios (3.41×, 3.09×, 3.30×) confirm intact OS cache behavior.
+* **Network & AppContainer Containment:** Elevated qualification under 23 outbound blocks confirmed `EACCES` on routed TCP, 403 pre-body rejection on invalid Host/Origin/CSRF/bearer headers, zero retained ActiveStore rules, and live AppContainers with `TokenIsAppContainer=1`, `capabilities=0`, zero loopback exemptions, and zero accepted restricted connections.
+
+Score: 10.0 / 10
+~~~
+
+### Round 104 — Claude Sonnet 5.5
+
+Provider model `anthropic/claude-sonnet-5.5`. Finish reason `stop`.
+
+**Verbatim public response**
+
+~~~text
+Verdict: every declared gate in the record is met, and there are no mandatory blockers. I looked for a solo-user blocker, a disconnected control, a rigid anchor on mobile soft tissue, a gfx1201 binding violation, and a security violation, and found none.
+
+**Scope of approval**
+- **Signed Epoch 10 bundle.** The approval covers the unchanged bytes (manifest 95d9273f…, installer 8f6184f6…). Its signatures, offline hash-locked wheels, ancestry, rollback and corruption failures, junction rejection, ACLs, and handle-conflict behavior were all measured on that artifact. That evidence carries over because the bytes are unchanged.
+- **Current source and installed-mode native build.** This is a separate artifact (launcher DLL cce073ec…), built with zero warnings or errors and tested with a disposable-pin fixture. It adds only a native startup status window shown before verification. Verification still gates StudioWindow, Node and WebView2. This approval is source-and-build scoped. It is not a re-signing of Epoch 10, and the installer was not rebuilt.
+
+**Security prosecution**
+- **Integrity.** The verifier is strong. It checks 2,257 signed archive entries and 25,633 expanded entries before Node or WebView2 starts. Real one-byte changes, missing or extra entries, and populated or empty junctions were all rejected. The reparse point is examined before traversal. A competing exclusive handle forces exit 2, and releasing it restores exit 0.
+- **Access control.** ACLs allow only owner, SYSTEM and Administrators. Capability-free workers received Windows error 5 on write and delete.
+- **Network.** I found no token exposure. Host and Origin spoofing and expired bearer/CSRF returned 403 before any body was read.
+  - There were 23 outbound blocks. Node received EACCES, and no rules were retained.
+  - The AppContainers had zero capabilities and no loopback exemption, and their real TCP attempts timed out while unconfined positive controls succeeded.
+  - The one soft point is that no filtering-layer event was captured. The timeout together with the positive controls and zero accepted connections is sufficient for the gate.
+- **Cache isolation.** All eight cross-instance opens were denied with Windows error 5.
+
+**Native and gfx1201 gates**
+- **Input latency.** At 300 Hz, 1,032 pairs gave p95 6.608 ms and a maximum of 9.660 ms, with zero intervals above 33.4 ms.
+- **Identity and geometry.**
+  - SFace cosine was .994785 against a minimum of .55.
+  - Held-out rigid RMS was .008431 against a maximum of .035.
+  - The anchors are inner canthi, nasion and bridge, with no iris anchors, so the mobile soft-tissue rigid-anchor violation does not apply.
+  - The raw candidate rejection at .068610 shows the gate actually bites.
+  - Signed math tests bracket the threshold on both sides.
+- **VRAM.** Peak was 11,127 MiB on the primary run. Spot A failed its 12,200 MiB canary at 12,206 MiB and spot B passed at 12,191 MiB. Both are honestly reported as engineering spot checks, and both produced accepted HD output with Torch at 0/0. The ceilings of 13,500 and 1,024 MiB headroom are enforced and boundary-tested.
+- **Thermals.** The record makes no thermal or ECC claim, which is appropriately honest.
+
+**Design**
+- **Contrast.** All contrast ratios clear 7:1 except the focus outline at 5.93 against white. That still exceeds the 3:1 non-text requirement.
+- **Layout.** At 320x800 and at DPR 1.25 and 1.5 there were no overlaps, with a minimum spacing of 8 px across 496 pairs.
+- **Glass.** The frosted 22 px blur is demonstrated to remove control stripes. I could not inspect the baby-blue-on-frosted-white rendering visually. The record shows backdrop and tonal range 234, which is adequate evidence.
+- **Scrub timing.** Scrub p95 was 16.9 ms with no gaps.
+- **Caption mojibake.** The captions in the telemetry show a replacement character in place of a separator. This is almost certainly capture-encoding corruption in the packet, not a UI defect. The record does not prove which, but it is not a declared gate.
+
+**Evidence gaps**
+- The Chrome archive lost its total rAF count. That is disclosed, and it is covered by the exact 349,993 submit-to-presentation intervals (max 33.215 ms), a new 60 s scope with 17,989 raw intervals, and the 340,454 native samples. Two bucketed scrub intervals over 33.4 ms are logged, which is disclosed and not a gate failure.
+- The soaks and the elevated firewall test were not re-executed. They belong to the unchanged signed artifact, so reuse is valid. The 140 deselected cases are retained from a 162-case pass on identical sources.
+- Every part of the startup patch that changed was re-tested: the Shown status, the pre-UI guard, and all eight standard commands.
+
+**Conclusion**
+This is airtight craft with honest disclosure. I deduct nothing for preference, future work, or evidence reuse from the unchanged artifact.
+
+Score: 10.0 / 10
+~~~
+
+### Round 105 — DeepSeek V4.1 Flash
+
+Provider model `deepseek/deepseek-v4.1-flash`. Finish reason `stop`.
+
+**Verbatim public response**
+
+~~~text
+**Scope of approval — two artifacts, don't blur them**
+
+1. **Signed Epoch 10 bundle (unchanged bytes):** installer/launcher identity, signature, archive verification, ACLs, offline wheels, network posture, archived soaks, the 1,032-pair native input-to-presentation run, SFace/geometric gates, and the spot A/B VRAM telemetry. Those receipts are for *that* artifact on this workstation class.
+2. **Current source patch + installed-mode Release rebuild (launcher DLL `cce073ec…`):** only the native startup status window, the pre-UI guard, and the fixture/CLI assertions. The installer was **not** rebuilt; production Epoch 10 was **not** re-signed. So the new binary is covered only for the added startup-status behavior and its fixture tests — not by the archived soaks, not by the elevated firewall test, not by the 162-case Python suite (140 cases were deselected on the rerun; the retained pass is on *identical sources*, which is defensible for regression credit but not a fresh execution).
+
+Now the traps.
+
+**Math NaN/degenerate — survived.** Current signed tests bracket .035 at .034608504431659866 and .03500178289111047, nonfinite/degenerate rejected, held-out rigid RMS .008431 vs .035, regional energy .004657, no iris anchors. That's the edge case that usually eats face-pipeline builds; it didn't. Credit.
+
+**VRAM boundary — the interesting one.** Guard hard ceiling 13,500, headroom 1,024. Source boundary tests reject 13,501 and 1,023 admission headroom — correct fencepost direction. Spot A peaks **12,206 MiB and FAILS** the 12,200 canary; spot B peaks **12,191 and passes**. Both produced accepted HD and Torch 0/0. So your canary is 12,200 while your hard ceiling is 13,500. The 12,206 sample is *under* the hard ceiling by ~1.3 GiB. If the declared gate is the guard ceiling, this is a pass; if the declared gate is the 12,200 canary, spot A is a failure and you're sitting one flaky allocation away from a real OOM on a 16 GiB card. The packet labels one "FAIL" and one "PASS" for the *same* config class — that's not a gate result, that's a coin flip. I need the *declared* admission threshold, not a canary. As written, no declared gate is named as failing, so I won't invent one — but flag it: your headroom math and your canary disagree by ~1.3 GiB and nobody reconciled it.
+
+**Native input-to-presentation — survived.** 1,032 pairs, p95 6.608 ms, p99 6.879, max 9.660, zero >33.4, independent raw-trace parser. This is the gate that matters for "solo-user blocker." It passes. No soft-tissue rigid anchor issue: inner canthi/nasion/bridge only, no iris.
+
+**rAF integer — honestly declared unrecoverable.** The archive didn't keep raw callback timestamps; the current producer records prospectively; the fresh 60.0031 s scope gave 17,989 intervals. You didn't fake the number. Fine.
+
+**Network — survived.** EACCES on routed TCP, loopback live, 403 before body, AppContainer TokenIsAppContainer=1 capabilities=0, both restricted TCP attempts timed out with unconfined positive controls. Zero retained ActiveStore rules. That's a real offline posture, not a checkbox.
+
+**Startup status patch — the actual review target.** Pre-UI guard gates StudioWindow/Node/WebView2 on verification; Shown event asserted; CLI asserts status + payload. Disposable signing pin for fixture, production pin for installed Release, zero warnings. Good. But: **the installer wasn't rebuilt and Epoch 10 wasn't re-signed** — so the *new* launcher DLL's provenance chain is the existing signed bundle plus a separately-built DLL. That's a legitimate scoped approval, but it means the signed-installer-verifies-this-DLL path is not demonstrated end-to-end for the new bytes. You get the source/fixture credit, not the signed-bundle credit.
+
+**What I'd break next:** spam the slider during the native Shown status while the verify worker holds the model read-share; race the exclusive-read exit-2 path against the marquee; swap the launcher DLL under the signed installer and confirm it still refuses. None of those were run. None are *declared gates*, so they don't deduct — they're just where I'd go hunting.
+
+**Verdict:** every declared gate that's named with a measurement passes on the reviewed artifact; the only soft spot (spot A canary vs hard ceiling) is a reconciliation gap, not a demonstrated declared-gate failure. No solo-user blocker, no disconnected control, no rigid iris anchor, no gfx1201 binding violation, no security violation. Scope the approval as stated: Epoch 10 for the signed bundle; the new DLL for startup-status + fixture behavior only.
+
+Score: 9.0 / 10
+~~~
+
+The 105-round allocation is exhausted. Rounds 103–105 did not produce unanimous 10.0 scores. Round 105 found no demonstrated mandatory blocker and withheld a perfect score while limiting approval of the new launcher DLL to startup-status and verification-fixture behavior. A freshly signed bundle containing that DLL was outside the evidence submitted. The three earlier 10.0 approvals in rounds 68, 101 and 102 still apply to the unchanged signed Epoch 10 deployment.

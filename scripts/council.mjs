@@ -1,6 +1,14 @@
 ﻿import fs from "node:fs";
 
 const args = process.argv.slice(2);
+const receiptFlag = args.indexOf("--receipt");
+const receiptFile = receiptFlag < 0 ? undefined : args[receiptFlag + 1];
+if (receiptFlag >= 0) {
+  if (!receiptFile || fs.existsSync(receiptFile)) {
+    throw new Error("--receipt requires a new file path.");
+  }
+  args.splice(receiptFlag, 2);
+}
 const alias = args.at(0);
 const promptFile = args.at(1) || ".tmp_agy_prompt.txt";
 const evidenceFile = args.at(2);
@@ -62,11 +70,26 @@ const res = await fetch(`https://${host}/api/v1/chat/completions`, {
   })
 });
 const data = await res.json();
+const review = data.choices?.at(0);
+if (receiptFile) {
+  const message = review?.message;
+  const summaries = (message?.reasoning_details ?? [])
+    .filter(detail => detail.type === "reasoning.summary" && typeof detail.summary === "string")
+    .map(detail => detail.summary);
+  const receipt = {
+    id: data.id ?? null,
+    model: data.model ?? model,
+    status: res.status,
+    finishReason: review?.finish_reason ?? null,
+    content: typeof message?.content === "string" ? message.content : null,
+    summaries,
+  };
+  fs.writeFileSync(receiptFile, JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
+}
 if (!res.ok) throw new Error(JSON.stringify(data));
 if (data.model !== model && !data.model?.startsWith(model + "-")) {
   throw new Error("OpenRouter returned an unexpected model ID.");
 }
-const review = data.choices?.at(0);
 const answer = review?.message?.content?.trim();
 if (Number.isFinite(data.usage?.cost)) process.stderr.write("OpenRouter cost USD " + data.usage.cost + "\n");
 if (!answer) throw new Error("The reviewer returned no usable text (" + (review?.finish_reason ?? "unknown") + ").");
