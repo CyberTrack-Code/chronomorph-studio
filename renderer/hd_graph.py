@@ -1,6 +1,7 @@
 """Phased SDXL Union Img2Img on the isolated RX 9070 XT."""
 import gc
 import json
+import math
 from contextlib import ExitStack
 from pathlib import Path
 from threading import Event, Thread
@@ -506,7 +507,7 @@ def denoise(root, target, crop, controls, depth, progress, seed, broker_sample):
 
 
 @torch.inference_mode()
-def render(root: Path, source, target, controls, depth, progress, seed, broker_sample=None):
+def render(root: Path, source, target, controls, depth, progress, seed, broker_sample=None, extrinsic=None):
     torch.set_num_threads(min(6, torch.get_num_threads()))
     progress("trace opening CPU Face Landmarker")
     with open_detector(root / "face_landmarker.task") as detector:
@@ -530,8 +531,9 @@ def render(root: Path, source, target, controls, depth, progress, seed, broker_s
                 for gain in gains:
                     trial = candidate if gain == 1 else cv2.addWeighted(candidate, gain, target, 1. - gain, 0.)
                     try:
-                        output = verify_detail(source, target, trial, geometry, detector, session,
-                                               roll, framing, progress)
+                        args = (source, target, trial, geometry, detector, session, roll, framing, progress)
+                        output = (verify_detail(*args, extrinsic=extrinsic, light=math.sin(controls[18] * math.pi / 4))
+                                  if extrinsic is not None else verify_detail(*args))
                         if gain < 1:
                             progress(f"trace accepted defocus candidate gain={gain:.3f}")
                         return output

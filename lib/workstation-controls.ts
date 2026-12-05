@@ -28,3 +28,8 @@ export function boundedEdits(values: Edits) {
   }
   return values;
 }
+export const habitLabels = { uv: "Outdoor UV Exposure", routine: "SPF / Skin Hydration Routine" } as const;
+export const habitKeys = ["uv", "routine"] as const;
+export function habitTick(value: number) {
+  return Number.isFinite(value) ? Math.max(-1000, Math.min(1000, Math.round(value))) : null;
+}

@@ -260,6 +260,11 @@ input[type="number"] { border: 1px solid #cfe1eb; border-radius: .45rem; padding
 .control-group summary svg { color: #0369a1; transition: transform var(--ease); }
 .control-group[open] summary svg { transform: rotate(180deg); }
 .group-fields { padding: .1rem 0 .6rem; }
+.environment-fields .status { margin: .4rem 0 0; }
+.environment-fields .adjustment, .environment-fields .climate-preset { margin-bottom: 8px; }
+.climate-preset { display: grid; gap: .25rem; margin-bottom: .45rem; color: var(--muted); font-size: .79rem; }
+.climate-preset select { min-width: 0; width: 100%; min-height: 2rem; border: 1px solid var(--line);
+  border-radius: .55rem; color: inherit; background: #f0f9ff; padding: .2rem .45rem; font: inherit; }
 .adjustment {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 3.8rem;

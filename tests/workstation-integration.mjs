@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
@@ -71,7 +72,7 @@ test("HD host rejects invalid framing and joins a cancelled partial upload befor
     assert.equal((await post("/hd", packet, { ...headers, Origin: "http://127.0.0.1:1" })).status, 403);
     assert.equal((await post("/hd", Buffer.alloc(59))).status, 413);
     assert.equal((await post("/hd", packet, { ...headers, "Content-Type": "image/png" })).status, 415);
-    assert.equal((await post("/hd", Buffer.alloc(60))).status, 400);
+    assert.equal((await post("/hd", Buffer.alloc(60))).status, 413);
     pending = request(origin + "hd", { method: "POST", headers: { ...headers, "Content-Length": packet.length } });
     pending.on("error", () => {});
     pending.write(packet.subarray(0, 61));
@@ -90,6 +91,21 @@ test("HD host rejects invalid framing and joins a cancelled partial upload befor
     assert.equal(retry.headers.get("x-hd-result"), "anchor");
     assert.equal(retry.headers.get("x-hd-revision"), "1");
     assert.deepEqual(Buffer.from(await retry.arrayBuffer()).subarray(8), packet.subarray(60 + 3 * 128 * 128));
+    const revised = Buffer.concat([packet.subarray(0, 60), Buffer.from([4, 1, 3, 232, 252, 24, 0, 0]),
+      packet.subarray(60)]);
+    revised.write("CMH2");
+    revised.writeUInt32BE(2, 12);
+    const digest = () => createHash("sha256").update(revised).digest("hex");
+    const v2 = await post("/hd", revised, { ...headers, "X-HD-Digest": digest() });
+    assert.equal(v2.status, 200);
+    assert.equal(v2.headers.get("X-HD-Revision"), "2");
+    assert.equal(v2.headers.get("X-HD-Digest"), digest());
+    assert.deepEqual(Buffer.from(await v2.arrayBuffer()).subarray(8), packet.subarray(60 + 3 * 128 * 128));
+    assert.equal((await post("/hd", revised)).status, 400);
+    assert.equal((await post("/hd", revised, { ...headers, "X-HD-Digest": "0".repeat(64) })).status, 400);
+    revised[61] = 2;
+    assert.equal((await post("/hd", revised, { ...headers, "X-HD-Digest": digest() })).status, 400);
+    revised.fill(0);
   } finally {
     pending?.destroy();
     packet.fill(0);
@@ -237,8 +253,8 @@ test("gallery polish audit measures its responsive geometry, focus and real glas
       assert.ok(layout.controls >= 20);
       assert.deepEqual(layout.overlaps, []);
       if (width === 320) {
-        assert.equal(layout.controls, 32);
-        assert.equal(spacing.pairs, 496);
+        assert.equal(layout.controls, 33);
+        assert.equal(spacing.pairs, 528);
         assert.deepEqual(under8, [], "Every independent control pair needs at least 8 CSS px between bounding boxes.");
       }
       assert.deepEqual(layout.glass, ["rgba(255, 255, 255, 0.74)", "blur(22px) saturate(1.8)", "rgba(186, 230, 253, 0.8)"]);
@@ -624,6 +640,144 @@ test("Canvas2D fallback paints material changes and cleans up its owned frames",
   } finally {
     await browser?.close();
     await stop();
+  }
+});
+
+test("Environment and Habits preserves anchors, renderer parity and static WebGL storage", { timeout: 60_000 }, async () => {
+  const host = await launchHost({ CHRONOMORPH_HD_PYTHON: "C:/ChronoMorph-fixture/absent-python.exe" });
+  let browser;
+  try {
+    browser = await chromium.launch({ channel: "msedge", headless: true });
+    const render = async (software, dpr) => {
+      const page = await browser.newPage({ viewport: { width: 320, height: 800 }, deviceScaleFactor: dpr, hasTouch: true });
+      const outbound = [];
+      page.on("request", req => { if (new URL(req.url()).origin !== host.proof.origin) outbound.push(req.url()); });
+      await page.addInitScript(cpu => {
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (mode, ...args) {
+          if (cpu && mode === "webgl2" && this.getAttribute("aria-label") === "WebGL2 portrait illustration") return null;
+          return getContext.call(this, mode, ...args);
+        };
+        const proto = WebGL2RenderingContext.prototype;
+        window.previewCalls = { createTexture: 0, deleteTexture: 0, texImage2D: 0, readPixels: 0 };
+        window.previewEncode = bytes => {
+          let binary = "";
+          for (let offset = 0; offset < bytes.length; offset += 4096)
+            binary += String.fromCharCode(...bytes.subarray(offset, offset + 4096));
+          return btoa(binary);
+        };
+        for (const key of Object.keys(window.previewCalls)) {
+          const original = proto[key];
+          proto[key] = function (...args) {
+            if (this.canvas.getAttribute?.("aria-label") === "WebGL2 portrait illustration") window.previewCalls[key]++;
+            return original.apply(this, args);
+          };
+        }
+        const draw = proto.drawArrays;
+        proto.drawArrays = function (...args) {
+          const result = draw.apply(this, args);
+          if (window.previewCapture && this.canvas.getAttribute("aria-label") === "WebGL2 portrait illustration") {
+            window.previewCapture = false;
+            const row = this.drawingBufferWidth * 4, height = this.drawingBufferHeight;
+            const flipped = new Uint8Array(row * height), pixels = new Uint8Array(flipped.length);
+            this.readPixels(0, 0, this.drawingBufferWidth, height, this.RGBA, this.UNSIGNED_BYTE, flipped);
+            for (let y = 0; y < height; y++) pixels.set(flipped.subarray(y * row, (y + 1) * row), (height - y - 1) * row);
+            window.previewRaster = window.previewEncode(pixels);
+          }
+          return result;
+        };
+      }, software);
+      await connectPage(page, host.proof);
+      await page.getByText(software ? "Portrait ready · Canvas2D fallback" : "Portrait ready · WebGL2", { exact: true }).waitFor();
+      await page.getByText("Environment & Habits", { exact: true }).tap();
+      const layout = await page.evaluate(modeSwitchAudit);
+      assert.equal(layout.scenarioControls, 6);
+      assert.equal(layout.scenarioOverlap, false);
+      assert.equal(layout.scenarioInBounds, true);
+      assert.ok(layout.gap >= 8);
+      const climate = page.getByRole("combobox", { name: "Climate preset" });
+      const outdoor = page.getByRole("slider", { name: "Outdoor UV Exposure" });
+      const routine = page.getByRole("spinbutton", { name: "SPF / Skin Hydration Routine in ticks" });
+      await climate.selectOption("4");
+      await outdoor.focus();
+      await outdoor.press("End");
+      await routine.fill("-1000");
+      assert.equal(await outdoor.inputValue(), "1000");
+      const initial = page.getByRole("button", { name: "Generate HD" });
+      await initial.click();
+      await page.getByText(/Canonical comparison · no edit · Revision/).waitFor();
+      const age = page.getByRole("slider", { name: "Target age" });
+      await page.evaluate(() => { window.studioFrameProbe = false; });
+      if (!software && dpr === 1) {
+        await age.fill("660");
+        const before = await page.evaluate(() => ({ ...window.previewCalls }));
+        assert.equal(before.createTexture, 6);
+        for (let group = 0; group < 20; group++) {
+          await page.setViewportSize({ width: 320 + group % 4, height: 800 + group % 3 });
+          await page.evaluate(index => {
+            const slider = document.getElementById("habit-uv");
+            const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+            for (let tick = 0; tick < 50; tick++) {
+              set.call(slider, String(-1000 + 2 * (index * 50 + tick)));
+              slider.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+            return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+          }, group);
+        }
+        assert.deepEqual(await page.evaluate(() => window.previewCalls), before);
+        await outdoor.fill("1000");
+      }
+      await age.fill("659");
+      await page.evaluate(async () => {
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        window.previewCapture = true;
+        const input = document.getElementById("target-age");
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "660");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      const pixels = software ? await page.getByLabel("Canvas2D portrait illustration").evaluate(async canvas => {
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return window.previewEncode(canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data);
+      }) : await page.evaluate(async () => {
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return window.previewRaster;
+      });
+      assert.ok(pixels);
+      if (!software && dpr === 1) {
+        const captured = await initial.evaluate(button => {
+          window.previewCapture = true;
+          button.click();
+          if (window.previewCapture) throw Error("The frozen revision did not capture a compositor draw.");
+          return window.previewRaster;
+        });
+        await page.getByText(/ROCm worker unavailable · Frozen Tier 1/).waitFor();
+        const fallback = await page.getByLabel("Frozen HD comparison").evaluate(canvas =>
+          window.previewEncode(canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data));
+        assert.equal(fallback === captured, true, "The frozen fallback must preserve the exact Tier 1 bytes.");
+      }
+      await page.getByRole("button", { name: "Reset scenario" }).tap();
+      assert.equal(await climate.inputValue(), "0");
+      assert.equal(await outdoor.inputValue(), "0");
+      assert.equal(await routine.inputValue(), "0");
+      assert.deepEqual(outbound, []);
+      await page.close();
+      return Buffer.from(pixels, "base64");
+    };
+    const gpu = await render(false, 1);
+    const cpu = await render(true, 1.25);
+    assert.equal(gpu.length, cpu.length);
+    const errors = Array(256).fill(0);
+    for (let i = 0; i < gpu.length; i++) if (i % 4 !== 3) errors[Math.abs(gpu[i] - cpu[i])]++;
+    let sum = 0;
+    const p95 = errors.findIndex(count => (sum += count) >= gpu.length * .75 * .95);
+    const maximum = errors.findLastIndex(Boolean);
+    console.log(JSON.stringify({ scenarioParity: "RGBA8", p95, maximum, pixels: gpu.length / 4,
+      scrubEvents: 1000, resizes: 20, extraTextureAllocations: 0, extraTextureUploads: 0, extraReadbacks: 0 }));
+    assert.ok(p95 <= 2 && maximum <= 4, JSON.stringify({ p95, maximum, largeErrors: errors.slice(5).reduce((a, b) => a + b, 0) }));
+    await render(false, 1.5);
+  } finally {
+    await browser?.close();
+    await host.stop();
   }
 });
 

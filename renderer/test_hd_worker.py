@@ -103,7 +103,8 @@ def test_worker_memory_failure_keeps_exact_parametric_target(monkeypatch, error_
 def test_worker_rejects_a_changed_discrete_adapter_before_allocation(monkeypatch):
     previous = {"name": hd_hardware.ADAPTER, "arch": hd_hardware.ARCH, "pci": [0, 3, 0], "vram": 16304}
     monkeypatch.setattr(hd_hardware, "hip_identity", lambda *_: previous | {"pci": [0, 4, 0]})
-    torch = SimpleNamespace(version=SimpleNamespace(hip=True), cuda=SimpleNamespace(device_count=lambda: 1))
+    torch = SimpleNamespace(version=SimpleNamespace(hip=hd_hardware.HIP_ABI, rocm=hd_hardware.ROCM_ABI),
+                            cuda=SimpleNamespace(device_count=lambda: 1))
     with pytest.raises(RuntimeError, match="adapter differs"):
         hd_hardware.assert_isolated(torch, previous)
 
@@ -354,3 +355,28 @@ def test_deterministic_verification_matrix(monkeypatch):
         print(f"{len(transformed)} verifier-owned raster copies zeroed after acceptance and rejection")
         print(f"identity swap similarity={score:.6f}, corrupted-anchor normalized RMS={drift:.6f}")
         print(json.dumps({"fixtureConfusionMatrix": {"TP": len(accepted), "TN": 4, "FP": 0, "FN": 0}}))
+def test_v2_appearance_verification_checks_alignment_support_and_causal_direction():
+    from renderer.hd_verify import appearance_features, qualification_appearance, require_appearance
+    from renderer.math_core import FaceError
+
+    goal = np.full((256, 256, 3), 128, dtype=np.uint8)
+    candidate = goal.copy()
+    eligible = np.ones(goal.shape[:2], dtype=bool)
+    points = np.zeros((478, 2), dtype=np.float64)
+    points[[234, 454, 10, 152]] = ((20, 128), (236, 128), (128, 20), (128, 236))
+    q = (32000, 30000, 31000, 32767)
+    wanted, final = appearance_features(goal, candidate, points, eligible, q, 0.)
+    require_appearance(wanted, final, q)
+    candidate[::2] = 192
+    wanted, final = appearance_features(goal, candidate, points, eligible, q, 0.)
+    with pytest.raises(FaceError, match="diverges"):
+        require_appearance(wanted, final, q)
+    with pytest.raises(FaceError, match="support"):
+        appearance_features(goal, candidate, points, eligible & False, q, 0.)
+    with pytest.raises(FaceError, match="invalid"):
+        appearance_features(goal, candidate, points, eligible, q, float("inf"))
+    zero = (0., 0., 0., 0.)
+    changes = (.005, -.008, 0., .004)
+    assert qualification_appearance(zero, changes, zero, changes, q) == (2,)
+    with pytest.raises(FaceError, match="direction"):
+        qualification_appearance(zero, changes, zero, (.005, .008, 0., .004), q)

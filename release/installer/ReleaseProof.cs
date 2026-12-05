@@ -7,6 +7,7 @@ using Org.BouncyCastle.Crypto.Signers;
 
 internal static class ReleaseProof
 {
+    internal const string WorkstationAbi = ".runtime/hd-offline/workstation-abi.json";
     private static readonly Regex ReservedName = new(@"^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     internal static readonly JsonSerializerOptions StateJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
@@ -66,6 +67,18 @@ internal static class ReleaseProof
                 throw new InvalidDataException("The manifest has an invalid or repeated payload entry.");
         }
         return expected;
+    }
+
+    internal static void RequireWorkstationLayout(ReleaseManifest manifest, Dictionary<string, PayloadFile> files)
+    {
+        if (manifest.ContentRevision <= 10) return;
+        if (manifest.Epoch <= 10 || manifest.ParentPayloadSha256 is not { Length: 64 } ||
+            !manifest.ParentPayloadSha256.All(Uri.IsHexDigit) ||
+            !files.TryGetValue(WorkstationAbi, out var profile) || profile.Size is < 1 or > 4096 ||
+            !files.ContainsKey(".next/workstation-host.mjs") || !files.ContainsKey(".runtime/native-entry-required") ||
+            files.Keys.Any(path => path.Equals("server.js", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith(".next/server/", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidDataException("The signed workstation lacks its approved native layout or ABI profile.");
     }
 
     private static bool ValidRelative(string path) =>

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { thinPlateSpline } from "../lib/thin-plate";
 import { compileFaceMesh, deformFace } from "../lib/workstation-mesh";
@@ -8,6 +9,54 @@ import { cranialProxies, irisDiagnostics } from "../lib/cranial-alignment";
 import { freezeHdFrame, validateHdFrame } from "../lib/workstation-hd";
 import { buildAtlases } from "../lib/workstation-atlases";
 import { exceedsAdapterBudget } from "../scripts/hd-child";
+import { ageResponse, buildExtrinsicAtlas, compileExtrinsic, composeExtrinsic, lentiginesSpots,
+  neutralScenario, roundHalfAway, zeroExtrinsic } from "../lib/extrinsic-aging";
+import extrinsicGolden from "./fixtures/extrinsic-v1.json";
+
+test("extrinsic recipe matches the binary64 and q15 cross-language goldens", () => {
+  assert.equal(extrinsicGolden.vectors.length, 1750);
+  for (const [source, target, preset, uv, routine, ...q] of extrinsicGolden.vectors)
+    assert.deepEqual(compileExtrinsic(source, target, { preset, uv, routine }), q);
+  assert.deepEqual(lentiginesSpots().map(({ x, y, sigma }) => [x, y, sigma]), extrinsicGolden.spots);
+  assert.deepEqual([-1.5, -.5, 0, .5, 1.5].map(roundHalfAway), [-2, -1, 0, 1, 2]);
+  for (const d of [-240, 0, 240]) {
+    const epsilon = .0001;
+    assert.ok(Math.abs((ageResponse(d + epsilon) - ageResponse(d - epsilon)) / (2 * epsilon)) < 1e-7);
+  }
+  assert.equal(compileExtrinsic(NaN, 300, neutralScenario), null);
+  assert.equal(compileExtrinsic(299, 301, { ...neutralScenario, uv: Infinity }), null);
+  const { width, height, sha256 } = extrinsicGolden.atlas;
+  const skin = new Uint8Array(width * height * 4), hair = new Uint8Array(skin.length);
+  for (let p = 0; p < width * height; p++) {
+    skin[p * 4] = p % 19 ? 255 : 230;
+    skin[p * 4 + 1] = p * 17 % 256;
+    hair[p * 4] = +(p % 97 === 0);
+  }
+  const atlas = buildExtrinsicAtlas(width, height, [.5, .52, .46, .49], skin, hair);
+  assert.equal(createHash("sha256").update(atlas).digest("hex"), sha256);
+});
+
+test("guard dilation, inactive and nonfinite samples preserve the required pixels", () => {
+  const width = 9, height = 9, skin = new Uint8Array(width * height * 4).fill(255);
+  const hair = new Uint8Array(skin.length);
+  hair[(4 * width + 4) * 4] = 1;
+  const atlas = buildExtrinsicAtlas(width, height, [.5, .5, .45, .45], skin, hair);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const edge = x === 0 || y === 0 || x === 8 || y === 8;
+    assert.equal(atlas[(y * width + x) * 4 + 3], edge || (Math.abs(x - 4) <= 1 && Math.abs(y - 4) <= 1) ? 0 : 255);
+  }
+  const gains = [1, 1, 1, 1] as const, delta = [0, 0, 0];
+  const bypass = [1.02, .4, -.01];
+  composeExtrinsic(bypass, zeroExtrinsic, 1, 1, 1, 1, 0, 0, 1, 0, delta);
+  composeExtrinsic(bypass, gains, 0, 1, 1, 1, 0, 0, 1, 0, delta);
+  composeExtrinsic(bypass, gains, 1, NaN, 1, 1, 0, 0, 1, 0, delta);
+  assert.deepEqual(bypass, [1.02, .4, -.01]);
+  for (const original of [[0, 0, 0], [1, 1, 1], [1, .98, .002], [.5, .4, .3]]) {
+    const rgb = [...original];
+    composeExtrinsic(rgb, gains, 1, 1, 1, 1, 0, 0, 1, 0, delta);
+    assert.ok(rgb.every((value, i) => value >= 0 && value <= 1 && Math.abs(value - original[i]) <= .0700000001));
+  }
+});
 
 test("native adapter telemetry aborts above the VRAM ceiling or below admission headroom", () => {
   assert.equal(exceedsAdapterBudget(13_500, 1024), false);
@@ -99,7 +148,9 @@ test("background blur retains its nonnegative range in the frozen HD frame", () 
     assert.equal(validateHdFrame(frame).target.byteLength, 128 * 128 * 3);
   }
   for (const blur of [-1, 1001]) {
-    const frame = freezeHdFrame(image, image, 420, 420, 1, 0, { ...neutralEdits, blur });
+    assert.throws(() => freezeHdFrame(image, image, 420, 420, 1, 0, { ...neutralEdits, blur }), /Invalid HD draft/);
+    const frame = freezeHdFrame(image, image, 420, 420, 1, 0, neutralEdits);
+    new DataView(frame.buffer).setInt16(blurSlot, blur);
     assert.throws(() => validateHdFrame(frame), /Invalid frozen HD frame/);
   }
 });

@@ -1,11 +1,44 @@
 import math
+import json
+from hashlib import sha256
+from pathlib import Path
 import unittest
 
 import numpy as np
 from math_core import FaceError, Pose, cosine, edit_gate, identity_allowed, native_pose, shape_metrics
+from renderer.extrinsic_aging import (Scenario, age_response, compile_extrinsic, compose_extrinsic, lentigines_spots,
+                                      reference_atlas, round_half_away)
 
 
 class VerificationTests(unittest.TestCase):
+    def test_extrinsic_golden_vectors(self):
+        fixture = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "extrinsic-v1.json"
+        golden = json.loads(fixture.read_text(encoding="utf-8"))
+        self.assertEqual(len(golden["vectors"]), 1750)
+        for source, target, preset, uv, routine, *expected in golden["vectors"]:
+            self.assertEqual(compile_extrinsic(source, target, Scenario(preset, uv, routine)), tuple(expected))
+        self.assertEqual(lentigines_spots(), tuple(map(tuple, golden["spots"])))
+        info = golden["atlas"]
+        width, height = info["width"], info["height"]
+        skin, hair = bytearray(width * height * 4), bytearray(width * height * 4)
+        for p in range(width * height):
+            skin[4 * p] = 255 if p % 19 else 230
+            skin[4 * p + 1] = p * 17 % 256
+            hair[4 * p] = not p % 97
+        atlas = reference_atlas(width, height, (.5, .52, .46, .49), skin, hair)
+        self.assertEqual(sha256(atlas).hexdigest(), info["sha256"])
+        self.assertEqual([round_half_away(v) for v in (-1.5, -.5, 0, .5, 1.5)], [-2, -1, 0, 1, 2])
+        for at in (-240, 0, 240):
+            h = .0001
+            self.assertLess(abs((age_response(at + h) - age_response(at - h)) / (2 * h)), 1e-7)
+        self.assertIsNone(compile_extrinsic(299, 301, Scenario(0, float("inf"), 0)))
+        original = (1.02, .4, -.01)
+        self.assertIs(compose_extrinsic(original, (0, 0, 0, 0), 1, 1, 1, 1, 0, 0, 1, 0), original)
+        self.assertIs(compose_extrinsic(original, (1, 1, 1, 1), 1, float("nan"), 1, 1, 0, 0, 1, 0), original)
+        for original in ((0., 0., 0.), (1., 1., 1.), (1., .98, .002), (.5, .4, .3)):
+            actual = compose_extrinsic(original, (1, 1, 1, 1), 1, 1, 1, 1, 0, 0, 1, 0)
+            self.assertTrue(all(0 <= v <= 1 and abs(v - b) <= .0700000001 for v, b in zip(actual, original)))
+
     def test_euler_and_native_ipd(self):
         yaw = math.radians(10)
         c, s = math.cos(yaw), math.sin(yaw)

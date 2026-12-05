@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 
 from .math_core import ANCHORS, MAX_CRANIAL_RMS, FaceError, cranial_fit, native_pose, reference_separation, shape_metrics
+from .extrinsic_aging import CUTOFFS, lentigines_spots
 
 FIVE = np.array([[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366],
                  [41.5493, 92.3655], [70.7299, 92.2041]], dtype=np.float64)
@@ -179,7 +180,115 @@ def require_identity(score):
         raise FaceError(f"SFace similarity {score:.6f} is below {SFACE_MINIMUM:.2f}.")
 
 
-def verify_detail(source, target, candidate, source_geometry, detector, session, roll, framing, progress=lambda _: None):
+_LINEAR_CHANNELS = np.array([v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+                             for v in np.arange(256, dtype=np.float64) / 255])
+_EXTRINSIC_SPOTS = lentigines_spots()
+
+
+def appearance_features(target, result, points, eligible, q, light):
+    """Evaluate both images in the frozen target's aligned face coordinate system."""
+    height, width = eligible.shape
+    if (target.shape != (height, width, 3) or result.shape != target.shape or
+            target.dtype != np.uint8 or result.dtype != np.uint8 or
+            not np.isfinite(points).all() or not np.isfinite(light) or not np.isfinite(q).all()):
+        raise FaceError("Extrinsic verification received invalid features.")
+    left, right, forehead, chin = points[[234, 454, 10, 152]]
+    cx, cy = (left[0] + right[0]) / 2, (forehead[1] + chin[1]) / 2
+    rx = max(.06 * width, abs(right[0] - left[0]) * .54)
+    ry = max(.06 * height, abs(chin[1] - forehead[1]) * .62)
+    x = (np.arange(1, width - 1, dtype=np.float64) - cx) / rx
+    abs_x = np.abs(x)
+    nx = np.clip(.8 * x, -1, 1)
+    totals = np.zeros((2, 6), dtype=np.float64)
+    counts = np.zeros(6, dtype=np.int64)
+    weights = np.array([.2126, .7152, .0722], dtype=np.float64)
+    first = max(1, int(np.floor(cy - ry)))
+    last = min(height - 1, int(np.ceil(cy + ry)))
+    feature_active = (q[0], q[1], q[1], q[2], q[2], q[3])
+    try:
+        for row in range(first, last):
+            y = (row - cy) / ry
+            allowed = eligible[row - 1:row + 2].all(axis=0)
+            guard = allowed[:-2] & allowed[1:-1] & allowed[2:]
+            if not guard.any():
+                continue
+            forehead_support = (-.85 <= y <= -.32) & (abs_x <= .70)
+            crease = forehead_support | ((-.42 <= y <= .04) & (abs_x >= .47) & (abs_x <= .87))
+            pigment = forehead_support | ((-.25 <= y <= .38) & (abs_x >= .24) & (abs_x <= .83))
+            spots = np.zeros_like(x)
+            if q[1] and pigment.any():
+                for sx, sy, sigma in _EXTRINSIC_SPOTS:
+                    dy = (y - sy) / sigma
+                    if abs(dy) < 3:
+                        np.maximum(spots, np.exp(-((x - sx) / sigma) ** 2 - dy * dy), out=spots)
+            malar = np.exp(-((abs_x - .52) / .22) ** 2 - ((y - .12) / .21) ** 2)
+            ny = max(-1., min(1., .65 * y))
+            nz = np.sqrt(np.maximum(0, 1 - nx * nx - ny * ny))
+            length = np.sqrt(nx * nx + ny * ny + nz * nz)
+            sheen = np.clip((nz + .18 * light * nx) / length, 0, 1) ** 6
+            masks = (crease, pigment & (spots >= .30), pigment & (spots >= .035) & (spots < .18),
+                     malar >= .48, (malar >= .12) & (malar < .32), sheen >= .55)
+            masks = tuple((guard & mask) if active else None for active, mask in zip(feature_active, masks))
+            counts += [np.count_nonzero(mask) if mask is not None else 0 for mask in masks]
+            for index, image in enumerate((target, result)):
+                # Three raster rows only. The aligned frames are already owned by verify_detail.
+                linear = _LINEAR_CHANNELS[image[row - 1:row + 2]]
+                luminance = linear @ weights
+                center = luminance[1, 1:-1]
+                columns = luminance.sum(axis=0)
+                local = (columns[:-2] + columns[1:-1] + columns[2:]) / 9
+                frequency = center - local
+                redness = linear[1, 1:-1, 0] - .5 * (linear[1, 1:-1, 1] + linear[1, 1:-1, 2])
+                values = (np.abs(frequency), center, center, redness, redness, np.maximum(0, frequency))
+                for metric, (field, mask) in enumerate(zip(values, masks)):
+                    if mask is not None:
+                        totals[index, metric] += field[mask].sum(dtype=np.float64)
+                for buffer in (linear, luminance, columns, local, frequency, redness, values[0], values[-1]):
+                    buffer.fill(0)
+            for buffer in (spots, malar, nz, length, sheen, allowed, guard, *masks):
+                if buffer is not None:
+                    buffer.fill(0)
+        if any(active and count < 64 for active, count in zip(feature_active, counts)):
+            raise FaceError("The requested extrinsic feature has insufficient visible support.")
+        totals /= np.maximum(counts, 1)
+        return tuple((crease, spot - surround, cheek - nearby, sheen)
+                     for crease, spot, surround, cheek, nearby, sheen in totals)
+    finally:
+        totals.fill(0)
+        counts.fill(0)
+        for buffer in (x, abs_x, nx):
+            buffer.fill(0)
+
+
+def require_appearance(goal, final, q):
+    if not all(np.isfinite((*goal, *final, *q))):
+        raise FaceError("Extrinsic verification received a nonfinite metric.")
+    if any(active and abs(observed - expected) > cutoff
+           for active, expected, observed, cutoff in zip(q, goal, final, CUTOFFS)):
+        raise FaceError("The HD appearance diverges from the frozen extrinsic target.")
+
+
+def qualification_appearance(neutral_target, scenario_target, neutral_hd, scenario_hd, q):
+    """Gate paired qualification captures without requiring a second production render."""
+    if not np.isfinite((*neutral_target, *scenario_target, *neutral_hd, *scenario_hd, *q)).all():
+        raise FaceError("Paired extrinsic qualification received a nonfinite metric.")
+    low_signal = []
+    for i, active in enumerate(q):
+        if not active:
+            continue
+        expected = scenario_target[i] - neutral_target[i]
+        measured = scenario_hd[i] - neutral_hd[i]
+        if abs(expected) < .004:
+            low_signal.append(i)
+            if abs(measured - expected) > CUTOFFS[i]:
+                raise FaceError("A low-signal extrinsic feature gained excess HD contrast.")
+        elif not .5 <= measured / expected <= 1.5:
+            raise FaceError("The HD change does not preserve the strength and direction of the frozen feature.")
+    return tuple(low_signal)
+
+
+def verify_detail(source, target, candidate, source_geometry, detector, session, roll, framing,
+                  progress=lambda _: None, extrinsic=None, light=0.):
     h, w = target.shape[:2]
     # Undo display-only rotation and zoom for all geometry and region comparisons.
     undo = cv2.getRotationMatrix2D(((w - 1) / 2, (h - 1) / 2), roll / 100, 2 ** (-framing / 2000))
@@ -259,6 +368,9 @@ def verify_detail(source, target, candidate, source_geometry, detector, session,
                     if not np.array_equal(output[~supported], target[~supported]):
                         raise FaceError("HD detail altered protected pixels.")
                     detail_energy = regional_checks(source, flat_target, flattened, goal_points, flat_support)
+                    if extrinsic is not None:
+                        goal, final = appearance_features(flat_target, flattened, goal_points, flat_support, extrinsic, light)
+                        require_appearance(goal, final, extrinsic)
                     geometry = f"trace composite cranial_rms={rms:.6f} gaze_delta={gaze[0]:.6f},{gaze[1]:.6f}"
                     identity = f"trace composite sface={final_similarity:.6f} regional_detail_energy={detail_energy:.6f} gain={gain:.2f}"
                     if rms <= PREFERRED_COMPOSITE_RMS:

@@ -6,7 +6,10 @@ import { compileAgeTrajectory, monotoneCurve, sitarStature, FIRST_MONTH, LAST_MO
   type AgeFields, type PortraitObservation } from "../lib/age-trajectory";
 import { analyzePose } from "../lib/pose";
 import { alignCranial, cranialProxies, irisDiagnostics, type Point } from "../lib/cranial-alignment";
-import { editGroups, editKeys, editLabels, minimumEdit, neutralEdits, type Edit, type Edits } from "../lib/workstation-controls";
+import { editGroups, editKeys, editLabels, habitKeys, habitLabels, habitTick, minimumEdit, neutralEdits,
+  type Edit, type Edits } from "../lib/workstation-controls";
+import { activeExtrinsic, climatePresets, compileExtrinsic, neutralScenario, zeroExtrinsic,
+  type Scenario } from "../lib/extrinsic-aging";
 import { compileFaceMesh, deformFace, type MorphMesh } from "../lib/workstation-mesh";
 import { createCanvasPortraitRenderer, createPortraitRenderer } from "../lib/workstation-renderer";
 import { garmentCapture, paintGarment, type GarmentFrame } from "../lib/clothed-silhouette";
@@ -26,11 +29,11 @@ const hdLabels: Record<string, string> = {
   anchor: "Canonical comparison · no edit",
   garment: "Local parametric HD · garment illustration",
   rocm: "Generated HD illustration · local ROCm engineering checks passed",
-  assets: "Local parametric HD · required local model files are missing or invalid",
-  verification: "Local parametric HD · generated detail did not pass verification",
-  memory: "Local parametric HD · GPU memory budget reached",
-  runtime: "Local parametric HD · ROCm worker unavailable",
-  watchdog: "Local parametric HD · ROCm deadline exceeded",
+  assets: "Local parametric HD · required local model files are missing or invalid · Frozen Tier 1",
+  verification: "Local parametric HD · generated detail did not pass verification · Frozen Tier 1",
+  memory: "Local parametric HD · GPU memory budget reached · Frozen Tier 1",
+  runtime: "Local parametric HD · ROCm worker unavailable · Frozen Tier 1",
+  watchdog: "Local parametric HD · ROCm deadline exceeded · Frozen Tier 1",
 };
 const phaseLabels: Record<string, string> = {
   preparing: "Preparing local HD…", denoising: "Generating local detail…",
@@ -54,6 +57,22 @@ function rangeFill(value: number, minimum: number, maximum: number, anchor = min
   const end = position(value);
   const start = position(anchor);
   return { "--fill-start": Math.min(start, end) * 100 + "%", "--fill-end": Math.max(start, end) * 100 + "%" };
+}
+
+function HabitNumber({ name, value, disabled, onTick }: {
+  name: string; value: number; disabled: boolean; onTick: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return <span className="tick-readout">
+    <input type="number" aria-label={name + " in ticks"} min={-1000} max={1000} step={1}
+      value={draft ?? value} disabled={disabled} onBlur={() => setDraft(null)} onChange={event => {
+        const input = event.currentTarget;
+        const tick = habitTick(input.valueAsNumber);
+        setDraft(tick === null ? input.value : String(tick));
+        if (tick !== null) onTick(tick);
+      }} onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+    <span aria-hidden="true">{value > 0 ? "+" + value : value}</span>
+  </span>;
 }
 const exampleStature = monotoneCurve([[120, 140], [165, 154], [195, 172], [255, 179], [540, 179], [780, 177], [1050, 173]]);
 const exampleSitar = { sizeCm: 0, timingMonths: 0, logSpeed: 0 };
@@ -172,6 +191,7 @@ function App() {
   const portraitUpload = useRef<HTMLInputElement>(null);
   const consentInput = useRef<HTMLInputElement>(null);
   const latestEdits = useRef<Edits>(neutralEdits);
+  const latestScenario = useRef<Scenario>(neutralScenario);
   const publishedEdits = useRef<Edits>(neutralEdits);
   const frameState = useRef({ targetMonth: 420, referenceMonth: 420, view: "portrait",
     inspect: "edit", x: 50, y: 50, renderer: "empty", useStature: false });
@@ -190,6 +210,7 @@ function App() {
   const [targetMonth, setTargetMonth] = useState(420);
   const [referenceMonth, setReferenceMonth] = useState(420);
   const [edits, setEdits] = useState<Edits>(neutralEdits);
+  const [scenario, setScenario] = useState<Scenario>(neutralScenario);
   const [status, setStatus] = useState("Waiting for the private workstation window.");
   const [annotation, setAnnotation] = useState<"outline" | "waist" | "hip" | null>(null);
   const [history, setHistory] = useState<PortraitObservation[]>([]);
@@ -209,10 +230,14 @@ function App() {
   const [tier, setTier] = useState<"live" | "hd">("live");
   const [paintRate, setPaintRate] = useState<number | null>(null);
   const [peakVram, setPeakVram] = useState<number | null>(null);
-  function keyForEdits(values: Edits) {
-    return [view, referenceMonth, targetMonth, breakMonth, useStature, ...editKeys.map(key => values[key])].join("/");
+  function keyForEdits(values: Edits, environment: Scenario,
+    state: { view: string; referenceMonth: number; targetMonth: number; useStature: boolean } =
+      { view, referenceMonth, targetMonth, useStature }) {
+    const traits = state.view === "portrait" ? [environment.preset, environment.uv, environment.routine] : [];
+    return [state.view, state.referenceMonth, state.targetMonth, breakMonth, state.useStature,
+      ...editKeys.map(key => values[key]), ...traits].join("/");
   }
-  const sceneKey = keyForEdits(edits);
+  const sceneKey = keyForEdits(edits, scenario);
 
   const publishEdits = useCallback((values: Edits) => {
     if (publishedEdits.current === values) return;
@@ -247,10 +272,11 @@ function App() {
     const { fields, exactSource } = trajectory.evaluate(state.targetMonth, {
       jaw: values.jaw, wrinkle: values.wrinkles, gray: values.gray,
     });
-    const intact = exactSource && editKeys.every(key => key in editGroups.body || values[key] === 0);
+    const q = compileExtrinsic(state.referenceMonth, state.targetMonth, latestScenario.current);
+    const intact = !activeExtrinsic(q) && exactSource && editKeys.every(key => key in editGroups.body || values[key] === 0);
     if (intact) scene.positions.set(scene.mesh.source);
     else deformFace(scene.mesh, values, fields.jaw.value, scene.positions);
-    scene.painter.paint(scene.positions, values, { wrinkle: fields.wrinkle.value, gray: fields.gray.value }, intact);
+    scene.painter.paint(scene.positions, values, { wrinkle: fields.wrinkle.value, gray: fields.gray.value }, intact, q ?? zeroExtrinsic);
     paintedFrames.current++;
     if ((window as Window & { studioSyncProbe?: boolean }).studioSyncProbe && "syncFrame" in scene.painter) {
       scene.painter.syncFrame();
@@ -273,6 +299,12 @@ function App() {
   const schedulePaint = useCallback(() => {
     if (!raf.current) raf.current = requestAnimationFrame(paint);
   }, [paint]);
+
+  function replaceScenario(value: Scenario) {
+    latestScenario.current = value;
+    setScenario(value);
+    schedulePaint();
+  }
 
   const replaceEdits = useCallback((values: Edits) => {
     latestEdits.current = values;
@@ -334,9 +366,10 @@ function App() {
     const proof = credentials.current;
     const state = frameState.current;
     const values = latestEdits.current;
-    const frozenSceneKey = keyForEdits(values);
     const scene = state.view === "portrait" ? portrait.current : body.current;
     if (!proof || !scene || hdTask.current) return;
+    const environment = "painter" in scene ? latestScenario.current : neutralScenario;
+    const frozenSceneKey = keyForEdits(values, environment, state);
     const snapshot = ++revision.current;
     const active = new AbortController();
     hdTask.current = active;
@@ -352,10 +385,16 @@ function App() {
       const target = "painter" in scene ? (readback = scene.painter.capture()) : scene.output;
       const equal = original.data.every((value, i) => value === target.data[i]);
       const flags = equal ? hdAnchor : "painter" in scene ? 0 : hdGarment;
-      packet = freezeHdFrame(original, target, state.referenceMonth, state.targetMonth, snapshot, flags, values);
+      packet = freezeHdFrame(original, target, state.referenceMonth, state.targetMonth, snapshot, flags, values, environment);
       readback?.data.fill(0);
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", packet));
+      const digest = Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("");
+      hash.fill(0);
+      active.signal.throwIfAborted();
       const reply = authorized(proof, "/hd", {
-        body: packet, signal: active.signal, headers: { "Content-Type": "application/octet-stream" },
+        body: packet, signal: active.signal, headers: {
+          "Content-Type": "application/octet-stream", "X-HD-Digest": digest,
+        },
       });
       poll = setInterval(() => {
         void authorized(proof, "/hd/status", { signal: active.signal }).then(async status => {
@@ -369,7 +408,9 @@ function App() {
       const label = hdLabels[response.headers.get("X-HD-Result") ?? ""];
       const frame = readFrame(await response.arrayBuffer());
       if (active.signal.aborted || hdTask.current !== active ||
-          !label || response.headers.get("X-HD-Revision") !== String(snapshot)) {
+          !label || response.headers.get("X-HD-Revision") !== String(snapshot) ||
+          response.headers.get("X-HD-Digest") !== digest ||
+          scene !== ("painter" in scene ? portrait.current : body.current)) {
         frame.data.fill(0);
         return;
       }
@@ -409,6 +450,8 @@ function App() {
   }
 
   function wipeLocal() {
+    latestScenario.current = neutralScenario;
+    setScenario(neutralScenario);
     generation.current++;
     importTask.current?.abort();
     importTask.current = undefined;
@@ -548,6 +591,7 @@ function App() {
       if (pose.warnings.length) throw Error(pose.warnings.join(". ") + ".");
       const mesh = compileFaceMesh(points, frame.width, frame.height);
       replaceHdSource();
+      replaceScenario(neutralScenario);
       wipePortrait(portrait.current);
       portrait.current = undefined;
       let painter: Painter;
@@ -785,6 +829,12 @@ function App() {
     schedulePaint();
   }
 
+  function changeHabit(key: keyof typeof habitLabels, value: number) {
+    const tick = habitTick(value);
+    if (tick !== null && latestScenario.current[key] !== tick)
+      replaceScenario({ ...latestScenario.current, [key]: tick });
+  }
+
   function age(k: "reference" | "target", month: number) {
     if (!Number.isInteger(month) || month < FIRST_MONTH || month > LAST_MONTH) return;
     if (k === "reference") setReferenceMonth(month);
@@ -960,11 +1010,36 @@ function App() {
       </section>
       <aside className="adjustments" aria-label="Adjustments">
         <div className="inspector-head"><h2><SlidersHorizontal size={16} aria-hidden="true" />Control Inspector</h2>
-          <button type="button" onClick={() => { replaceEdits(neutralEdits); setTargetMonth(referenceMonth); }}>Reset All</button></div>
+          <button type="button" onClick={() => { replaceEdits(neutralEdits); replaceScenario(neutralScenario);
+            setTargetMonth(referenceMonth); }}>Reset All</button></div>
         {view === "portrait" && inspectorGroups.map((group, index) => <details className="control-group" key={group.name} open={index === 0}>
           <summary>{group.name}<ChevronDown size={15} aria-hidden="true" /></summary>
           <div className="group-fields">{renderControls(group.fields)}</div>
         </details>)}
+        {view === "portrait" && <details className="control-group">
+          <summary>Environment &amp; Habits<ChevronDown size={15} aria-hidden="true" /></summary>
+          <div className="group-fields environment-fields">
+            <label className="climate-preset">Climate preset
+              <select value={scenario.preset} disabled={!hasPortrait} onChange={event =>
+                replaceScenario({ ...latestScenario.current, preset: Number(event.currentTarget.value) })}>
+                {climatePresets.map(([label], id) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+            {habitKeys.map(key => <div className="adjustment" key={key}>
+              <label htmlFor={"habit-" + key}>{habitLabels[key]}</label>
+              <input id={"habit-" + key} className="studio-range signed" type="range" min={-1000} max={1000} step={1}
+                value={scenario[key]} style={rangeFill(scenario[key], -1000, 1000, 0)} disabled={!hasPortrait}
+                onChange={event => changeHabit(key, event.currentTarget.valueAsNumber)} />
+              <HabitNumber name={habitLabels[key]} value={scenario[key]} disabled={!hasPortrait}
+                onTick={value => changeHabit(key, value)} />
+            </div>)}
+            <button type="button" disabled={!hasPortrait} onClick={() => replaceScenario(neutralScenario)}>Reset scenario</button>
+            <p className="status" role="status">{!hasPortrait ? "Open a portrait to use a scenario." :
+              targetMonth === referenceMonth ? "Scenario inactive at equal ages." :
+                activeExtrinsic(compileExtrinsic(referenceMonth, targetMonth, scenario)) ?
+                  "Scenario active in the facial illustration." : "Scenario has no optical effect."}</p>
+          </div>
+        </details>}
         <details className="control-group" open={view === "garment"}>
           <summary>Clothed Silhouette<ChevronDown size={15} aria-hidden="true" /></summary>
           <div className="group-fields">{view === "garment" ? <>

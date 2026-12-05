@@ -41,6 +41,15 @@ def test_installed_startup_authenticates_every_payload_file(tmp_path):
     wheel_file.write_bytes(b"example = True\n")
     inventory = installed / ".runtime/installed-wheel-files.json"
     inventory.write_text(json.dumps([entry(wheel_file)]), encoding="utf-8")
+    abi = installed / ".runtime/hd-offline/workstation-abi.json"
+    catalog = json.loads((root / "release/wheels.json").read_bytes())
+    hardware = next(item["workstation_abi"] for item in catalog if "workstation_abi" in item)
+    abi.write_bytes(json.dumps(hardware).encode())
+    entry_required = installed / ".runtime/native-entry-required"
+    entry_required.write_bytes(b"native")
+    workstation = installed / ".next/workstation-host.mjs"
+    workstation.parent.mkdir()
+    workstation.write_bytes(b"fixture")
     existing = [file for file in installed.rglob("*") if file.is_file() and file != wheel_file]
     assert len(existing) < 2257
     extra = installed / "fixtures"
@@ -50,14 +59,14 @@ def test_installed_startup_authenticates_every_payload_file(tmp_path):
         file.write_bytes(index.to_bytes(4, "big"))
         existing.append(file)
     files = [entry(file) for file in existing]
-    manifest = json.dumps({"schema": 2, "platform": "win-x64", "epoch": 10, "content_revision": 10,
+    manifest = json.dumps({"schema": 2, "platform": "win-x64", "epoch": 11, "content_revision": 11,
                            "files": files, "parent_payload_sha256": "a" * 64}).encode()
     (installed / ".installed-manifest.json").write_bytes(manifest)
     signature = installed / ".installed-manifest.ed25519"
     signed = key.sign(manifest)
     signature.write_bytes(signed)
     (installed / ".verified-epoch.json").write_text(json.dumps({
-        "epoch": 10, "manifestSha256": sha256(manifest).hexdigest().upper(), "contentRevision": 10,
+        "epoch": 11, "manifestSha256": sha256(manifest).hexdigest().upper(), "contentRevision": 11,
         "payloadSha256": payload_digest(files),
     }), encoding="utf-8")
 
@@ -86,6 +95,12 @@ def test_installed_startup_authenticates_every_payload_file(tmp_path):
     missing = launch("--verify-installation")
     assert missing.returncode == 2 and "Missing installed payload file fixtures/0000.bin" in missing.stderr
     victim.write_bytes(original)
+    for file in (wheel_file, abi):
+        intact = file.read_bytes()
+        file.write_bytes(bytes([intact[0] ^ 1]) + intact[1:])
+        different = launch("--verify-installation")
+        assert different.returncode == 2 and "SHA-256 mismatch for " + entry(file)["path"] in different.stderr
+        file.write_bytes(intact)
     unexpected = extra / "unexpected.bin"
     unexpected.write_bytes(b"extra")
     added = launch("--verify-installation")

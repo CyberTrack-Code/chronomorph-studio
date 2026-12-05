@@ -1,15 +1,58 @@
 """Fresh HIP device qualification and Windows local video memory sampling."""
 import ctypes as c
 from ctypes import wintypes as w
+import json
+import re
+import sys
 import uuid
 
 MIB = 1024 * 1024
 ADAPTER = "AMD Radeon RX 9070 XT"
 ARCH = "gfx1201"
 CEILING = 13500
+HIP_ABI = "7.15.26333"
+ROCM_ABI = "10.0.0"
 
 class VideoMemoryError(RuntimeError):
     pass
+
+
+def read_native_abi(root):
+    with (root / "workstation-abi.json").open("rb") as source:
+        data = source.read(4097)
+    if len(data) > 4096:
+        raise ValueError("The workstation compatibility profile is oversized.")
+    profile = json.loads(data)
+    if (not isinstance(profile, dict) or profile != {
+            "schema": 1, "windows_build": 26300, "driver": profile.get("driver"),
+            "python": "3.12.10", "architecture": ARCH, "hip": HIP_ABI, "rocm": ROCM_ABI}
+            or not isinstance(profile["driver"], str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}", profile["driver"])):
+        raise ValueError("The workstation compatibility profile is invalid.")
+    return profile
+
+
+def assert_native_abi(root):
+    import winreg
+
+    profile = read_native_abi(root)
+    if (sys.getwindowsversion().build != profile["windows_build"]
+            or ".".join(map(str, sys.version_info[:3])) != profile["python"] or c.sizeof(c.c_void_p) != 8):
+        raise RuntimeError("The local Windows or Python build is outside the signed compatibility profile.")
+    adapters = set()
+    path = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path) as key:
+        for index in range(winreg.QueryInfoKey(key)[0]):
+            name = winreg.EnumKey(key, index)
+            if not re.fullmatch(r"[0-9]{4}", name):
+                continue
+            with winreg.OpenKey(key, name) as entry:
+                try:
+                    if winreg.QueryValueEx(entry, "DriverDesc")[0] == ADAPTER:
+                        adapters.add(winreg.QueryValueEx(entry, "DriverVersion")[0])
+                except FileNotFoundError:
+                    continue
+    if adapters != {profile["driver"]}:
+        raise RuntimeError("The discrete GPU driver is outside the signed compatibility profile.")
 
 
 def hip_identity(torch, ordinal):
@@ -18,8 +61,12 @@ def hip_identity(torch, ordinal):
             "pci": [p.pci_domain_id, p.pci_bus_id, p.pci_device_id], "vram": p.total_memory // MIB}
 
 
+def matching_runtime(torch):
+    return torch.version.hip == HIP_ABI and getattr(torch.version, "rocm", None) == ROCM_ABI
+
+
 def discover(torch):
-    if not torch.version.hip:
+    if not matching_runtime(torch):
         raise RuntimeError("A Windows ROCm Torch build is required.")
     found = [(i, hip_identity(torch, i)) for i in range(torch.cuda.device_count())]
     matches = [(i, info) for i, info in found if info["name"] == ADAPTER and info["arch"] == ARCH]
@@ -30,7 +77,8 @@ def discover(torch):
 
 
 def assert_isolated(torch, identity):
-    if not torch.version.hip or torch.cuda.device_count() != 1 or hip_identity(torch, 0) != identity:
+    if (not matching_runtime(torch) or torch.cuda.device_count() != 1
+            or hip_identity(torch, 0) != identity or identity.get("name") != ADAPTER or identity.get("arch") != ARCH):
         raise RuntimeError("The isolated ROCm adapter differs from the discovery result.")
     value = torch.full((256, 256), .125, device="cuda:0", dtype=torch.float16)
     result = value @ value
@@ -38,6 +86,7 @@ def assert_isolated(torch, identity):
         raise RuntimeError("The ROCm FP16 numerical canary failed.")
     torch.cuda.synchronize()
     del result, value
+    torch._C._cuda_clearCublasWorkspaces()
     torch.cuda.empty_cache()
 
 

@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory=$true)][ValidateRange(1, 2147483647)][int]$Epoch,
     [switch]$LocalSmokeOnly,
     [switch]$TrustedPointer,
+    [switch]$V2Windows,
     [switch]$MaximumBlur
 )
 
@@ -171,6 +172,14 @@ try {
         Invoke-QualificationGate 'Windows Firewall outbound block' { Check-BlockedEgress $node $version }
     }
     Invoke-QualificationGate 'Packaged loopback' {
+        if (Test-Path -LiteralPath (Join-Path $version '.runtimehd-offlineworkstation-abi.json')) {
+            if ((Test-Path -LiteralPath (Join-Path $version 'server.js')) -or
+                (Test-Path -LiteralPath (Join-Path $version '.nextserver'))) {
+                throw 'The v2 desktop payload contains the developer server or its routes.'
+            }
+            'Only the native workstation host is packaged. Its loopback and private bootstrap are exercised by the native canary.'
+            return
+        }
         # Standalone Next may populate route caches. Exercise the signed Node
         # executable with a scratch copy of the server, leaving the install read-only.
         $probeRoot = Join-Path $store 'loopback-check'
@@ -183,13 +192,17 @@ try {
     $launcher = Join-Path $version 'ChronoMorph.exe'
     $env:CHRONOMORPH_NATIVE_LIVE_HD = '1'
     if ($MaximumBlur) { $env:CHRONOMORPH_NATIVE_MAXIMUM_BLUR = '1' }
-    if ($TrustedPointer) {
+    if ($TrustedPointer -or $V2Windows) {
         $env:CHRONOMORPH_NATIVE_PRESENT = '1'
         $env:CHRONOMORPH_NATIVE_TRACE = '1'
         $env:CHRONOMORPH_NATIVE_TRUSTED_POINTER = '1'
         if ($Epoch -ge 10) { $env:CHRONOMORPH_NATIVE_LAYOUT = '1' }
     }
-    Invoke-QualificationGate 'Native timing and edited render' { Invoke-Checked $launcher '--canary' $version 220 }
+    if ($V2Windows) { $env:CHRONOMORPH_NATIVE_V2_WINDOWS = '1' }
+    Invoke-QualificationGate 'Native timing and edited render' {
+        $deadline = if ($V2Windows) { 295 } else { 220 }
+        Invoke-Checked $launcher '--canary' $version $deadline
+    }
     Invoke-QualificationGate 'Standalone GPU AppContainer canary' { Invoke-Checked $launcher '--hd-sandbox-canary 0' $version 120 }
 } finally {
     if (!$LocalSmokeOnly) {

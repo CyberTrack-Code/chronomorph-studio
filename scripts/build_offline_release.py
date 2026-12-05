@@ -77,6 +77,22 @@ def wheel_inputs():
     return wheelhouse
 
 
+def workstation_abi(wheels):
+    catalog = json.loads((ROOT / 'release/wheels.json').read_bytes())
+    by_name = {entry['name']: entry for entry in catalog}
+    hardware = by_name['amd-torch-device-gfx1201']['workstation_abi']
+    names = ('amd-torch-device-gfx1201', 'amd-torchvision-device-gfx1201', 'rocm-sdk-core',
+             'rocm-sdk-device-gfx1201', 'rocm-sdk-libraries', 'torch', 'torchvision')
+    paths = {path.name: path for path in wheels}
+    for name in names:
+        entry = by_name[name]
+        path = paths.get(entry['file'])
+        if (path is None or digest(path) != entry['sha256'] or not path.name.endswith('-win_amd64.whl')
+                or hardware['rocm'] not in entry['version']):
+            raise ValueError('The AMD workstation wheel does not match its pinned compatibility record: ' + name)
+    return hardware
+
+
 def manifest_files(payload):
     for path in sorted(payload.rglob('*')):
         info = path.lstat()
@@ -88,6 +104,7 @@ def manifest_files(payload):
 
 def stage(args, out):
     wheels = wheel_inputs()
+    hardware = workstation_abi(wheels)
     verify(DEFAULT_ROOT)
     if not (args.webview / 'msedgewebview2.exe').is_file():
         raise ValueError('Pass the directory containing msedgewebview2.exe as --webview.')
@@ -95,13 +112,7 @@ def stage(args, out):
         raise ValueError('Use a new release directory under .runtime for the bundle.')
     out.mkdir(parents=True)
     payload = out / 'payload'
-    shutil.copytree(ROOT / '.next/standalone', payload,
-                    ignore=shutil.ignore_patterns('.env', '.env.*', '*.pem', '*.key', '__pycache__'))
-    for script in ('scripts/council.mjs', 'scripts/build_offline_release.py'):
-        (payload / script).unlink(missing_ok=True)
-    shutil.copytree(ROOT / '.next/static', payload / '.next/static')
     shutil.copytree(ROOT / '.next/workstation', payload / '.next/workstation')
-    shutil.copytree(ROOT / 'public', payload / 'public')
     shutil.copytree(args.native, payload, dirs_exist_ok=True, ignore=shutil.ignore_patterns('*.pdb'))
     for path in ('.next/workstation-host.mjs', 'scripts/decode.mjs', 'scripts/preview-matrix.mjs', 'requirements.lock'):
         copy(ROOT / path, payload / path)
@@ -119,13 +130,15 @@ def stage(args, out):
     for wheel in wheels:
         copy(wheel, payload / 'wheelhouse' / wheel.name)
     gpu = payload / '.runtime/hd-offline'
+    gpu.mkdir()
+    (gpu / 'workstation-abi.json').write_bytes((json.dumps(hardware, sort_keys=True) + '\n').encode('ascii'))
     interpreter = gpu / 'python'
     if digest(args.python) != '4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3':
         raise ValueError('The Windows x64 Python 3.12.10 embedded distribution hash differs.')
     with ZipFile(args.python) as archive:
         archive.extractall(interpreter)
     (interpreter / 'python312._pth').write_text('python312.zip\n.\nLib/site-packages\n..\nimport site\n', encoding='ascii')
-    for path in sorted((ROOT / 'renderer').glob('hd_*.py')) + [ROOT / 'renderer/math_core.py']:
+    for path in sorted((ROOT / 'renderer').glob('hd_*.py')) + [ROOT / 'renderer/math_core.py', ROOT / 'renderer/extrinsic_aging.py']:
         copy(path, gpu / 'renderer' / path.name)
     for asset in ASSETS:
         copy(DEFAULT_ROOT / asset.path, gpu / 'model-assets/workstation' / asset.path)

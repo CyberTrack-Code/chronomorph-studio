@@ -30,5 +30,13 @@ export default function modeSwitchAudit() {
     const lum = [luma(ink), luma(color)].sort((a, b) => a - b);
     return (lum[1] + 0.05) / (lum[0] + 0.05);
   }).sort((a, b) => a - b);
-  return { viewport: [innerWidth, innerHeight], options, gap, inset, overlap, contrast };
+  const environment = document.querySelector(".environment-fields");
+  const scenario = environment && [...environment.querySelectorAll("select, input, button")]
+    .filter(control => control.checkVisibility()).map(measure);
+  const scenarioOverlap = !!scenario?.some((first, i) => scenario.slice(i + 1).some(second =>
+    Math.max(first.left, second.left) < Math.min(first.right, second.right) &&
+    Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom)));
+  const scenarioInBounds = scenario?.every(control => control.left >= 0 && control.right <= innerWidth) ?? true;
+  return { viewport: [innerWidth, innerHeight], options, gap, inset, overlap, contrast,
+    scenarioControls: scenario?.length ?? 0, scenarioOverlap, scenarioInBounds };
 }

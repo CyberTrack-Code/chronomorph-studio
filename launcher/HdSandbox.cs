@@ -10,6 +10,7 @@ namespace ChronoMorph;
 
 internal sealed class HdSandbox : IDisposable
 {
+    private const int MaxRenderInput = 7 * 1024 * 1024 + 68 + 1024;
     private readonly DirectoryInfo root;
     private readonly FileSystemAccessRule readOnly;
     private readonly string cache;
@@ -166,18 +167,38 @@ internal sealed class HdSandbox : IDisposable
                 throw new InvalidOperationException("The restricted render worker did not run at BelowNormal priority.");
             Console.Error.WriteLine("trace restricted_worker_priority=BelowNormal");
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(150));
-            var input = MediaChild.Relay(Console.OpenStandardInput(), childInput, 7 * 1024 * 1024 + 1084,
+            var input = MediaChild.Relay(Console.OpenStandardInput(), childInput, MaxRenderInput,
                 deadline.Token, closeWriter: true);
             var completion = Task.WhenAll(
                 MediaChild.Relay(childOutput, Console.OpenStandardOutput(), 3 * 1024 * 1024 + 1, deadline.Token, closeWriter: false),
                 MediaChild.Relay(childError, Console.OpenStandardError(), 256 * 1024, deadline.Token, closeWriter: false),
                 process.WaitForExitAsync(deadline.Token));
-            if (await Task.WhenAny(input, completion).WaitAsync(deadline.Token) == input) await input;
-            await completion.WaitAsync(deadline.Token);
-            Console.Error.WriteLine("trace restricted_process_exit=0x" + process.ExitCode.ToString("X8", CultureInfo.InvariantCulture)
-                + " peak_committed_bytes=" + MediaChild.PeakProcessMemory(job).ToString(CultureInfo.InvariantCulture));
-            return process.ExitCode;
+            try
+            {
+                if (await Task.WhenAny(input, completion).WaitAsync(deadline.Token) == input)
+                {
+                    await input;
+                    if (!process.HasExited) process.Kill();
+                }
+                await completion.WaitAsync(deadline.Token);
+                Console.Error.WriteLine("trace restricted_process_exit=0x" + process.ExitCode.ToString("X8", CultureInfo.InvariantCulture)
+                    + " peak_committed_bytes=" + MediaChild.PeakProcessMemory(job).ToString(CultureInfo.InvariantCulture));
+                return process.ExitCode;
+            }
+            finally
+            {
+                if (!process.HasExited)
+                {
+                    try { process.Kill(); }
+                    catch (InvalidOperationException) when (process.HasExited) { }
+                    await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(4));
+                }
+            }
         }
-        finally { MediaChild.ReleaseJob(job); }
+        finally
+        {
+            MediaChild.ReleaseJob(job);
+            Console.Error.WriteLine("trace restricted_job_released");
+        }
     }
 }

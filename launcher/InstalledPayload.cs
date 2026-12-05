@@ -27,6 +27,7 @@ internal static class InstalledPayload
             throw new InvalidDataException("The installed release predates this launcher's verification policy.");
         var state = JsonSerializer.Deserialize<EpochState>(ReadSmall(Path.Combine(root, StateName), 4096), StateJson);
         var expected = Index(manifest.Files);
+        RequireWorkstationLayout(manifest, expected);
         var manifestHash = Convert.ToHexString(SHA256.HashData(proof.Bytes));
         if (state != new EpochState(manifest.Epoch, manifestHash, manifest.ContentRevision, ContentPolicy.PayloadDigest(manifest.Files)))
             throw new InvalidDataException("The installed epoch receipt does not match the signed manifest.");

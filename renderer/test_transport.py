@@ -1,6 +1,8 @@
 import datetime
 import http.client
 import ipaddress
+import io
+import json
 import os
 from pathlib import Path
 import socket
@@ -11,10 +13,58 @@ import tempfile
 import time
 import unittest
 
+import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+from renderer import hd_worker
+
+
+def test_cmh_wire_exact_boundaries():
+    fixture = Path(__file__).resolve().parents[1] / "tests/fixtures/extrinsic-v1.json"
+    wire = json.loads(fixture.read_bytes())["wire"]
+    old, new, old_rgb, new_rgb, old_depth, new_depth, boot, relay = wire
+    assert (hd_worker.HEADER.size, hd_worker.HEADER.size + hd_worker.SCENARIO.size) == (old, new)
+    assert (hd_worker.MAX_PACKET, hd_worker.BOOT_LIMIT, hd_worker.MAX_PACKET + hd_worker.BOOT_LIMIT) == (new_depth, boot, relay)
+    for version, rgb, depth in ((b"CMH1", old_rgb, old_depth), (b"CMH2", new_rgb, new_depth)):
+        for flags, length in ((0, rgb), (4, depth)):
+            header = hd_worker.HEADER.pack(version, 1024, 1024, 144, 1020, 1, flags, *[0] * 21)
+            if version == b"CMH2":
+                header += hd_worker.SCENARIO.pack(4, 1, 1000, -1000, 0)
+            assert hd_worker.frame_header(header, length)[5] == len(header)
+            for invalid, size in ((header[:-1], length), (header, length - 1), (header, length + 1)):
+                with pytest.raises(ValueError):
+                    hd_worker.frame_header(invalid, size)
+    prefix = json.dumps({"length": new_depth}).encode()
+    for length in (boot, boot + 1):
+        record = io.BytesIO(prefix.ljust(length - 1, b" ") + b"\n")
+        if length == boot:
+            assert hd_worker.read_boot(record)["length"] == new_depth
+        else:
+            with pytest.raises(ValueError):
+                hd_worker.read_boot(record)
+
+
+def test_cmh2_ingress_guards_and_owned_buffers(monkeypatch):
+    size = 68 + 6 * 128 ** 2
+    base = hd_worker.HEADER.pack(b"CMH2", 128, 128, 300, 600, 1, 0, *[0] * 21)
+    valid = hd_worker.SCENARIO.pack(4, 1, 1000, -1000, 0)
+    for scenario in ((5, 1, 0, 0, 0), (1, 0, 0, 0, 0), (1, 1, -32768, 0, 0),
+                     (1, 1, 0, 32767, 0), (1, 1, 0, 0, 1)):
+        with pytest.raises(ValueError):
+            hd_worker.frame_header(base + hd_worker.SCENARIO.pack(*scenario), size)
+    wipes = []
+    wipe = hd_worker.wipe_packet
+
+    def observe(buf):
+        wipe(buf)
+        wipes.append((len(buf), not any(buf)))
+
+    monkeypatch.setattr(hd_worker, "wipe_packet", observe)
+    with pytest.raises(ValueError):
+        hd_worker.read_frame(io.BytesIO(base + valid + b"secret sentinel"), size)
+    assert wipes == [(size, True), (68, True)]
 
 
 class TransportTest(unittest.TestCase):

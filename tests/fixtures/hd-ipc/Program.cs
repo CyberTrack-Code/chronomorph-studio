@@ -28,6 +28,13 @@ if (args.Contains("--hd-render"))
     output.Write(Encoding.ASCII.GetBytes(mode == "truncated" ? "ABCDEFGH" : "ABCDEFGHI"));
     if (mode == "overlong") output.WriteByte(0);
     Console.Error.WriteLine("""trace torch_final={"torchFinalAllocatedBytes":0,"torchFinalReservedBytes":0}""");
+    if (mode != "missing-audit")
+        Console.Error.WriteLine(mode == "dirty-audit"
+            ? """trace torch_exit={"torchFinalAllocatedBytes":128,"torchFinalReservedBytes":128}"""
+            : """trace torch_exit={"torchFinalAllocatedBytes":0,"torchFinalReservedBytes":0}""");
+    Console.Error.WriteLine("trace restricted_socket_attempts=0");
+    Console.Error.WriteLine("trace restricted_process_exit=0x00000000 peak_committed_bytes=4096");
+    if (mode != "unjoined") Console.Error.WriteLine("trace restricted_job_released");
     return 0;
 }
 return 2;

@@ -1,7 +1,10 @@
 import type { Point } from "./cranial-alignment";
 import type { MorphMesh } from "./workstation-mesh";
 import type { Edits } from "./workstation-controls";
-import { buildAtlases, compositorVertex, compositorFragment } from "./workstation-atlases";
+import { buildAtlases, compositorVertex, compositorFragment, smoothstep } from "./workstation-atlases";
+import { activeExtrinsic, composeExtrinsic, zeroExtrinsic, type Coefficients } from "./extrinsic-aging";
+
+export const previewSurfaceBudget = (6 + 2 + 1) * 1024 ** 2 * 4;
 
 const vertexCode = `#version 300 es
 in vec2 sourceUV;
@@ -24,6 +27,8 @@ uniform sampler2D portrait;
 uniform sampler2D skinAtlas;
 uniform sampler2D hairAtlas;
 uniform sampler2D normals;
+uniform sampler2D extrinsicAtlas;
+uniform vec4 scenario;
 uniform vec2 texel;
 uniform vec4 region;
 uniform vec4 skin;
@@ -40,6 +45,30 @@ vec3 srgb(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
 }
 vec3 lightAt(vec2 point) { return linearRGB(texture(portrait, point).rgb); }
+vec3 environment(vec3 B, float face, vec3 proxy) {
+  if (face == 0.0 || all(equal(scenario, vec4(0.0)))) return B;
+  ivec2 size = textureSize(extrinsicAtlas, 0);
+  ivec2 nearest = clamp(ivec2(floor(uv * vec2(size))), ivec2(0), size - 1);
+  if (texelFetch(extrinsicAtlas, nearest, 0).a == 0.0 || any(isnan(B)) || any(isinf(B))) return B;
+  vec3 fields = texture(extrinsicAtlas, uv).rgb;
+  float R = clamp((fields.r * 255.0 - 128.0) / 127.0, -1.0, 1.0);
+  vec3 n = normalize(proxy);
+  float H = pow(clamp(n.z + .18 * studio.y * n.x, 0.0, 1.0), 6.0);
+  B = clamp(B, 0.0, 1.0);
+  float L = dot(B, vec3(.2126,.7152,.0722));
+  vec3 delta = .055 * face * scenario.x * R * B
+    - .060 * face * scenario.y * fields.g * B * vec3(1.0,1.0,1.15)
+    + .030 * face * scenario.z * fields.b * L * vec3(1.0,-.24,-.565)
+    + .045 * face * scenario.w * H * (1.0 - B);
+  delta = clamp(delta, -.07, .07);
+  float gain = 1.0;
+  for (int i = 0; i < 3; i++) {
+    float room = delta[i] > 0.0 ? 1.0 - B[i] : B[i];
+    float magnitude = abs(delta[i]);
+    if (magnitude > room) gain = min(gain, room / magnitude);
+  }
+  return clamp(B + gain * delta, 0.0, 1.0);
+}
 void main() {
   vec3 source = texture(portrait, uv).rgb;
   if (neutral) { pixel = vec4(source, 1.0); return; }
@@ -75,6 +104,7 @@ void main() {
     rgb = mix(rgb, soft, (1.0 - hairSupport.b) * studio.x);
   }
   vec3 proxy = texture(normals, uv).rgb * 2.0 - 1.0;
+  rgb = environment(rgb, face, proxy);
   rgb *= whiteBalance * studio.w *
     (1.0 + studio.y * .35 * (proxy.x - .12 * proxy.z) * face);
   pixel = vec4(srgb(clamp(rgb, 0.0, 1.0)), 1.0);
@@ -129,6 +159,7 @@ function textureAt(gl: WebGL2RenderingContext, unit: number, width: number, heig
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
   return texture;
 }
@@ -159,6 +190,8 @@ export function createPortraitRenderer(canvas: HTMLCanvasElement, image: ImageDa
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.triangles, gl.STATIC_DRAW);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.disable(gl.DITHER);
   const region = faceRegion(points);
   const atlases = buildAtlases(image, region, points, hairOutline);
   const textures = [textureAt(gl, 0, width, height, image.data)];
@@ -166,7 +199,7 @@ export function createPortraitRenderer(canvas: HTMLCanvasElement, image: ImageDa
     textures.push(textureAt(gl, index + 1, width, height, atlas));
     atlas.fill(0);
   }
-  const work = textureAt(gl, 4, width, height, null);
+  const work = textureAt(gl, 5, width, height, null);
   const surface = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, surface);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, work, 0);
@@ -176,20 +209,23 @@ export function createPortraitRenderer(canvas: HTMLCanvasElement, image: ImageDa
   const presentation = location("presentation"), skin = location("skin"), hair = location("hair");
   const studio = location("studio"), neutral = location("neutral");
   const balance = location("whiteBalance");
+  const scenario = location("scenario");
   gl.uniform2f(location("texel"), 1 / width, 1 / height);
   gl.uniform4f(location("region"), ...region);
   gl.uniform1f(location("aspect"), width / height);
-  for (const [unit, name] of ["portrait", "skinAtlas", "hairAtlas", "normals"].entries()) gl.uniform1i(location(name), unit);
+  for (const [unit, name] of ["portrait", "skinAtlas", "hairAtlas", "normals", "extrinsicAtlas"].entries())
+    gl.uniform1i(location(name), unit);
   gl.useProgram(compositor);
   const wholeFrame = gl.getUniformLocation(compositor, "wholeFrame");
   const exact = gl.getUniformLocation(compositor, "exact");
   gl.uniform1i(gl.getUniformLocation(compositor, "canonical"), 0);
-  gl.uniform1i(gl.getUniformLocation(compositor, "edited"), 4);
+  gl.uniform1i(gl.getUniformLocation(compositor, "edited"), 5);
   gl.uniform4f(gl.getUniformLocation(compositor, "seam"),
     region[0], region[1] - .13 * region[3], 1.15 * region[2], 1.53 * region[3]);
   return {
-    paint(positions: Float32Array, values: Edits, age: { wrinkle: number; gray: number }, exactSource: boolean) {
-      gl.activeTexture(gl.TEXTURE4);
+    paint(positions: Float32Array, values: Edits, age: { wrinkle: number; gray: number }, exactSource: boolean,
+      q: Coefficients = zeroExtrinsic) {
+      gl.activeTexture(gl.TEXTURE5);
       if (!exactSource) {
         gl.useProgram(program);
         gl.bindVertexArray(vao);
@@ -202,6 +238,7 @@ export function createPortraitRenderer(canvas: HTMLCanvasElement, image: ImageDa
         gl.uniform3f(hair, age.gray, values.density / 1000, values.styling / 1000);
         gl.uniform3f(balance, ...colorBalance(values.whiteBalance));
         gl.uniform4f(studio, values.blur / 1000, Math.sin(values.light * Math.PI / 4000), 0, 2 ** (values.exposure / 1000));
+        gl.uniform4f(scenario, q[0] / 32767, q[1] / 32767, q[2] / 32767, q[3] / 32767);
         gl.uniform1i(neutral, 0);
         gl.clearColor(0, 0, 0, 1);
         gl.clear(gl.COLOR_BUFFER_BIT);
@@ -253,22 +290,23 @@ export function createPortraitRenderer(canvas: HTMLCanvasElement, image: ImageDa
       gl.deleteVertexArray(vao);
       gl.deleteProgram(program);
       gl.deleteProgram(compositor);
+      gl.finish();
     },
   };
 }
 
 const rgbWeights = [.2126, .7152, .0722];
-const rgbLinear = Float32Array.from({ length: 256 }, (_, i) => {
-  const value = i / 255;
-  return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
-});
+const linear = (value: number) => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+const srgb = (value: number) => 255 * (value <= .0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - .055);
 const unitInterval = (number: number) => Math.min(1, Math.max(0, number));
 
-function paintCanvasMaterials(image: ImageData, graded: ImageData, atlases: ReturnType<typeof buildAtlases>,
-  edits: Edits, age: { wrinkle: number; gray: number }) {
+function canvasMaterial(image: ImageData, atlases: ReturnType<typeof buildAtlases>,
+  edits: Edits, age: { wrinkle: number; gray: number }, q: Coefficients) {
   const { width, height, data } = image;
-  const [skinAtlas, hairAtlas, normals] = atlases;
-  const blur = edits.blur / 1000, blurRadius = Math.round(blur * 6);
+  const [skinAtlas, hairAtlas, normals, scenarioAtlas] = atlases;
+  const scenarioActive = activeExtrinsic(q);
+  const gains: Coefficients = [q[0] / 32767, q[1] / 32767, q[2] / 32767, q[3] / 32767];
+  const blur = edits.blur / 1000, blurRadius = blur * 6;
   const exposure = 2 ** (edits.exposure / 1000), azimuth = Math.sin(edits.light * Math.PI / 4000);
   const balance = colorBalance(edits.whiteBalance);
   const gaussian = [-2, -1, 0, 1, 2].flatMap(y => [-2, -1, 0, 1, 2].map(x => ({
@@ -276,102 +314,133 @@ function paintCanvasMaterials(image: ImageData, graded: ImageData, atlases: Retu
   })));
   const gaussianSum = gaussian.reduce((sum, tap) => sum + tap.weight, 0);
   const pigment = [.2, -.1, -.14];
-  const sample = (x: number, y: number, channel: number) =>
-    rgbLinear[data[(Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x))) * 4 + channel]];
-  const material = [0, 0, 0], finer = [0, 0, 0];
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4;
-      const face = skinAtlas[i] / 255, crease = skinAtlas[i + 1] / 255, pigmentMask = skinAtlas[i + 2] / 255;
-      const hotspot = skinAtlas[i + 3] / 255;
-      const tint = (data[i] - .5 * (data[i + 1] + data[i + 2])) / 255;
-      const hairMask = hairAtlas[i] / 255;
-      const foreground = hairAtlas[i + 2] / 255;
-      const shade = 1 + azimuth * .35 * ((normals[i] / 127.5 - 1) - .12 * (normals[i + 2] / 127.5 - 1)) * face;
-      let gray = 0;
-      for (let channel = 0; channel < 3; channel++) {
-        const initial = rgbLinear[data[i + channel]];
-        const fine = initial - .25 * (sample(x + 1, y, channel) + sample(x - 1, y, channel) +
-          sample(x, y + 1, channel) + sample(x, y - 1, channel));
-        const coarse = initial - .25 * (sample(x + 3, y, channel) + sample(x - 3, y, channel) +
-          sample(x, y + 3, channel) + sample(x, y - 3, channel));
-        material[channel] = initial + edits.texture / 1000 * .7 * face * fine + age.wrinkle * .9 * crease * coarse +
-          edits.pigment / 1000 * tint * pigment[channel] * pigmentMask + edits.sheen / 1000 * .075 * hotspot;
-        finer[channel] = fine;
-        gray += material[channel] * rgbWeights[channel];
-      }
-      for (let channel = 0; channel < 3; channel++) {
-        let color = material[channel] + hairMask * (age.gray * (gray - material[channel] + .16) -
-          .085 * edits.density / 1000) + hairAtlas[i + 1] / 255 * .22 * edits.styling / 1000 * finer[channel];
-        if (blurRadius > 0 && foreground < 1) {
-          const amount = (1 - foreground) * blur;
-          let softened = 0;
-          for (const tap of gaussian) softened += tap.weight * sample(x + tap.x, y + tap.y, channel);
-          softened /= gaussianSum;
-          color = color * (1 - amount) + softened * amount;
-        }
-        color = unitInterval(color * balance[channel] * exposure * shade);
-        graded.data[i + channel] = 255 * (color <= .0031308 ? color * 12.92 : 1.055 * color ** (1 / 2.4) - .055);
-      }
-      graded.data[i + 3] = 255;
+  const sample = (bytes: Uint8Array | Uint8ClampedArray, x: number, y: number, channel: number) => {
+    x = Math.max(0, Math.min(width - 1, x));
+    y = Math.max(0, Math.min(height - 1, y));
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const x1 = Math.min(x0 + 1, width - 1), y1 = Math.min(y0 + 1, height - 1);
+    const a = bytes[4 * (y0 * width + x0) + channel], b = bytes[4 * (y0 * width + x1) + channel];
+    const c = bytes[4 * (y1 * width + x0) + channel], d = bytes[4 * (y1 * width + x1) + channel];
+    const t = x - x0, s = y - y0;
+    return ((a + (b - a) * t) * (1 - s) + (c + (d - c) * t) * s) / 255;
+  };
+  const lightAt = (x: number, y: number, channel: number) => linear(sample(data, x, y, channel));
+  const material = [0, 0, 0], finer = [0, 0, 0], rgb = [0, 0, 0], delta = [0, 0, 0], source = [0, 0, 0];
+  return (x: number, y: number, output: Uint8ClampedArray, i: number) => {
+    const face = sample(skinAtlas, x, y, 0), crease = sample(skinAtlas, x, y, 1);
+    const pigmentMask = sample(skinAtlas, x, y, 2), hotspot = sample(skinAtlas, x, y, 3);
+    const hairMask = sample(hairAtlas, x, y, 0), styledHair = sample(hairAtlas, x, y, 1);
+    const foreground = sample(hairAtlas, x, y, 2);
+    const nx = sample(normals, x, y, 0) * 2 - 1, nz = sample(normals, x, y, 2) * 2 - 1;
+    const shade = 1 + azimuth * .35 * (nx - .12 * nz) * face;
+    for (let channel = 0; channel < 3; channel++) source[channel] = sample(data, x, y, channel);
+    const tint = source[0] - .5 * (source[1] + source[2]);
+    let gray = 0;
+    for (let channel = 0; channel < 3; channel++) {
+      const initial = linear(source[channel]);
+      const fine = !edits.texture && !edits.styling ? 0 : initial - .25 * (
+        lightAt(x + 1, y, channel) + lightAt(x - 1, y, channel) + lightAt(x, y + 1, channel) + lightAt(x, y - 1, channel));
+      const coarse = !age.wrinkle ? 0 : initial - .25 * (
+        lightAt(x + 3, y, channel) + lightAt(x - 3, y, channel) + lightAt(x, y + 3, channel) + lightAt(x, y - 3, channel));
+      material[channel] = initial + edits.texture / 1000 * .7 * face * fine + age.wrinkle * .9 * crease * coarse +
+        edits.pigment / 1000 * tint * pigment[channel] * pigmentMask + edits.sheen / 1000 * .075 * hotspot;
+      finer[channel] = fine;
+      gray += material[channel] * rgbWeights[channel];
     }
-  }
+    for (let channel = 0; channel < 3; channel++) {
+      let color = material[channel] + hairMask * (age.gray * (gray - material[channel] + .16) -
+        .085 * edits.density / 1000) + styledHair * .22 * edits.styling / 1000 * finer[channel];
+      if (blurRadius > 0 && foreground < 1) {
+        const amount = (1 - foreground) * blur;
+        let softened = 0;
+        for (const tap of gaussian) softened += tap.weight * lightAt(x + tap.x, y + tap.y, channel);
+        color = color * (1 - amount) + softened / gaussianSum * amount;
+      }
+      rgb[channel] = color;
+    }
+    if (scenarioActive) {
+      const nearestX = Math.max(0, Math.min(width - 1, Math.floor(x + .5)));
+      const nearestY = Math.max(0, Math.min(height - 1, Math.floor(y + .5)));
+      if (scenarioAtlas[(nearestY * width + nearestX) * 4 + 3]) {
+        composeExtrinsic(rgb, gains, face, (sample(scenarioAtlas, x, y, 0) * 255 - 128) / 127,
+          sample(scenarioAtlas, x, y, 1), sample(scenarioAtlas, x, y, 2),
+          nx, sample(normals, x, y, 1) * 2 - 1, nz, azimuth, delta);
+      }
+    }
+    for (let channel = 0; channel < 3; channel++)
+      output[i + channel] = srgb(unitInterval(rgb[channel] * balance[channel] * exposure * shade));
+    output[i + 3] = 255;
+  };
 }
 
 export function createCanvasPortraitRenderer(canvas: HTMLCanvasElement, image: ImageData, mesh: MorphMesh, landmarks: readonly Point[],
   hairOutline?: readonly Point[]) {
-  const source = document.createElement("canvas");
   const { width, height } = image;
-  source.width = canvas.width = width;
-  source.height = canvas.height = height;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext("2d", { alpha: false });
-  const original = source.getContext("2d", { alpha: false });
-  if (!context || !original) throw Error("Canvas2D is unavailable.");
+  if (!context) throw Error("Canvas2D is unavailable.");
   const graded = new ImageData(width, height);
-  const atlases = buildAtlases(image, faceRegion(landmarks), landmarks, hairOutline);
+  const region = faceRegion(landmarks);
+  const atlases = buildAtlases(image, region, landmarks, hairOutline);
+  const screen = new Float64Array(mesh.source.length);
   return {
-    paint(positions: Float32Array, values: Edits, age: { wrinkle: number; gray: number }, exactSource: boolean) {
+    paint(positions: Float32Array, values: Edits, age: { wrinkle: number; gray: number }, exactSource: boolean,
+      q: Coefficients = zeroExtrinsic) {
       if (exactSource) { context.putImageData(image, 0, 0); return; }
-      paintCanvasMaterials(image, graded, atlases, values, age);
-      original.putImageData(graded, 0, 0);
-      context.clearRect(0, 0, width, height);
-      context.save();
-      context.translate(width / 2, height / 2);
-      context.rotate(values.roll * Math.PI / 18000);
+      const shade = canvasMaterial(image, atlases, values, age, q);
+      const output = graded.data;
+      output.fill(0);
+      const angle = values.roll * Math.PI / 18000;
       const zoom = 2 ** (values.framing / 2000);
-      context.scale(zoom, zoom);
-      context.translate(-width / 2, -height / 2);
+      const cos = Math.cos(angle) * zoom, sin = Math.sin(angle) * zoom;
+      for (let i = 0; i < positions.length; i += 2) {
+        const x = (positions[i] - .5) * width, y = (positions[i + 1] - .5) * height;
+        screen[i] = cos * x - sin * y + width / 2;
+        screen[i + 1] = sin * x + cos * y + height / 2;
+      }
       const { triangles, source: points } = mesh;
       for (let triangle = 0; triangle < triangles.length; triangle += 3) {
         const a = 2 * triangles[triangle], b = 2 * triangles[triangle + 1], c = 2 * triangles[triangle + 2];
-        const dx1 = (points[b] - points[a]) * width, dx2 = (points[c] - points[a]) * width;
-        const dy1 = (points[b + 1] - points[a + 1]) * height, dy2 = (points[c + 1] - points[a + 1]) * height;
-        const ix1 = (positions[b] - positions[a]) * width, ix2 = (positions[c] - positions[a]) * width;
-        const iy1 = (positions[b + 1] - positions[a + 1]) * height, iy2 = (positions[c + 1] - positions[a + 1]) * height;
+        const ax = screen[a], ay = screen[a + 1], bx = screen[b], by = screen[b + 1], cx = screen[c], cy = screen[c + 1];
+        const dx1 = bx - ax, dx2 = cx - ax, dy1 = by - ay, dy2 = cy - ay;
         const det = dx1 * dy2 - dx2 * dy1;
         if (Math.abs(det) < 1e-8) continue;
-        const m00 = (ix1 * dy2 - ix2 * dy1) / det, m01 = (ix2 * dx1 - ix1 * dx2) / det;
-        const m10 = (iy1 * dy2 - iy2 * dy1) / det, m11 = (iy2 * dx1 - iy1 * dx2) / det;
-        context.save();
-        context.beginPath();
-        context.moveTo(positions[a] * width, positions[a + 1] * height);
-        context.lineTo(positions[b] * width, positions[b + 1] * height);
-        context.lineTo(positions[c] * width, positions[c + 1] * height);
-        context.closePath();
-        context.clip();
-        context.transform(m00, m10, m01, m11,
-          positions[a] * width - m00 * points[a] * width - m01 * points[a + 1] * height,
-          positions[a + 1] * height - m10 * points[a] * width - m11 * points[a + 1] * height);
-        context.drawImage(source, 0, 0);
-        context.restore();
+        const minX = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - .5));
+        const maxX = Math.min(width - 1, Math.floor(Math.max(ax, bx, cx) - .5));
+        const minY = Math.max(0, Math.ceil(Math.min(ay, by, cy) - .5));
+        const maxY = Math.min(height - 1, Math.floor(Math.max(ay, by, cy) - .5));
+        const ua = points[a], ub = points[b] - ua, uc = points[c] - ua;
+        const va = points[a + 1], vb = points[b + 1] - va, vc = points[c + 1] - va;
+        for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+          const px = x + .5 - ax, py = y + .5 - ay;
+          const bWeight = (px * dy2 - py * dx2) / det;
+          const cWeight = (py * dx1 - px * dy1) / det;
+          if (bWeight < -1e-10 || cWeight < -1e-10 || bWeight + cWeight > 1 + 1e-10) continue;
+          shade((ua + ub * bWeight + uc * cWeight) * width - .5,
+            (va + vb * bWeight + vc * cWeight) * height - .5, output, 4 * (y * width + x));
+        }
       }
-      context.restore();
+      const wholeFrame = values.blur || values.roll || values.framing || values.light || values.whiteBalance || values.exposure;
+      const [cx, cy, rx, ry] = region;
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const i = 4 * (y * width + x);
+        const support = wholeFrame ? 1 : 1 - smoothstep(1, 1.21,
+          Math.hypot(((x + .5) / width - cx) / (1.15 * rx), ((y + .5) / height - cy + .13 * ry) / (1.53 * ry)));
+        for (let channel = 0; channel < 3; channel++) {
+          if (support === 0) output[i + channel] = image.data[i + channel];
+          else if (support !== 1) output[i + channel] = srgb(linear(image.data[i + channel] / 255) * (1 - support) +
+            linear(output[i + channel] / 255) * support);
+        }
+        output[i + 3] = 255;
+      }
+      context.putImageData(graded, 0, 0);
     },
     capture() { return context.getImageData(0, 0, width, height); },
     dispose() {
       context.clearRect(0, 0, width, height);
-      source.width = 1;
       graded.data.fill(0);
+      screen.fill(0);
       for (const atlas of atlases) atlas.fill(0);
     },
   };

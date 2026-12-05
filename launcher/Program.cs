@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.ComponentModel;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Web.WebView2.Core;
@@ -273,18 +275,28 @@ internal sealed partial class StudioWindow : Form
         server.BeginErrorReadLine();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         deadline.CancelAfter(TimeSpan.FromSeconds(10));
-        string message = await server.StandardOutput.ReadLineAsync(deadline.Token)
-            ?? throw new InvalidOperationException("The private server could not open its bootstrap pipe.");
-        using var decoded = JsonDocument.Parse(message);
-        var body = decoded.RootElement;
-        string? origin = body.GetProperty("origin").GetString();
-        if (origin is null || !LoopbackOrigin().IsMatch(origin) ||
-            !Uri.TryCreate(origin, UriKind.Absolute, out page) || page.Port is < 1 or > 65535 ||
-            !Proof().IsMatch(body.GetProperty("bearer").GetString() ?? "") ||
-            !Proof().IsMatch(body.GetProperty("csrf").GetString() ?? ""))
-            throw new InvalidOperationException("The private server supplied an invalid bootstrap record.");
-        if (canary) canaryProofs = [body.GetProperty("bearer").GetString()!, body.GetProperty("csrf").GetString()!];
-        bootstrap = message;
+        byte[] authority = RandomNumberGenerator.GetBytes(32);
+        try
+        {
+            await server.StandardInput.BaseStream.WriteAsync(authority, deadline.Token);
+            await server.StandardInput.BaseStream.FlushAsync(deadline.Token);
+            string message = await server.StandardOutput.ReadLineAsync(deadline.Token)
+                ?? throw new InvalidOperationException("The private server could not open its bootstrap pipe.");
+            using var decoded = JsonDocument.Parse(message);
+            var body = decoded.RootElement;
+            string? origin = body.GetProperty("origin").GetString();
+            string? bearer = body.GetProperty("bearer").GetString(), csrf = body.GetProperty("csrf").GetString();
+            if (origin is null || !LoopbackOrigin().IsMatch(origin) ||
+                !Uri.TryCreate(origin, UriKind.Absolute, out page) || page.Port is < 1 or > 65535 ||
+                !body.TryGetProperty("boot", out var boot) ||
+                !string.Equals(boot.GetString(), Convert.ToHexStringLower(HMACSHA256.HashData(authority, Encoding.ASCII.GetBytes(origin))),
+                    StringComparison.Ordinal) ||
+                !Proof().IsMatch(bearer ?? "") || !Proof().IsMatch(csrf ?? ""))
+                throw new InvalidOperationException("The private server supplied an invalid bootstrap record.");
+            if (canary) canaryProofs = [bearer!, csrf!];
+            bootstrap = JsonSerializer.Serialize(new { origin, bearer, csrf });
+        }
+        finally { CryptographicOperations.ZeroMemory(authority); }
     }
 
     private void Configure(CoreWebView2Environment environment)
@@ -514,10 +526,13 @@ internal sealed partial class StudioWindow : Form
     {
         bool recordPresentation = Environment.GetEnvironmentVariable("CHRONOMORPH_NATIVE_TRACE") == "1";
         bool trustedPointer = Environment.GetEnvironmentVariable("CHRONOMORPH_NATIVE_TRUSTED_POINTER") == "1";
+        bool scenarioWindows = Environment.GetEnvironmentVariable("CHRONOMORPH_NATIVE_V2_WINDOWS") == "1";
         bool maximumBlur = Environment.GetEnvironmentVariable("CHRONOMORPH_NATIVE_MAXIMUM_BLUR") == "1";
         if (trustedPointer && (!recordPresentation || run != 0 ||
             Environment.GetEnvironmentVariable("CHRONOMORPH_NATIVE_PRESENT") != "1"))
             throw new InvalidOperationException("The trusted pointer diagnostic needs one visible traced edited canary.");
+        if (scenarioWindows && !trustedPointer)
+            throw new InvalidOperationException("The v2 windows require the visible trusted pointer diagnostic.");
         if (Environment.GetEnvironmentVariable("CHRONOMORPH_NATIVE_FLAT") == "1")
         {
             await web.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia", """
@@ -528,6 +543,7 @@ internal sealed partial class StudioWindow : Form
         bool presentationSaved = false;
         bool presentationInputReady = false;
         bool presentationFinished = !recordPresentation;
+        PointerWindow? concurrent = null;
         string edit = $$"""
             (() => {
                 const wrinkles = document.getElementById("tick-wrinkles");
@@ -550,6 +566,26 @@ internal sealed partial class StudioWindow : Form
             })()
             """;
         if (await web.ExecuteScriptAsync(edit) != "true") return false;
+        if (scenarioWindows)
+        {
+            if (await web.ExecuteScriptAsync("""
+                (() => {
+                    const group = document.querySelector('.environment-fields')?.closest('details');
+                    const age = document.getElementById('target-age');
+                    const climate = group?.querySelector('select');
+                    if (!group || !age || !climate) return false;
+                    group.open = true;
+                    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(climate, '4');
+                    climate.dispatchEvent(new Event('change', {bubbles: true}));
+                    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(age, '660');
+                    age.dispatchEvent(new Event('input', {bubbles: true}));
+                    return true;
+                })()
+                """) != "true") return false;
+            await StartPresentationTrace(web);
+            var idle = await ReplayTrustedPointer(web, scenario: true);
+            await SavePresentationTrace(web, run, trustedPointer, "idle", idle);
+        }
         const string submit = """
             (() => {
                 const caption = document.querySelector(".hd-result figcaption");
@@ -650,13 +686,9 @@ internal sealed partial class StudioWindow : Form
                             Console.Error.WriteLine($"Native WebView2 {kind} priority High ({entries.Count})");
                         }
                     }
-                    await web.CallDevToolsProtocolMethodAsync("Tracing.start", """
-                        {"transferMode":"ReturnAsStream","streamFormat":"json","streamCompression":"gzip","traceConfig":{
-                          "includedCategories":["cc","benchmark","viz","latencyInfo","input","blink.user_timing"],
-                          "traceBufferSizeInKb":131072}}
-                        """);
+                    await StartPresentationTrace(web);
                     presentationTimer.Start();
-                    if (trustedPointer) await ReplayTrustedPointer(web);
+                    if (trustedPointer) concurrent = await ReplayTrustedPointer(web, scenarioWindows, requireHd: scenarioWindows);
                     presentationInputReady = true;
                 }
                 catch (Exception error) when (error is not OperationCanceledException)
@@ -668,7 +700,11 @@ internal sealed partial class StudioWindow : Form
             if (presentationTimer.Elapsed >= TimeSpan.FromSeconds(12) && !presentationFinished)
             {
                 presentationFinished = true;
-                try { await SavePresentationTrace(web, run, trustedPointer); presentationSaved = presentationInputReady; }
+                try
+                {
+                    await SavePresentationTrace(web, run, trustedPointer, scenarioWindows ? "concurrent-hd" : null, concurrent);
+                    presentationSaved = presentationInputReady;
+                }
                 catch (Exception error) { Console.Error.WriteLine("Native compositor trace " + error.Message); }
             }
             string row = await web.ExecuteScriptAsync(outcome);
@@ -684,11 +720,13 @@ internal sealed partial class StudioWindow : Form
                 bool steadyScrub = scrubP95 is > 0 and <= 33.4;
                 bool noStalls = run == 0 || result.RootElement.GetProperty("scrubGaps").GetArrayLength() == 0;
                 bool visibleDetail = result.RootElement.GetProperty("tonalRange").GetInt32() >= 32;
-                bool pointerDelivered = !trustedPointer || result.RootElement.GetProperty("trustedInputs").GetInt32() >= 900;
+                bool pointerDelivered = !trustedPointer || (scenarioWindows
+                    ? concurrent is not null && concurrent.Trusted >= 3564
+                    : result.RootElement.GetProperty("trustedInputs").GetInt32() >= 900);
                 bool timingPassed = frames > 0 && workP95 < 16 && steadyScrub && noStalls && pointerDelivered
                     && (!recordPresentation || presentationSaved);
                 bool renderPassed = caption.StartsWith("Generated HD illustration", StringComparison.Ordinal)
-                    && peak is > 0 and <= 12_200 && visibleDetail && !canaryGpuRestarted;
+                    && peak > 0 && peak <= (scenarioWindows ? 13_500 : 12_200) && visibleDetail && !canaryGpuRestarted;
                 if (trustedPointer) Console.Error.WriteLine($"Native qualification timing: {(timingPassed ? "PASS" : "FAIL")}");
                 if (maximumBlur) Console.Error.WriteLine($"Native qualification max-blur ROCm: {(renderPassed ? "PASS" : "FAIL")}");
                 return timingPassed && renderPassed;
@@ -698,11 +736,21 @@ internal sealed partial class StudioWindow : Form
         return false;
     }
 
-    private async Task ReplayTrustedPointer(CoreWebView2 web)
+    private sealed record PointerWindow(int Scheduled, int Dispatched, int Trusted, double WorkP95, bool HdActive);
+
+    private static Task<string> StartPresentationTrace(CoreWebView2 web) =>
+        web.CallDevToolsProtocolMethodAsync("Tracing.start", """
+            {"transferMode":"ReturnAsStream","streamFormat":"json","streamCompression":"gzip","traceConfig":{
+              "includedCategories":["cc","benchmark","viz","latencyInfo","input","blink.user_timing"],
+              "traceBufferSizeInKb":131072}}
+            """);
+
+    private async Task<PointerWindow?> ReplayTrustedPointer(CoreWebView2 web, bool scenario = false, bool requireHd = false)
     {
-        using var rect = JsonDocument.Parse(await web.ExecuteScriptAsync("""
+        string sliderId = scenario ? "habit-uv" : "tick-cheek";
+        using var rect = JsonDocument.Parse(await web.ExecuteScriptAsync($$"""
             (() => {
-                const slider = document.getElementById("tick-cheek");
+                const slider = document.getElementById("{{sliderId}}");
                 slider.scrollIntoView({ block: "nearest" });
                 const box = slider.getBoundingClientRect();
                 return { left: box.left, width: box.width, middle: box.top + box.height / 2 };
@@ -717,6 +765,7 @@ internal sealed partial class StudioWindow : Form
             "Input.dispatchMouseEvent", JsonSerializer.Serialize(new { type, x, y, button = "left", buttons, clickCount }));
         double point = left + width / 2;
         await Send("mousePressed", point, 1, 1);
+        int dispatched = 0;
         try
         {
             // Keep dragging across the measurement boundary, with the same
@@ -725,7 +774,37 @@ internal sealed partial class StudioWindow : Form
             await web.CallDevToolsProtocolMethodAsync("Runtime.evaluate", """
                 {"expression":"performance.mark('chronomorph-pointer-measurement-start')"}
                 """);
-            await DragFor(TimeSpan.FromSeconds(17));
+            if (scenario)
+            {
+                await web.ExecuteScriptAsync("""
+                    (() => {
+                        performance.clearMeasures('studio-frame-work');
+                        window.studioFrameProbe = true;
+                        window.chronomorphScenarioTrusted = 0;
+                        window.chronomorphScenarioListener = event => {
+                            if (event.isTrusted) window.chronomorphScenarioTrusted++;
+                        };
+                        document.getElementById('habit-uv').addEventListener('input', window.chronomorphScenarioListener);
+                    })()
+                    """);
+                var measurement = Stopwatch.StartNew();
+                for (int slot = 0; slot < 3600 && !closing; slot++)
+                {
+                    double due = slot * (1000d / 60);
+                    while (measurement.Elapsed.TotalMilliseconds < due)
+                        await Task.Delay(1, lifetime.Token);
+                    if (measurement.Elapsed.TotalMilliseconds >= due + 1000d / 60) continue;
+                    point = left + width * (.17 + .66 * ((slot * 53 % 127) / 126d));
+                    await Send("mouseMoved", point, 1, 0);
+                    dispatched++;
+                }
+                while (measurement.Elapsed.TotalSeconds < 60)
+                    await Task.Delay(1, lifetime.Token);
+                await web.CallDevToolsProtocolMethodAsync("Runtime.evaluate", """
+                    {"expression":"performance.mark('chronomorph-pointer-measurement-end')"}
+                    """);
+            }
+            else await DragFor(TimeSpan.FromSeconds(17));
 
             async Task DragFor(TimeSpan duration)
             {
@@ -744,9 +823,22 @@ internal sealed partial class StudioWindow : Form
         }
         // Leave time for display feedback from the last measured input.
         await Task.Delay(50, lifetime.Token);
+        if (!scenario) return null;
+        using var diagnostics = JsonDocument.Parse(await web.ExecuteScriptAsync("""
+            (() => {
+                document.getElementById('habit-uv').removeEventListener('input', window.chronomorphScenarioListener);
+                const work = performance.getEntriesByName('studio-frame-work').map(sample => sample.duration).sort((a,b) => a-b);
+                return { trusted: window.chronomorphScenarioTrusted, workP95: work[Math.ceil(work.length * .95) - 1] ?? 0,
+                    hdActive: [...document.querySelectorAll('button')].some(button => button.textContent === 'Cancel HD') };
+            })()
+            """));
+        return new(3600, dispatched, diagnostics.RootElement.GetProperty("trusted").GetInt32(),
+            diagnostics.RootElement.GetProperty("workP95").GetDouble(),
+            !requireHd || diagnostics.RootElement.GetProperty("hdActive").GetBoolean());
     }
 
-    private async Task SavePresentationTrace(CoreWebView2 web, int run, bool trustedPointer)
+    private async Task SavePresentationTrace(CoreWebView2 web, int run, bool trustedPointer,
+        string? scenarioPhase = null, PointerWindow? window = null)
     {
         var receiver = web.GetDevToolsProtocolEventReceiver("Tracing.tracingComplete");
         var completed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -762,7 +854,8 @@ internal sealed partial class StudioWindow : Form
                 throw new InvalidOperationException("The compositor trace lost events.");
             string stream = description.GetProperty("stream").GetString()!;
             string folder = QualificationOutput();
-            string tracePath = Path.Combine(folder, trustedPointer ? "native-trusted-compositor.json.gz" : run == 0
+            string tracePath = Path.Combine(folder, scenarioPhase is not null ? $"v2-{scenarioPhase}-compositor.json.gz" :
+                trustedPointer ? "native-trusted-compositor.json.gz" : run == 0
                 ? "native-compositor-trace.json.gz"
                 : $"native-soak-compositor-{run:D2}.json.gz");
             try
@@ -795,7 +888,9 @@ internal sealed partial class StudioWindow : Form
             if (!contents.RootElement.GetProperty("traceEvents").EnumerateArray().Any(entry =>
                 entry.GetProperty("name").GetString() is "PipelineReporter" or "SubmitCompositorFrameToPresentationCompositorFrame"))
                 throw new InvalidOperationException("The compositor trace contained no frame timing events.");
-            if (trustedPointer) CheckTrustedPointerTrace(contents.RootElement.GetProperty("traceEvents"));
+            if (scenarioPhase is not null && window is null)
+                throw new InvalidOperationException("The v2 measurement window did not finish.");
+            if (trustedPointer) CheckTrustedPointerTrace(contents.RootElement.GetProperty("traceEvents"), scenarioPhase, window);
         }
         finally { receiver.DevToolsProtocolEventReceived -= OnComplete; }
     }
@@ -809,10 +904,12 @@ internal sealed partial class StudioWindow : Form
         return folder;
     }
 
-    private static void CheckTrustedPointerTrace(JsonElement events)
+    private void CheckTrustedPointerTrace(JsonElement events, string? scenarioPhase, PointerWindow? window)
     {
         long boundary = events.EnumerateArray().Single(entry =>
             entry.GetProperty("name").GetString() == "chronomorph-pointer-measurement-start").GetProperty("ts").GetInt64();
+        long end = window is null ? long.MaxValue : events.EnumerateArray().Single(entry =>
+            entry.GetProperty("name").GetString() == "chronomorph-pointer-measurement-end").GetProperty("ts").GetInt64();
         var started = new Dictionary<(int Process, int Thread, string Id), long>();
         var durations = new List<double>();
         var warmup = new List<double>();
@@ -838,9 +935,31 @@ internal sealed partial class StudioWindow : Form
                     started.Add(key, timestamp);
                     break;
                 case "e" when started.Remove(key, out long beginning):
-                    (beginning < boundary ? warmup : durations).Add((timestamp - beginning) / 1000d);
+                    if (beginning < end) (beginning < boundary ? warmup : durations).Add((timestamp - beginning) / 1000d);
                     break;
             }
+        }
+        if (window is not null)
+        {
+            durations.Sort();
+            double Quantile(double p) => durations.Count == 0 ? double.PositiveInfinity : durations[(int)Math.Ceiling(p * durations.Count) - 1];
+            double p95WithDrops = durations.Count < Math.Ceiling(.95 * window.Scheduled)
+                ? double.PositiveInfinity : durations[(int)Math.Ceiling(.95 * window.Scheduled) - 1];
+            int paired = Math.Min(durations.Count, Math.Min(window.Dispatched, window.Trusted));
+            uint? refresh = DisplayRefresh.ForScreen(Screen.FromControl(this));
+            Console.Error.WriteLine("Native v2 scenario presentation " + JsonSerializer.Serialize(new
+            {
+                phase = scenarioPhase, refresh, window.Scheduled, window.Dispatched, window.Trusted, paired,
+                dropped = window.Scheduled - window.Dispatched, unpaired = window.Scheduled - paired,
+                presented = durations.Count, pending = started.Values.Count(ts => ts >= boundary && ts < end),
+                p95Ms = double.IsFinite(p95WithDrops) ? p95WithDrops : (double?)null,
+                p99Ms = durations.Count > 0 ? Quantile(.99) : (double?)null, appWorkP95Ms = window.WorkP95, window.HdActive
+            }));
+            if (refresh is null or < 60 || paired < Math.Ceiling(.99 * window.Scheduled) ||
+                p95WithDrops > 16 || !(window.WorkP95 is > 0 and < 16) || !window.HdActive ||
+                durations.Count == 0 || durations[0] < 0)
+                throw new InvalidOperationException("The v2 presentation window missed its pairing, timing or concurrency gate.");
+            return;
         }
         if (durations.Count < 900 || warmup.Count == 0 || started.Count != 0 ||
             durations.Min() < 0 || warmup.Min() < 0)

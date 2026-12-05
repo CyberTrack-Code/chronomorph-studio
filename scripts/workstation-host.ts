@@ -1,10 +1,10 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { resolve } from "node:path";
 import { canonicalizePhoto } from "../lib/photos";
 import { MAX_FILE, StudioError } from "../lib/http";
-import { hdFrameLimit, hdHeaderSize, validateHdFrame } from "../lib/workstation-hd";
+import { hdFrameLimit, hdFrameMinimum, hdHeaderSizeV2, validateHdFrame, validateHdHeader } from "../lib/workstation-hd";
 import { runHd, type HdStage } from "./hd-child";
 
 if (existsSync(resolve(".runtime", "native-entry-required")) && !process.env.CHRONOMORPH_MEDIA_LAUNCHER) {
@@ -33,7 +33,7 @@ let operation: { controller: AbortController; settled: Promise<void> } | undefin
 let hd: { controller: AbortController; settled: Promise<void>; phase: HdStage } | undefined;
 let epoch = 0;
 let shuttingDown = false;
-const headerNames = new Set(["host", "origin", "authorization", "x-studio-csrf", "content-length", "content-type"]);
+const headerNames = new Set(["host", "origin", "authorization", "x-studio-csrf", "content-length", "content-type", "x-hd-digest"]);
 const blockedHeaders = new Set(["expect", "transfer-encoding", "upgrade", "forwarded", "x-forwarded-host", "x-forwarded-for"]);
 
 function respond(response: ServerResponse, status: number, message?: string) {
@@ -83,9 +83,45 @@ async function readImage(request: IncomingMessage, length: number, signal: Abort
   }
 }
 
+async function readHd(request: IncomingMessage, length: number, signal: AbortSignal, digest?: string) {
+  const prefix = Buffer.alloc(hdHeaderSizeV2);
+  let packet: Buffer | undefined;
+  let offset = 0;
+  try {
+    for await (const chunk of request.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
+      try {
+        signal.throwIfAborted();
+        if (offset + chunk.length > length) throw Error("Invalid HD framing.");
+        let start = 0;
+        if (!packet) {
+          start = chunk.copy(prefix, offset, 0, Math.min(prefix.length - offset, chunk.length));
+          offset += start;
+          if (offset < prefix.length) continue;
+          const header = validateHdHeader(prefix, length);
+          if (header.header === hdHeaderSizeV2 && !digest) throw Error("Missing HD draft digest.");
+          packet = Buffer.alloc(length);
+          prefix.copy(packet);
+        }
+        offset += chunk.copy(packet, offset, start);
+      } finally {
+        chunk.fill(0);
+      }
+    }
+    if (!packet || offset !== length) throw Error("Incomplete HD frame.");
+    signal.throwIfAborted();
+    if (digest && createHash("sha256").update(packet).digest("hex") !== digest) throw Error("Invalid HD draft digest.");
+    return packet;
+  } catch (error) {
+    packet?.fill(0);
+    throw error;
+  } finally {
+    prefix.fill(0);
+  }
+}
+
 async function renderHd(request: IncomingMessage, response: ServerResponse) {
   const length = request.headers["content-length"];
-  if (!length || !/^[1-9][0-9]{0,6}$/.test(length) || Number(length) < hdHeaderSize || Number(length) > hdFrameLimit) {
+  if (!length || !/^[1-9][0-9]{0,6}$/.test(length) || Number(length) < hdFrameMinimum || Number(length) > hdFrameLimit) {
     response.setHeader("Connection", "close");
     respond(response, 413);
     return;
@@ -93,6 +129,12 @@ async function renderHd(request: IncomingMessage, response: ServerResponse) {
   if (request.headers["content-type"] !== "application/octet-stream") {
     response.setHeader("Connection", "close");
     respond(response, 415);
+    return;
+  }
+  const digest = request.headers["x-hd-digest"];
+  if (digest !== undefined && (typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest))) {
+    response.setHeader("Connection", "close");
+    respond(response, 400);
     return;
   }
   if (hd) { response.setHeader("Connection", "close"); respond(response, 429); return; }
@@ -110,7 +152,7 @@ async function renderHd(request: IncomingMessage, response: ServerResponse) {
   try {
     signal.addEventListener("abort", abortRead, { once: true });
     try {
-      packet = await readImage(request, Number(length), signal);
+      packet = await readHd(request, Number(length), signal, digest);
     } finally {
       clearTimeout(uploadTimeout);
       signal.removeEventListener("abort", abortRead);
@@ -126,11 +168,12 @@ async function renderHd(request: IncomingMessage, response: ServerResponse) {
     const result = await runHd(packet, frame.flags, frame.target, origin, signal,
       phase => { job.phase = phase; }, peak => { peakMiB = peak; });
     pixels = result.pixels;
-    if (signal.aborted || epoch !== ownEpoch || response.destroyed) { respond(response, 409); return; }
+    if (signal.aborted || epoch !== ownEpoch || hd !== job || response.destroyed) { respond(response, 409); return; }
     const header = Buffer.alloc(8);
     header.writeUInt32BE(frame.width, 0);
     header.writeUInt32BE(frame.height, 4);
     if (peakMiB !== undefined) response.setHeader("X-HD-Peak-MiB", String(peakMiB));
+    if (digest) response.setHeader("X-HD-Digest", digest);
     response.writeHead(200, {
       "Content-Type": "application/octet-stream", "Content-Length": header.length + pixels.length,
       "Cache-Control": "no-store", "X-HD-Result": result.kind, "X-HD-Revision": String(frame.revision),
@@ -141,7 +184,10 @@ async function renderHd(request: IncomingMessage, response: ServerResponse) {
       response.end(pixels, done);
     });
   } catch {
-    if (!response.headersSent && !response.destroyed) respond(response, signal.aborted ? 409 : 400);
+    if (!response.headersSent && !response.destroyed) {
+      response.setHeader("Connection", "close");
+      respond(response, signal.aborted ? 409 : 400);
+    }
   } finally {
     response.removeListener("close", fence);
     packet?.fill(0);
@@ -306,12 +352,47 @@ function close() {
   server.closeAllConnections();
 }
 process.stdin.on("end", close);
-process.stdin.resume();
 process.on("SIGINT", close);
 process.on("SIGTERM", close);
-server.listen({ host: "127.0.0.1", port: 0, exclusive: true }, () => {
-  const address = server.address();
-  if (!address || typeof address === "string") { close(); return; }
-  origin = "http://127.0.0.1:" + address.port;
-  process.stdout.write(JSON.stringify({ origin, bearer: bearer.toString("base64url"), csrf: csrf.toString("base64url") }) + "\n");
-});
+
+function openLocalHost(authority?: Buffer) {
+  server.listen({ host: "127.0.0.1", port: 0, exclusive: true }, () => {
+    try {
+      const address = server.address();
+      if (!address || typeof address === "string") { close(); return; }
+      origin = "http://127.0.0.1:" + address.port;
+      const boot = authority && createHmac("sha256", authority).update(origin).digest("hex");
+      process.stdout.write(JSON.stringify({ origin, bearer: bearer.toString("base64url"),
+        csrf: csrf.toString("base64url"), boot }) + "\n");
+    } finally {
+      authority?.fill(0);
+    }
+  });
+}
+
+if (process.env.CHRONOMORPH_MEDIA_LAUNCHER) {
+  const authority = Buffer.alloc(32);
+  let offset = 0;
+  const expire = () => { authority.fill(0); close(); };
+  const timeout = setTimeout(expire, 5000);
+  process.stdin.once("end", () => { clearTimeout(timeout); expire(); });
+  const receiveAuthority = (chunk: Buffer) => {
+    try {
+      if (offset + chunk.length > authority.length) { clearTimeout(timeout); expire(); return; }
+      offset += chunk.copy(authority, offset);
+      if (offset !== authority.length) return;
+      clearTimeout(timeout);
+      process.stdin.off("data", receiveAuthority);
+      // No later pipe record can reopen or replace this boot.
+      process.stdin.on("data", (extra: Buffer) => extra.fill(0));
+      if (!shuttingDown) openLocalHost(authority);
+      else authority.fill(0);
+    } finally {
+      chunk.fill(0);
+    }
+  };
+  process.stdin.on("data", receiveAuthority);
+} else {
+  process.stdin.resume();
+  openLocalHost();
+}

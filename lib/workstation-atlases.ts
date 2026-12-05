@@ -1,6 +1,8 @@
 export const luminance = [.2126, .7152, .0722] as const;
 export const unitInterval = (value: number) => Math.max(0, Math.min(1, value));
 export const bell = (x: number, y: number) => Math.exp(-x * x - y * y);
+const faceOval = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377,
+  152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
 
 export function smoothstep(low: number, high: number, value: number) {
   const t = unitInterval((value - low) / (high - low));
@@ -58,7 +60,8 @@ export function buildAtlases(image: ImageData, region: readonly [number, number,
       normals[i + 3] = 255;
     }
   }
-  return [skin, hair, normals] as const;
+  return [skin, hair, normals, buildExtrinsicAtlas(width, height, region, skin, hair,
+    faceOval.map(index => landmarks[index]))] as const;
 }
 
 export const compositorVertex = `#version 300 es
@@ -99,3 +102,4 @@ void main() {
   else pixel = vec4(srgb(mix(linearRGB(original), linearRGB(rendered), support)), 1.0);
 }`;
 import type { Point } from "./cranial-alignment";
+import { buildExtrinsicAtlas } from "./extrinsic-aging";

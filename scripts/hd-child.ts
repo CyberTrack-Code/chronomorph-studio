@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { request } from "node:http";
 import { isAbsolute, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { hdAnchor, hdGarment } from "../lib/workstation-hd";
+import { hdAnchor, hdBootLimit, hdGarment } from "../lib/workstation-hd";
 
 const workerStages = ["preparing", "denoising", "decoding", "verifying"] as const;
 export type HdStage = typeof workerStages[number];
@@ -33,9 +33,21 @@ function launch(executable: string, args: string[], signal: AbortSignal, mask?: 
     env.CHRONOMORPH_HD_CACHE = process.env.CHRONOMORPH_HD_CACHE;
   }
   const processChild = spawn(executable, args, {
-    env, signal, windowsHide: true, stdio: ["pipe", "pipe", "pipe"],
+    env, signal: sandbox ? undefined : signal, windowsHide: true, stdio: ["pipe", "pipe", "pipe"],
   });
   const exited = new Promise<number | null>(done => processChild.once("close", done));
+  if (sandbox) {
+    let force: ReturnType<typeof setTimeout> | undefined;
+    const cancel = () => {
+      processChild.stdin.end();
+      force = setTimeout(() => processChild.kill(), 6000);
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    void exited.then(() => {
+      signal.removeEventListener("abort", cancel);
+      if (force) clearTimeout(force);
+    });
+  }
   processChild.on("error", () => {});
   processChild.stdin.on("error", () => {});
   if (!sandbox) processChild.stderr.resume();
@@ -116,7 +128,8 @@ function adapterSample(line: string) {
   const sample: unknown = JSON.parse(line);
   if (!Array.isArray(sample) || sample.length !== 3 ||
       !/^luid_0x[0-9a-f]{8}_0x[0-9a-f]{8}_phys_0$/.test(sample[0]) ||
-      !sample.slice(1).every(value => Number.isInteger(value) && value >= 0 && value <= 65_536)) {
+      !Number.isInteger(sample[1]) || sample[1] < 0 || sample[1] > 65_536 ||
+      !Number.isInteger(sample[2]) || Math.abs(sample[2]) > 65_536) {
     throw Error("Malformed local adapter telemetry.");
   }
   return sample as [string, number, number];
@@ -145,8 +158,10 @@ export async function runHd(input: Buffer, flags: number, target: Uint8Array, or
   let stoppingMeter = false;
   let phase: HdStage = "preparing";
   const torchFinal: Partial<Record<"torchFinalAllocatedBytes" | "torchFinalReservedBytes", number>> = {};
+  let torchExit = false, jobReleased = false, processJoined = false, noSocketAttempts = false;
   let memory: { adapter: string; baselineMiB: number; admissionHeadroomMiB: number;
-    peakMiB: number; totalMiB: number; samples: number; phasePeaksMiB: Partial<Record<HdStage, number>> } | undefined;
+    minimumHeadroomMiB: number; peakMiB: number; totalMiB: number; samples: number;
+    phasePeaksMiB: Partial<Record<HdStage, number>> } | undefined;
   let result: Awaited<ReturnType<typeof post>> | undefined;
   try {
     let identity;
@@ -171,6 +186,10 @@ export async function runHd(input: Buffer, flags: number, target: Uint8Array, or
         torchFinal.torchFinalAllocatedBytes = Number(final[1]);
         torchFinal.torchFinalReservedBytes = Number(final[2]);
       }
+      if (line === 'trace torch_exit={"torchFinalAllocatedBytes":0,"torchFinalReservedBytes":0}') torchExit = true;
+      if (line === "trace restricted_job_released") jobReleased = true;
+      if (line.startsWith("trace restricted_process_exit=0x00000000 ")) processJoined = true;
+      if (line === "trace restricted_socket_attempts=0") noSocketAttempts = true;
       diagnostic(line);
     };
     if (native) {
@@ -185,14 +204,15 @@ export async function runHd(input: Buffer, flags: number, target: Uint8Array, or
         try {
           const [adapter, used, headroom] = adapterSample(line);
           memory ??= { adapter, baselineMiB: used, admissionHeadroomMiB: headroom,
-            peakMiB: 0, totalMiB: 0, samples: 0, phasePeaksMiB: {} };
+            minimumHeadroomMiB: headroom, peakMiB: 0, totalMiB: 0, samples: 0, phasePeaksMiB: {} };
           if (adapter !== memory.adapter) throw Error("The sampled Windows adapter changed.");
           lastSample = performance.now();
           memory.samples++;
           memory.totalMiB += used;
           memory.peakMiB = Math.max(memory.peakMiB, used);
+          memory.minimumHeadroomMiB = Math.min(memory.minimumHeadroomMiB, headroom);
           memory.phasePeaksMiB[phase] = Math.max(memory.phasePeaksMiB[phase] ?? 0, used);
-          if (exceedsAdapterBudget(used, memory.admissionHeadroomMiB)) meterFault.abort("memory");
+          if (exceedsAdapterBudget(used, headroom)) meterFault.abort("memory");
           return memory;
         } catch { meterFault.abort("telemetry"); }
       };
@@ -218,8 +238,10 @@ export async function runHd(input: Buffer, flags: number, target: Uint8Array, or
         observe(line);
       });
       const ready = receivePipe(active.processChild, target.length);
-      active.processChild.stdin.write(JSON.stringify({ identity, length: input.length,
-        adapterMemory: [admission.baselineMiB, admission.admissionHeadroomMiB] }) + "\n");
+      const boot = JSON.stringify({ identity, length: input.length,
+        adapterMemory: [admission.baselineMiB, admission.admissionHeadroomMiB] }) + "\n";
+      if (Buffer.byteLength(boot) > hdBootLimit) throw Error("The native GPU boot record exceeds its limit.");
+      active.processChild.stdin.write(boot);
       // Failed GPU initialization consumes only the adapter identity and framing.
       await Promise.race([readiness.promise, ready.then(reply => {
         if (!initialized) reply.pixels.fill(0);
@@ -241,8 +263,11 @@ export async function runHd(input: Buffer, flags: number, target: Uint8Array, or
     }
     if (await active.exited !== 0) throw Error("The local Python worker stopped unexpectedly.");
     lease.throwIfAborted();
-    if (native && result.kind === "rocm" &&
-        (torchFinal.torchFinalAllocatedBytes !== 0 || torchFinal.torchFinalReservedBytes !== 0)) {
+    if (native && (!jobReleased || !processJoined || !noSocketAttempts)) {
+      throw Error("The restricted worker did not provide its cleanup receipt.");
+    }
+    if (native && result.kind === "rocm" && (!torchExit ||
+        torchFinal.torchFinalAllocatedBytes !== 0 || torchFinal.torchFinalReservedBytes !== 0)) {
       throw Error("The restricted worker did not release its GPU tensors and workspace.");
     }
     return result;
@@ -256,7 +281,7 @@ export async function runHd(input: Buffer, flags: number, target: Uint8Array, or
   } finally {
     if (active) {
       active.processChild.stdin.end();
-      if (active.processChild.exitCode === null) active.processChild.kill();
+      if (!native && active.processChild.exitCode === null) active.processChild.kill();
       await active.exited;
     }
     if (heartbeat) clearInterval(heartbeat);

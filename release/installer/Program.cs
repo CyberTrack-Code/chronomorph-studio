@@ -41,6 +41,7 @@ internal static class Installer
         if (manifest is not { Schema: 2, ContentRevision: > 0 })
             throw new InvalidDataException("The signed release requires the approved content revision format.");
         string payloadDigest = ContentPolicy.Authorize(manifest);
+        RequireWorkstationLayout(manifest, Index(manifest.Files));
         string manifestHash = Convert.ToHexString(SHA256.HashData(proof.Bytes));
         Console.WriteLine("Verified Ed25519 signature, public key SHA-256 " + proof.PublicKeySha256);
         Console.WriteLine($"Authorized content revision {manifest.ContentRevision}, payload SHA-256 {payloadDigest}.");
@@ -78,7 +79,7 @@ internal static class Installer
             string pendingState = Path.Combine(staging, ".verified-epoch.json");
             File.WriteAllBytes(pendingState, JsonSerializer.SerializeToUtf8Bytes(
                 new EpochState(manifest.Epoch, manifestHash, manifest.ContentRevision, payloadDigest), StateJson));
-            CheckNativeActivation(staging);
+            CheckNativeActivation(staging, manifest.ContentRevision > 10);
             // Publish the verified epoch receipt and its app in the same rename.
             Directory.Move(staging, version);
             Console.WriteLine("Installed " + version);
@@ -171,11 +172,10 @@ internal static class Installer
             throw new InvalidOperationException("Signed offline wheel installation failed.");
     }
 
-    private static void CheckNativeActivation(string root)
+    private static void CheckNativeActivation(string root, bool requireInstalledBuild)
     {
         var start = new ProcessStartInfo(Path.Combine(root, "ChronoMorph.exe"))
             { WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true };
-        start.ArgumentList.Add("--canary");
         foreach (string name in start.Environment.Keys.ToArray())
         {
             if (name.StartsWith("CHRONOMORPH_", StringComparison.OrdinalIgnoreCase) ||
@@ -183,15 +183,23 @@ internal static class Installer
                 name is "npm_node_execpath" or "NODE_OPTIONS" or "NODE_PATH")
                 start.Environment.Remove(name);
         }
-        using Process process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the verified native launcher.");
-        if (!process.WaitForExit(120_000))
-        {
-            process.Kill(entireProcessTree: true);
-            process.WaitForExit();
-            throw new InvalidOperationException("The signed native startup canary timed out before activation.");
-        }
-        if (process.ExitCode != 0)
-            throw new InvalidOperationException($"The signed native startup canary exited {process.ExitCode} before activation.");
+        if (requireInstalledBuild) Run("--verify-installation");
+        Run("--canary");
         Console.WriteLine("Signed native startup canary passed before recording the new epoch.");
+
+        void Run(string mode)
+        {
+            start.ArgumentList.Clear();
+            start.ArgumentList.Add(mode);
+            using Process process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the verified native launcher.");
+            if (!process.WaitForExit(120_000))
+            {
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit();
+                throw new InvalidOperationException("The signed native startup canary timed out before activation.");
+            }
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException($"The signed native startup {mode} exited {process.ExitCode} before activation.");
+        }
     }
 }
