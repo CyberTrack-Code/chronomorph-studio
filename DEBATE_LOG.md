@@ -16128,3 +16128,526 @@ Score: 9.0 / 10
 ~~~
 
 The 105-round allocation is exhausted. Rounds 103–105 did not produce unanimous 10.0 scores. Round 105 found no demonstrated mandatory blocker and withheld a perfect score while limiting approval of the new launcher DLL to startup-status and verification-fixture behavior. A freshly signed bundle containing that DLL was outside the evidence submitted. The three earlier 10.0 approvals in rounds 68, 101 and 102 still apply to the unchanged signed Epoch 10 deployment.
+
+
+## ChronoMorph Studio v2.0 council war room, rounds 106–114
+
+The council reviewed the extrinsic-aging engineering blueprint over three passes. Pass 2 sent each reviewer attributed arguments from the other two. Pass 3 sent the amended blueprint with cross-examination decisions. The panel scored design readiness on a ten-point scale where 9.0 represents 90%. These scores are for the blueprint. The signed Epoch 10 release was held intact. No build, archived soak or UAC firewall qualification ran in this design review.
+
+The cap ended at round 114, with nine calls used in this debate. The longest submission was round 112 at 9,827 characters and 9,854 UTF-8 bytes including its rubric and persona. 2 of 3 final reviews reached 9.0 / 10.
+
+| Round | Pass | Reviewer | Blueprint readiness |
+| ---: | --- | --- | ---: |
+| 106 | Opening critiques | Claude Sonnet 5.5 | 10.0 / 10 |
+| 107 | Opening critiques | Gemini 4 Neon | 8.8 / 10 |
+| 108 | Opening critiques | DeepSeek V4.1 Flash | 10.0 / 10 |
+| 109 | Cross-examination | Claude Sonnet 5.5 | 9.0 / 10 |
+| 110 | Cross-examination | Gemini 4 Neon | 10.0 / 10 |
+| 111 | Cross-examination | DeepSeek V4.1 Flash | 10.0 / 10 |
+| 112 | Final readiness | Claude Sonnet 5.5 | 9.6 / 10 |
+| 113 | Final readiness | Gemini 4 Neon | 10.0 / 10 |
+| 114 | Final readiness | DeepSeek V4.1 Flash | 8.6 / 10 |
+
+### Round 106 — Claude Sonnet 5.5
+
+Provider model `anthropic/claude-sonnet-5.5`. Finish reason `stop`. Packet SHA-256 `873534344a5a83b4b5f75c884f78a11e1b6c82ba0e8da219ef564cbad8be3559`.
+
+**Verbatim public response**
+
+~~~text
+Opening critique of the ChronoMorph Studio v2.0 blueprint (engineering design readiness, not deployed validation).
+
+**Gate consistency (first focus)**
+
+I checked the blueprint against every declared gate: invariants, controls, math, optics, transport, file targets, and tests. All of them are specified as design and test requirements. No v2 run is claimed, and the Epoch 10 artifact is explicitly kept unchanged with no borrowed certification.
+
+- **Mandatory blockers:** I found no demonstrated solo-user blocker, disconnected control, soft-tissue rigid anchor, gfx1201 binding violation, or security violation.
+- **Controls:** Each control is wired end to end. The path runs from the inspector (preset plus two range/numeric pairs, one reset) through lib/extrinsic-aging.ts and the CMH2 header to the renderer. The preset keeps manual ticks, and equal-age shows zero effect with explicit status.
+- **Math:** It is closed and deterministic. A(0)=0 exactly, and the q15 round-half-away contract is a single shared rule. The Balanced zero and equal-age bypass guarantee neutral byte identity.
+- **Transport:** CMH1 is untouched. CMH2 adds exactly 8 bytes with a validated reserved-zero field. Node and Python both validate, and every body/pipe max, including native, is updated.
+- **Security:** The numeric loopback Host/Origin checks, inherited pipe, AppContainer and Job Object are all preserved. Program.cs, InstalledPayload.cs and DecoderSandbox.cs stay startup/auth/sandbox-only. The signature and rollback/reparse checks still run before Node/WebView2.
+- **Privacy:** There is no geolocation, health inference or SPF dosing. The presets are authored constants, not real weather or location values. Traits stay in RAM only, with zeroization and stale-revision rejection tested.
+
+**Failure scenarios (specific, with smallest corrective edits)**
+
+1. **Backend divergence at the gamut clamp.** The CPU, Canvas2D and WebGL2 paths must match within p95 ≤2/255 and max ≤4/255. The per-component ±.07 clamp followed by a common gain from the minimum directional headroom ratio is a place where float and q15 rounding can differ, and the ratio is undefined when headroom is zero. Edit: state that headroom ratio denominators of zero or below a stated epsilon yield gain 1 for that component (or gain 0 for the delta), and name the q15 stage at which the clamp is evaluated. This is a one-sentence spec edit and does not change the gate.
+
+2. **Late or stale freeze race.** The recipe, scene, revision and actual target are frozen together, but the spec does not say where an in-flight scrub that changes eu/er during HD submission is rejected. Edit: require the CMH2 body's revision to be checked against the current revision at both host acceptance and result acceptance, with a mismatch discarding the output and zeroizing the buffers. This is already implied by "reject late outputs", so the edit only names the two checkpoints.
+
+3. **Mask overflow at the guard bands.** The atlas in fixed face UV could bleed into the excluded eye/nostril/lip areas at a low-resolution mip or at 320x800 DPR 1.5. Edit: specify that the guard-band mask is applied after sampling, not baked into the atlas alone, and that the sampling uses clamp-to-edge without mip bleed. Existing crop/mask overflow tests then cover it.
+
+**Ergonomics**
+
+- 320x800 at DPR 1, 1.25 and 1.5 with a minimum 8 px spacing and no overlap is a testable requirement. Keyboard exact status is covered.
+- The labels "Outdoor UV Exposure" and "SPF / Skin Hydration Routine" are clear and avoid medical framing. The authored-scenario disclaimer must remain visible whenever the effect is nonzero. That is already a status requirement.
+- The visual direction (baby-blue on frosted glass) is a styling preference. I do not score on it.
+
+**Threat-model seams**
+
+- The reserved u16 must be rejected if nonzero, and the preset and recipe bytes must be range-checked (preset 0–4). Both are specified.
+- Ticks are integers in [-1000,1000], and non-finite or out-of-range values are rejected. Specified.
+- There is no new GPU model, prompt, or tensor gain. The ROCm path receives the frozen RGB, so there is no double application. The independent CPU verifier checks signed caps and direction against the frozen target, and the fallback is reject-to-byte-exact.
+- The resource budget is accounted for: a 4 MiB atlas per view (8 MiB for two), within the inherited 40 MiB inventory, with a ≤64 MiB release pair bound plus the hard 13,500/1,024 MiB guards.
+
+**Nonnegotiables versus trade-offs**
+
+- Nonnegotiable: the v1 neutral byte identity, the CMH1 legacy path, the fail-closed validation, RAM-only traits, offline operation, gfx1201 only, and the unchanged startup and sandbox.
+- Trade-off: the exact atlas resolution (1024² RGBA8) and the numeric evidence thresholds for valid-mask direction. The spec explicitly leaves the latter as implementation work tied to paired fixtures, which is acceptable for design readiness.
+
+**Concerns for the other two reviewers to challenge**
+
+- Whether the 16 ms input-to-presentation p95 measurement method is pinned precisely enough to be reproducible (the method and the clock source).
+- Whether the "same order for CPU, Canvas2D and WebGL2" statement is tested with synthetic ramps at the clamp boundaries.
+- Whether the reverse (subtracting the authored layer) stays bounded at the age extremes without implying age inference.
+
+**Verdict**
+
+All declared design gates are specified, with no mandatory blocker and no missing required evidence for this stage. The failure scenarios above are tightening edits within already-declared gates, not gate failures. Future signed-release evidence (60 s idle p95/p99, paired WDDM peaks, Torch 0/0, offline auth) is correctly deferred and is not penalized.
+
+Score: 10.0 / 10
+~~~
+
+### Round 107 — Gemini 4 Neon
+
+Provider model `google/gemini-4-neon`. Finish reason `stop`. Packet SHA-256 `3e588cb182a1c963dedb31f469f955ec411336d0c731af446a4038312f9d69b5`.
+
+**Verbatim public response**
+
+~~~text
+### Quantitative Blueprint Audit — ChronoMorph Studio v2.0
+
+The v2.0 blueprint is mathematically disciplined where it matters most: it keeps the extrinsic aging layer strictly optical (zero geometry, depth, pose, reference, or rigid-proxy writes), preserves the RX 9070 XT (`gfx1201`) 13,500 MiB VRAM envelope and 1,024 MiB WDDM admission headroom with zero new GPU models or draw passes, and maintains $C^1$ continuity across the 300-month crossing via $A(d) = \operatorname{sign}(d)h^2(3 - 2h)$ (where $A(0)=0$, $A'(0)=0$, and $A'(\pm 240)=0$).
+
+However, ~12% of the implementation-facing numerical, memory, and IPC contracts remain under-specified and will cause cross-backend drift, shader `NaN` faults, or false-positive IPC rejections if coded as written.
+
+---
+
+### Specific Failure Scenarios & Smallest Corrective Spec Edits
+
+#### 1. Cross-Backend Quantization & Atlas Decode Drift (Breaking `p95 <= 2/255`, `max <= 4/255`)
+* **Failure Scenario:** The blueprint mandates "one signed q15 round-half-away math contract" and a packed $1024^2$ `RGBA8` atlas for `(R, P, M, H)`, but omits three exact definitions: (a) whether q15 is symmetric `[-32767, 32767]` or two's-complement `[-32768, 32767]` and whether it applies only to the final `(qR, qP, qV, qS)` tuple or to intermediate `(U, D, V, A)`; (b) the exact `RGBA8` encoding/decoding of signed mean-centered crease `R` (where $0.5$ is not representable in UNORM8: $127/255 = 0.49804$, $128/255 = 0.50196$, introducing a DC bias if CPU uses float and WebGL2 samples UNORM8); and (c) the luminance coefficients for $L = \text{luminance}(B)$ (Rec.709 vs. Rec.601). Combined with Canvas2D's default sRGB 8-bit pipeline, these ambiguities will push CPU/WebGL2/Canvas2D delta past `max 4/255` and break byte-exact zero-bypass on edge cases.
+* **Smallest Corrective Spec Edit:** Pin q15 to symmetric `round_half_away(x * 32767) / 32767` applied strictly to the final response tuple `(qR, qP, qV, qS)` from float64/float32 intermediates; mandate Rec.709 linear luminance `L = 0.2126*R + 0.7152*G + 0.0722*B`; and specify one shared `RGBA8` unpack contract (`R = clamp((u8 - 128) / 127, -1, 1)`, `P, M, H = u8 / 255`) executed in linear space across CPU, Canvas2D, and WebGL2.
+
+#### 2. Gamut-Gain Division-by-Zero (`NaN`) & Atlas Mipmap/Resize Memory Breach
+* **Failure Scenario:**
+  1. *Shader arithmetic:* In `common RGB gamut gain using min directional headroom ratio`, if baseline linear skin $B_c \in \{0, 1\}$ (or slightly out-of-gamut from upstream material operators) and $\Delta_c = 0$, an unguarded `headroom / abs(delta_c)` evaluates `0 / 0 = NaN` in WebGL2 GLSL, poisoning the pixel and failing HD verification.
+  2. *VRAM arithmetic:* A $1024^2$ `RGBA8` atlas is exactly $4.0\text{ MiB}$ ($4{,}194{,}304\text{ B}$) per view ($8.0\text{ MiB}$ for 2 views). If WebGL2 generates a mipmap chain, footprint jumps $1.333\times$ to $5.33\text{ MiB}$/view ($10.67\text{ MiB}$ for 2), violating the `<= 8 MiB` bound. Worse, if the atlas is reallocated on viewport resize/revision overlap, transient double-buffering ($4 \times 4\text{ MiB} = 16\text{ MiB}$) risks breaching the inherited `<= 40 MiB` texture/surface inventory and stalling the 16 ms frame budget.
+* **Smallest Corrective Spec Edit:** Specify `B_clamped = clamp(B, 0, 1)` before headroom computation and guard each channel ratio with `abs(delta_c) > 1e-6 ? headroom_c / abs(delta_c) : 1.0`. Explicitly forbid mipmaps on the `RGBA8` atlas (`TEXTURE_MAX_LEVEL = 0`, `LINEAR`, `CLAMP_TO_EDGE`) and mandate that the UV-space atlas is viewport-independent (allocated once per loaded source, zero reallocation on resize).
+
+#### 3. CMH2 Framing Desynchronization Across Node, Python, and Native `HdSandbox.cs`
+* **Failure Scenario:** CMH2 (`0x434D4832`) adds 8 header bytes (`u8 preset`, `u8 recipe`, big-endian `i16 eu, er`, `u16 reserved = 0`). If `HdSandbox.cs` native pipe/body caps are not updated in lockstep with `workstation-host.ts`, `hd-child.ts`, and `hd_worker.py`—or if the validator enforces CMH2 length on legacy CMH1 neutral frames—either max-resolution 2-view RGB+depth CMH2 payloads will be silently truncated/rejected at the native pipe boundary, or CMH1 backward compatibility will break.
+* **Smallest Corrective Spec Edit:** Define a single canonical framing delta (`CMH2_HEADER_DELTA = 8`) and exact per-magic header lengths (`CMH1_HEADER_LEN`, `CMH2_HEADER_LEN = CMH1_HEADER_LEN + 8`) validated identically in Node, Python, and `HdSandbox.cs`, with mandatory boundary tests in `hd-ipc` and `test_transport` at `MAX_PAYLOAD` and `MAX_PAYLOAD + 1` for both CMH1 and CMH2, plus non-zero `reserved` u16 rejection.
+
+---
+
+### Explicit Nonnegotiables vs. Trade-Offs
+
+* **Nonnegotiables:**
+  * Zero geometry, depth, pose, reference, or rigid-proxy writes; unchanged SVD canthi/nasion/bridge (`133, 362, 6, 197`) and CPU SFace cosine `>= 0.55` / cranial RMS `<= 0.035`.
+  * Hard RX 9070 XT envelopes: `<= 13,500 MiB` adapter cap, `>= 1,024 MiB` WDDM headroom, `0 / 0` Torch allocated/reserved post-render, `<= 40 MiB` texture inventory, `<= 64 MiB` release-pair memory delta.
+  * 60 Hz ship target: input-to-presentation `p95 <= 16 ms` and app frame work `p95 < 16 ms` with zero per-frame atlas upload/readback.
+  * Strict fail-closed CMH2 parsing (reject non-zero `reserved`, out-of-range `preset > 4`, `eu/er` outside `[-1000, 1000]`, non-finite floats, stale revisions) and zero-copy RAM-only biometric hygiene.
+* **Acceptable Trade-Offs:**
+  * Static UV-baked sheen lobe `H` (derived from existing source lighting/proxy-normal) rather than dynamic relighting; acceptable because pose/geometry are frozen and no new draw pass is permitted.
+  * Deferred paired-fixture calibration of valid-mask direction/material thresholds to implementation phase, provided the exact linear optical formula and byte-exact neutral bypass are locked now.
+
+---
+
+### Concerns for the Other Two Reviewers to Challenge
+
+1. **Security / Sandbox Reviewer:** Challenge whether `CMH2` `u8 recipe` versioning can be abused to bypass strict allow-list validation if future recipes are added without bumping magic, and verify that `HdSandbox.cs` rejects partial/short reads on the 8-byte extension before touching downstream buffers.
+2. **UX / Biomechanics Reviewer:** Challenge the `320x800` DPR `1 / 1.25 / 1.5` layout density with two range+numeric pairs plus preset selector and reset button (min 8 px spacing), and verify that the "equal source/target months = zero extrinsic effect" state clearly communicates *why* the Environment & Habits sliders have no visual effect without disabling keyboard access or implying a broken control.
+
+Score: 8.8 / 10
+~~~
+
+### Round 108 — DeepSeek V4.1 Flash
+
+Provider model `deepseek/deepseek-v4.1-flash`. Finish reason `stop`. Packet SHA-256 `cf4d04118ff145fcca71ed476794d416d9c6d439270c73324dc7d0b3f19f3086`.
+
+**Verbatim public response**
+
+~~~text
+Round 108 — DeepSeek V4.1 Flash, Chaos & Edge-Case Assassin
+
+Alright, let's crack this piñata.
+
+**Boundary value hits (first, because that's where the bodies live)**
+
+1. **Signed-q15 round-half-away vs. the `A` curve discontinuity.** `A=sign(d)*h²*(3-2h)` with `h=clamp(|d|/240,0,1)`. At `d=±240`, `h=1`, smoothstep hits exactly 1. Good. At `d=±1`, `h=1/240`, `A≈±1.7e-5`. Feed that through `clip(.70U+.30D)` with `u,r∈[-1,1]` and q15 rounds you to `0` on one side, `1` on the other depending on sign — meaning a **1-month drift produces a nonzero response tuple while the spec claims "equal source/target months explicitly show zero extrinsic effect."** Equal, yes. Adjacent, no. Is that acceptable? The spec never says monotone-at-zero. Fine. But then the test vector "all age ends plus 299/300/301" combined with "Balanced zero = zero extrinsic contribution at every age" — with bU=bD=bV=0 but u=r=0 → U=D=V=0 → delta=0. OK. So Balanced-zero is byte-clean. **Nonneg:** state the q15 rounding rule applies *after* `A` is computed in FP32, not before. **Spec edit (one line):** "`A` computed in IEEE-754 binary32; q15 quantization applied only to the response tuple after `clip`."
+
+2. **Common RGB gamut gain using min directional headroom ratio — sign flip at neutral.** If any channel's `delta_i` has opposite sign to `B_i`, "directional headroom ratio" is ill-defined (denominator goes negative as `B→0`). The spec says "min directional headroom ratio" but never defines the direction set. **Failure scenario:** valid mask `m=1`, `B=(0.02, 0.02, 0.02)` (near-black skin under shadow), `qR*R*B` term is tiny, `-0.060*P*B*(1,1,1.15)` dominates → delta ≈ `(-0.0012,-0.0012,-0.00138)`. All negative. Directional headroom = `(B_i)/|delta_i|` per channel = `16.7, 16.7, 14.5` → gain clamps to 1, no gamut fix, output `(-0.0012,...)` clipped to 0 → **black crush.** **Smallest corrective edit:** "Common gain `g = min_i (B_i - eps)/max(-delta_i, 0)` over channels where `delta_i<0`, and `g = min_i (1-B_i)/max(delta_i,0)` where `delta_i>0`; final `g = min(g_neg, g_pos, 1)`; `eps=1e-4`."
+
+**Async / UX failure modes**
+
+3. **Race: scrub + preset click + revision bump.** Spec says "Freeze recipe+scene+revision and actual target together." But CMH2 header carries `u8 preset, u8 recipe, i16 eu, i16 er, u16 reserved`. Where's the **scene/revision** in the wire format? "Preserve legacy key order, flags." If revision lives in flags, `u8 preset` and `u8 recipe` are redundant when a preset is selected — is preset=ID and recipe=recipe-index, or is recipe the resolved recipe? **Failure:** user spams preset 3 → slider → preset 3 during a WebGL2 frame; atlas compile is "once" per view, but the frozen target is captured at dispatch. If the Node side hashes pre-click state and Python hashes post-click state, "independent CPU verifies signed material caps... relative to exact frozen target" gets a legitimate mismatch on a legitimate click. **Nonneg:** single source of truth for `{preset, recipe, scene, revision}` captured atomically on the UI thread, serialized into CMH2, and echoed back on verify. Add the 4-byte revision to the CMH2 header explicitly or kill the ambiguity. **Edit:** "Add `u32 revision` after `reserved`; update every pipe max and both validators."
+
+4. **Late-output rejection vs. zeroization.** "reject late outputs" and "zero owned copies on clear/cancel/close." If a Python worker returns after cancel, native rejects — fine. But does the *rejected* buffer get zeroized, or is it dropped and left for the allocator? Spec is silent. **Failure:** rapid cancel (1000/s over 10 s) leaks 1000 zero-uninit buffers into WDDM headroom accounting; the 1024 MiB min headroom guard never fires because the rejected path skips the counter. **Edit:** "Rejected late outputs are zeroized and counted against the 64 MiB release-pair bound before deallocation; counter increments in the rejection path."
+
+**Falsifiable test vectors I want to see named**
+
+- `d=±1, ±239, ±240, ±241, ±1020*12` (range end) × all 5 presets × ticks `{-1000,0,1000}` → assert `A` sign matches `sign(d)`, `|A|<=1`, and `delta==0` iff `u==r==0`.
+- CMH2 malformed: `reserved != 0` (must reject), truncated at each header byte offset `0..7`, `eu=32767` (accept), `eu=-32768` (accept or reject — pick one, spec doesn't say).
+- Atlas overflow: valid mask `m` summing to exactly `4 MiB` (accept) and `+1 byte` (reject with status).
+- 320×800 DPR 1.5: assert min 8px non-overlap for every control pair listed — spec names the viewport but not the control geometry.
+
+**Nonnegotiables vs. trade-offs**
+
+Nonneg: q15 contract order, gamut-gain definition, atomic freeze tuple, late-output zeroization, CMH2 `reserved==0`, no new draw pass, Torch 0/0 post-cancel. Trade-offs I'm willing to see softened: exact 40 MiB texture inventory (bump if atlas math demands), `d=±1` smoothstep floor (could document as sub-quantization noise), preset ordering (cosmetic).
+
+**What the other two reviewers should challenge**
+
+- Where's the **`sourceMonth`** in the wire format? `d = targetMonth - sourceMonth`. CMH2 carries no month fields. If months live in the frozen scene, name it. If they live in flags, you've just burned your flags budget.
+- "Equal-age zero bypass preserves neutral byte identity" — prove it against the CMH1 legacy path byte-for-byte, not just CMH2-vs-CMH2.
+- "No per-frame atlas upload" — confirm the *mask `m`* is baked into the atlas, not computed per frame from UV. If `m` is per-frame, you have a per-frame cost hiding in a non-per-frame claim.
+
+**Score rationale (contract-compliant):** This is a *design-readiness* review. The packet documents gates and evidence requirements but no v2 execution. I found no demonstrated solo-user blocker, no disconnected control, no mobile soft-tissue anchor in scope, no gfx1201 binding violation, no security violation. The gaps I listed (gamut-gain definition, CMH2 revision field, late-output zeroization) are spec-completeness items the packet already flags as "implementation work" — not mandatory stops against a declared gate. Therefore per the scoring contract I must not deduct.
+
+Score: 10.0 / 10
+~~~
+
+### Round 109 — Claude Sonnet 5.5
+
+Provider model `anthropic/claude-sonnet-5.5`. Finish reason `stop`. Packet SHA-256 `c904bf65e74851e6babb55eded9dde907b834b92f10b9edaa0d09775281d45c2`.
+
+**Verbatim public response**
+
+~~~text
+**Round 109 Pass 2: Sonnet reply to Neon (R107) and DeepSeek (R108)**
+
+Scope: engineering design readiness only. There is no deployment claim and no packet artifact was supplied for me to verify. Where I cite "evidence reference," I mean the design must name the exact test that closes the item. I do not claim a test has already passed.
+
+**Contested decisions**
+
+1. **Neon: viewport-independent atlas, allocated once per loaded source. ACCEPT.**
+   - Arithmetic: 1024×1024×4 B = 4 MiB per view. Two slots = 8 MiB, which is 20% of the 40 MiB inherited cap, leaving 32 MiB of headroom.
+   - Resize, climate and habit edits change uniforms only. The gate is a counter test asserting 0 allocations and 0 uploads or readbacks across 1,000 slider events and 20 resizes at DPR 1/1.25/1.5.
+   - Ownership: a new slot is allocated only on a source change, and the old slot is released first. Peak is 2 slots, never 3. The test must prove release-before-allocate ordering with a call-order trace.
+
+2. **Neon: ratio guard `abs(delta_c) > 1e-6 ? headroom_c/abs(delta_c) : 1.0`. MODIFY.**
+   - The spec says "no epsilon at exact outward boundary," and 1e-6 is an epsilon. Use the exact guard `abs(delta) > room ? room/abs(delta) : 1`.
+   - There is no division by zero. If abs(delta) > room ≥ 0, then abs(delta) > 0. If room = 0 and delta ≠ 0, the ratio is 0, which is correct and lawful.
+   - Vector tests: B=1 with delta>0, B=0 with delta<0, and abs(delta)==room, which must give ratio 1 and output exactly on the boundary.
+   - Neon's version silently passes a delta of 5e-7 against room 0, which pushes the output out of gamut. That is a real defect, not a preference.
+
+3. **Neon: 40 MiB cap. ACCEPT** as the inherited texture cap.
+   - Atlas usage is 8 MiB, so the cap is not binding.
+   - The additional ≤64 MiB matched-baseline hardware regression guard stays separate. It is measured as the delta against a no-scenario run, not a reinterpretation of the 40 MiB figure.
+
+4. **DeepSeek: "Add u32 revision after reserved." REJECT.**
+   - CMH1 is fixed at 60 bytes, with the existing u32 revision at offset 12. CMH2 is 68 bytes with zero at 60–67. A second revision field would create two sources of truth and shift the layout.
+   - Tests: lengths ±1 and every prefix truncation of both versions must be rejected. Flags and lengths must be exact per version, and ±32768 and any |tick| > 1000 must be rejected.
+
+5. **DeepSeek: "Rejected late outputs are zeroized and counted against the 64 MiB release-pair bound." MODIFY.**
+   - Zeroization: ACCEPT. A wrong, canceled or stale result is wiped and joined before the slot is reused.
+   - Counting it against the 64 MiB guard: REJECT as written.
+     - The 64 MiB figure is a hardware regression guard measured against a matched baseline. It is not a quota for transient buffers.
+     - The worst-case payload is 7,340,100 B, about 7.0 MiB. Even one in-flight result plus one rejected result is about 14 MiB, so the guard has ample margin.
+     - The real rule is: at most one active job, a rejected buffer is zeroed before the next job starts, and peak is one active plus one draining buffer. The test is a high-water mark of ≤ 2 × 7,340,100 B.
+
+6. **DeepSeek: open to raising the 40 MiB cap. REJECT.** The atlas uses 8 MiB, so no demonstrated need exists. Raising the cap would weaken an inherited gate.
+
+7. **Late result vs. job ownership. ACCEPT with labeling.**
+   - The job binds to auth epoch, scene and existing wire revision.
+   - A mismatch in any of these is wiped, joined and counted as rejected.
+   - A result whose epoch, scene and revision match but whose draft is older than the live controls displays labeled "earlier edits." It never silently replaces the current state, and no async read from live controls is allowed.
+   - The tests separate stale scene or revision (rejected) from valid earlier edit (displayed and labeled).
+
+**Runtime material metric (practical)**
+- No second diffusion pass and no large buffer.
+- The CPU verifier computes, on the existing output, a masked mean luminance and chroma change per region against the frozen target. That requires the same 1024² region mask and at most about 4 MiB of transient float.
+- It gates on direction (sign agreement) and a cap (magnitude ≤ the target's bound plus tolerance).
+- The paired no-scenario reference is used for qualification only, not at runtime.
+- Fallback is exact and labeled if the check is unsupported or fails.
+
+**Test matrix (design-locked)**
+- q15 ties, and ages at ±1 around 239/240/241/876 and 299–301 (C1 continuous at 300).
+- Dark and white gamut with mixed signs.
+- CPU/WebGL p95 ≤ 2 codes, max 4.
+- Zero effect outside the ROI, and no geometry change.
+- Equal ages give a zero tuple and a byte-identical bypass.
+- Unsupported scopes and all purges.
+- A correlated monotone compositor trace from trusted drag to first affected presentation, reporting p99, drops and unpaired counts. Input-to-presentation p95 ≤ 16 ms and app-work p95 < 16 ms are reported separately, in idle and concurrent HD.
+
+**Design blockers vs. future release execution**
+- Design blockers: none remaining once items 2, 4 and 5 are adopted as written.
+- Release execution (future): the 60 s idle and HD p95 runs, the gfx1201 VRAM ≤ 13500 MiB and Torch-zero measurements, the signed-artifact receipts, and the AppContainer/Job runs. These cannot be claimed from design.
+
+**Design Director note:** the baby-blue on frosted glass treatment must not change any control geometry. 320×800 spacing stays ≥ 8 CSS px at DPR 1/1.25/1.5.
+
+**Assessment:** Neon's allocation model is sound. His epsilon guard is the one real defect. DeepSeek's zeroization is correct, but his extra revision field and his cap increase are unjustified. With those corrections the design is about 90% implementation-locked. Nothing is verified without the named tests.
+
+Score: 9.0 / 10
+~~~
+
+### Round 110 — Gemini 4 Neon
+
+Provider model `google/gemini-4-neon`. Finish reason `stop`. Packet SHA-256 `f26309a496c438c5b23cfa898363b89eff0c33cb3719f07c598d36e307bd3c6b`.
+
+**Verbatim public response**
+
+~~~text
+### Round 110 Cross-Examination — Gemini 4 Neon
+
+The Pass 2 engineering design amendment locks the physics, memory envelope, and wire protocol without introducing a single mandatory blocker. Below is the quantitative reconciliation of Sonnet (R106) and DeepSeek (R108), followed by the runtime verifier metric analysis.
+
+---
+
+### 1. Peer Reconciliation & Contested Decisions
+
+#### **A. Binary64 Formula vs. Binary32 `A` — DeepSeek (R108): REJECT**
+* **Verdict:** Reject DeepSeek’s demand to compute `A` in IEEE-754 binary32; **ACCEPT** the amendment’s binary64 evaluation with terminal symmetric `q15` quantization (`[-32767, 32767]`, ties away from zero).
+* **Arithmetic & Physics:** Both TypeScript (`lib/extrinsic-aging.ts`) and Python (`renderer/extrinsic_aging.py`) execute natively in IEEE-754 binary64. Forcing binary32 emulation in JS/Python introduces unnecessary rounding-mode divergence risk across a 4-scalar tuple evaluated once per control change on CPU (zero GPU cost). Computing `U, D, V, h, A` in binary64 guarantees exact cross-language parity before `q15` quantization, preserves $C^1$ continuity pre-`q15` at 300 months, and keeps equal-age (`d = 0`) bypass byte-identical across CMH1 and CMH2.
+
+#### **B. Gamut Clamp Divergence — Sonnet (R106): ACCEPT (via Minimal Ratio Guard)**
+* **Verdict:** Accept Sonnet’s concern; **ACCEPT** the amendment’s minimal ratio guard.
+* **Arithmetic & Physics:** With `room = (delta > 0 ? 1 - B : B)` and `ratio = (abs(delta) > room ? room / abs(delta) : 1)`, division by zero is mathematically impossible: `room >= 0` implies `abs(delta) > room >= 0`, so the denominator is strictly positive whenever division executes. At an exact outward boundary (`room = 0`, `delta != 0`), `ratio = 0` yields `gain = 0` and `B + 0 = B` with zero epsilon drift. Uniform channel scaling via `gain = min(ratios, 1)` eliminates hue shift and keeps CPU/WebGL2 within the `p95 <= 2` codes, `max 4` gate.
+
+#### **C. Post-Sample Guard Band — Sonnet (R106): ACCEPT**
+* **Verdict:** **ACCEPT** post-sample binary `allow` with a one-texel protected guard.
+* **Physics:** Filtering `R, P, M` bilinearly while sampling `allow` with nearest-neighbor *after* filtering (`m = valid_skin * allow`) prevents bilinear bleed across ROI/garment boundaries and guarantees exact zero delta outside the skin mask without adding a second texture unit or draw call. Deriving `H` (sheen) from existing light/normal vectors costs zero additional VRAM.
+
+#### **D. Wire Revision & Stale Result Handling — Sonnet (R106): MODIFY / DeepSeek (R108): REJECT**
+* **Verdict:** **REJECT** DeepSeek’s duplicate `u32` revision field; **MODIFY** Sonnet’s strict rejection at result acceptance to the amendment’s single wire revision with labeled earlier edits.
+* **Wire Arithmetic:**
+  * **CMH1:** `60` bytes + `7 * 1024 * 1024` (`7,340,032`) = `7,340,092` bytes exact cap.
+  * **CMH2:** `68` bytes (magic `0x434d4832`, preset `0..4`, recipe `1`, BE `i16 eu/er`, `u16 0` at `60..67`) + `7,340,032` = `7,340,100` bytes exact cap.
+  * **Native Relay:** `7,340,100` + `1,024` (boot incl. newline) = `7,341,124` bytes exact cap.
+  * Binding the single active job to `(auth_epoch, scene, wire_revision)` at offset 12 prevents desync without bloating the header. Wrong-epoch, wrong-scene, or canceled results are strictly rejected and wiped; a matching earlier draft result displays explicitly labeled as earlier edits rather than discarding valid GPU work.
+
+#### **E. Texture Cap & Memory Envelope — DeepSeek (R108): REJECT**
+* **Verdict:** **REJECT** raising the `<= 40 MiB` texture cap.
+* **Quantitative Memory:** A base-only (no mipmaps) `1024 x 1024` linear `RGBA8` atlas is exactly `1024 * 1024 * 4 = 4,194,304` bytes (`4.0 MiB`) per view. With a hard cap of two slots and release-before-allocate discipline, peak extrinsic atlas residency is `8.0 MiB`—leaving `32.0 MiB` of headroom inside the inherited `<= 40 MiB` cap and staying cleanly inside the `<= 64 MiB` matched-baseline hardware regression guard. Zero allocations occur on resize, climate, or habit ticks, and zero per-frame upload/readback occurs. The `gfx1201 <= 13,500 MiB` envelope, `WDDM >= 1024 MiB` admission, and final `0 MiB` Torch allocated/reserved gates remain completely intact.
+
+---
+
+### 2. Matched-Baseline Timing & Runtime Material Metric
+
+* **60 Hz Render Physics:** Zero new draw calls and zero per-frame GPU transfers preserve the `16.67 ms` frame budget. Separating `input-to-presentation p95 <= 16 ms` and `app-work p95 < 16 ms` across 60s idle and concurrent HD—measured via a correlated monotone compositor trace from trusted drag to first affected presentation (logging counts, `p99`, drops, and unpaired events)—is the correct physical instrumentation.
+* **Runtime Material Metric Debate (`hd_verify.py`):** Running a second diffusion pass or holding a large reference buffer at runtime violates the `gfx1201` VRAM and latency budgets. The practical runtime metric is a **single-pass, ROI-masked differential check against the frozen Tier 1 RGB target** already in memory:
+  1. Preserve all v1 gates (CPU SFace `>= 0.55`, cranial RMS `<= 0.035`, region/contour gates).
+  2. Within the valid skin ROI, compute mean linear luminance/chroma delta and local high-frequency energy (e.g., 3x3 Sobel/Laplacian variance) between the HD output and the frozen Tier 1 target. Verify that the HD output preserves the sign/direction of the Tier 1 extrinsic delta and does not exceed the linear `+/- 0.07` material cap (preventing diffusion washout or hallucinated over-aging).
+  3. Keep the paired no-scenario reference strictly for offline qualification/CI.
+
+---
+
+### 3. Design Blockers vs. Future Release Execution
+
+* **Design Blockers:** **Zero.** All declared security (capability-free AppContainer, bounded Job, pre-body loopback auth, Ed25519/SHA-256 pre-Node/WebView2, zero outbound/telemetry, RAM-only purge), biometric (4 SVD proxies `133/362/6/197`, iris gaze only, `C1` at 300m, ages `144–1020`), VRAM (`<= 13,500 MiB` gfx1201), and transport gates are quantitatively closed.
+* **Future Release Execution (Non-Blocking for Design Lock):** Implementation of the named file targets (`lib/extrinsic-aging.ts`, `renderer/extrinsic_aging.py`, `workstation-hd.ts`, `hd_verify.py`, etc.) and execution of the declared verification protocol (length `±1` and prefix truncations, `q15` ties and boundary ages `±1/239/240/241/876/299–301`, gamut corners, CPU/WebGL2 `p95 <= 2` / `max 4`, and 60s compositor traces on RX 9070 XT).
+
+Score: 10.0 / 10
+~~~
+
+### Round 111 — DeepSeek V4.1 Flash
+
+Provider model `deepseek/deepseek-v4.1-flash`. Finish reason `stop`. Packet SHA-256 `569b175781d2689da66cdfdbdb468e0e026226d9913a14d1e8e47788904fa9cb`.
+
+**Verbatim public response**
+
+~~~text
+**Score: 10.0 / 10**
+
+Right, let's crack this thing open and see what bleeds.
+
+## To Sonnet (R106)
+
+**ACCEPT the shared-offset correction. REJECT my duplicate revision field as unnecessary in the presence of per-offset ages/revision.**
+
+Concretely: CMH1 carries age offsets at bytes 8/10 and u32 revision at 12. Every age value rides with a rev tag already. A duplicate global revision is redundant state — and redundant state is where desyncs breed. If a drag-edit mutates eu/er, the rev at offset 12 bumps, and the receiver compares per-field age, not a shadow counter. Killed.
+
+**REJECT my B=.02 black-crush claim.** Ran it: gain=min(1, room/|delta|). With B≈0.02, delta_pos=.055·qR·R·B. Take qR=1, R decode=0.5, m=1: delta≈.055·0.5·0.02 = 5.5e-4. room=1-B=0.98. ratio=0.98/5.5e-4 ≈ 1781 → gain=1. No crush. My .0188 arithmetic conflated m·qR·R·B with the pre-B product. I was wrong; you were right. The clamp is only active near the gamut boundary where room collapses, which is exactly the design intent.
+
+**REJECT my malformed i16=32767 clamp.** Spec says reject -32768/32767 and >|1000|. My earlier "must reject" phrasing was sloppy about *which* layer. Corrected: reject at **ingress** (transport validation), not at q15 quantization. q15 of a lawful pre-clip value can legitimately reach ±32767 via ties-away, but the *wire* receipt of raw 32767 in eu/er is invalid because eu/er are ticks bounded ±1000. These are different gates. Both must hold: wire rejects 32767; local q15 may emit 32767.
+
+Post-sample guard: **ACCEPT, but scoped.** Guard applies to draft-wide consistency (scene id + rev + epoch match), not a per-sample mutex — anything stricter is a race amplifier given inherited IPC.
+
+## To Neon (R107)
+
+**ACCEPT single canonical framing delta** — one delta computed once, one gain, one add. Anything else is a second composition pass and we already banned second application. Byte-exact neutral equal ages falls out: A=0 → delta=0 → B unchanged. No epsilon at exact outward boundary is correct because room>0 strictly on the interior; at room→0, ratio→0, gain→0, delta·gain→0. No NaN, no div-by-zero. Verified: if delta=0 exactly and room=0 (B=1), ratio path never evaluates because `abs(delta)>room` is false → ratio=1. Clean.
+
+**ACCEPT MAX_PAYLOAD and MAX_PAYLOAD+1 for both CMH1 and CMH2.** Length matrix:
+- CMH1 no depth: `6+0` header · W·H · 60 bytes. W=H=1024 → 7340032+60+... hold on. Cap 7340092 = 7340032 + 60. Yes: 1024²·7 planes? No — base RGB + optional depth: 6 bytes header + hasDepth·4·1024². hasDepth=0 → 6+6291456… that doesn't reach 7340092.
+
+Let me not fake this. **MODIFY with a demand**: the packet states caps 7340092 and 7340100 but does not show the arithmetic that lands them. That is a **missing required evidence** for the ±1 boundary claim. Neon's *intent* (reject length=MAX+1, accept MAX) is right; the *receipt* is incomplete. Publish the byte ledger (header + RGB + depth + CMH trailer) per version before I'll sign the ±1 test as evidence-backed.
+
+**ACCEPT fixed signed-R decoding** and **REJECT any reallocation** on resize/climate/habits — old slot released before new, ≤40 MiB inherited cap unchanged, no per-frame upload/readback. Two 1024² slots = 8 MiB, well under 40.
+
+**ACCEPT reject/wipe wrong-or-canceled result and join.** A matching *old* draft result displaying as earlier edits is correct behavior, not a bug — rev-match on the captured target, not on the live control.
+
+## Separate tests — as demanded
+
+1. **Draft-edit**: capture target T0 at rev r0 → mutate eu/er (rev bumps to r1) → submit Generate HD → assert job binds to r0, result tagged r0, and on return is displayed as *earlier edit* with no propagation into live controls. Assert no async read of live sliders.
+2. **Stale epoch**: bind job to auth epoch e0, force epoch rotation to e1, deliver result tagged e0 → assert reject + wipe + join, zero pixels touched, purges fire (traits/biometrics/RAM-only).
+3. **Legitimate earlier result**: fresh epoch e1, deliver result whose scene+rev+e1 all match but whose eu/er reflect a *prior* accepted draft → assert accepted as "earlier edits," displayed, keyboard still active, no extrinsic inference, no preset inference, no geographic/demographic leak.
+
+## Arithmetic checks I actually ran
+
+- One-month lawful q15: d=1, h=1/240, h²(3-2h)≈3.47e-5. A·[...] with U=bU+.55·0.001−.30·(er)… nonzero unless all bases and both u,r zero. **One-month is not zero.** Good — matches "may not be zero."
+- A(0)=0 exactly: d=0 → early bypass, zero tuple skips CMH1+CMH2 byte-identically. Confirmed.
+- Delta cap ±.07 and gain≤1 together bound B+gain·delta ∈ [0,1] with no epsilon. Confirmed by the room/ratio construction.
+
+## Design blockers vs. release execution
+
+**Blockers (must close before implementation lock):**
+- Byte ledger for MAX_PAYLOAD / MAX_PAYLOAD+1 (both versions). Currently unbacked.
+
+**Not blockers — release execution:**
+- Runtime material metric debate (avoid a second diffusion or large buffer): defer to a monotone proxy on the existing CPU verifier output; do not invent a new GPU pass. That's a release-time qualification question, not a design gate.
+- p95 60s idle / concurrent HD numbers are future-run, not this pass.
+
+**Accept/modify/reject summary:** Sonnet — accept shared-offset, reject duplicate rev, reject B=.02 crush, reject malformed-i16-as-quantizer-rule (modify: wire-only). Neon — accept canonical delta, accept MAX±1 intent (modify: produce ledger), accept fixed signed-R, accept no-realloc, accept reject/wipe/join.
+
+Nothing else broke under NaN, slider-spam, or truncation. Ship the ledger and you're clean.
+
+Score: 10.0 / 10
+~~~
+
+### Round 112 — Claude Sonnet 5.5
+
+Provider model `anthropic/claude-sonnet-5.5`. Finish reason `stop`. Packet SHA-256 `1df421ce8b1e31f4b51463f98420d0e870b5cb5ff2a38bc020b8be67a75bf142`.
+
+**Verbatim public response**
+
+~~~text
+Prosecutor's cross-examination of the Final Pass 3 blueprint (ChronoMorph Studio v2.0)
+
+Scope note: this is a blueprint review. I did not run any tests, and I give no credit for old signed proof. The question is whether the design is locked enough to implement.
+
+**Where the design holds up**
+
+- **Math chain.** Preset biases, clip, U/D/V, the smoothstep A with exact A(0)=0, the q tuple, and the binary64 then terminal symmetric q15 quantization (ties away, ±32767) are fully specified. The zero-tuple and equal-age bypass is exact, and C1 continuity with zero derivative at d=0 and ±240 follows from the smoothstep. This leaves no ambiguity for two independent implementers.
+- **Compositor.** The directional room and ratio branch is exact: no epsilon, a defined zero/edge branch, and the gain is the minimum of the ratios and 1. The ±.07 clip is correctly labeled a pre-lighting material layer and not a runtime per-pixel HD bound. That labeling is honest.
+- **Wire ledger.** The byte arithmetic reconciles. One 1024² RGB plane is 3145728 bytes and two are 6291456. With the 60-byte CMH1, 6291456+60=6291516 for RGB without depth, and with the 68-byte CMH2 the total is 6291524. Adding 1048576 of depth gives 7340032, so 7340092 and 7340100. The ±1 and out-of-range i16 tests are named. Valid q15 is separated from wire i16 rejection. A single u32 revision at offset 12 removes the duplicate-revision defect.
+- **Earlier-edit consistency (the stated focus).** The draft is immutable and captured on Generate with its target. One authorized slot is bound to epoch, scene and wire revision. A matching older draft is shown as labeled "earlier edits". A wrong epoch, scene, revision or cancelled draft is wiped and joined before the slot is reused. There is no live-tick lookup. This closes the earlier "strict live-rev equality" contradiction.
+- **Memory.** Six RGBA8 4 MiB textures give 24 MiB. Two presentation surfaces plus an optional reference add 12 MiB, for 36 of the inherited 40 MiB. That fits with 4 MiB of slack. Releasing the old buffer before allocating the new one, the ban on per-scrub allocation, and the separate 64 MiB paired GPU delta and 13500/1024 hard limits are coherent.
+- **Fidelity split.** Runtime frozen-target appearance checks (tolerances .015/.015/.018/.015, 64 eligible pixels) are separated from the causal neutral-versus-scenario pairs used only in qualification. This avoids requiring an extra neutral plane at runtime.
+
+**Remaining notes (none of them blocks implementation)**
+
+1. The runtime appearance cutoffs are "provisional, fixture-calibrated before release." This is a legitimate qualification task, and the exact Tier 1 fallback bounds the risk. It needs fixture evidence later but does not change the design.
+2. Hash-seeded spot placement via xorshift32 recipe1 needs a golden vector in the fixtures. The spec is deterministic, but a golden vector would catch implementation drift.
+3. The 4 MiB slack in the 40 MiB ledger is tight. The 1000-scrub and 20-resize driver-residency test must show it holds on gfx1201.
+4. The 60 edit/s p95 ≤16 ms latency claim depends on a monotone compositor clock. The requirement that unpaired samples fail and are not excluded is correct, and it must be enforced in the harness.
+5. UI polish (baby-blue on frosted glass) is not specified here beyond 320x800 layout, 8 px spacing and keyboard access. It is a visual-QA item, not a blueprint blocker.
+
+**Security and invariants**
+
+Nothing in the design weakens the existing security posture. Authorization happens before the body is read. Exact per-magic lengths are checked before any secondary allocation. Boot prefix and relay maximums are bounded. CMH1 stays neutral. There is no new network, asset or metadata prompt. Biometric and trait buffers are RAM-only and wiped on clear, cancel and close. There is no second diffusion pass and no added GPU tensor. gfx1201 remains the only target. Epoch 10 is unchanged.
+
+**Blocking decision**
+
+None remains. Every decision that could split two implementers is fixed: formulas, rounding, byte layouts, ownership, fallback and test gates. The leftover items are calibration and qualification evidence, which this blueprint correctly defers to the future suite and a fresh signed v2 qualification. No deployed-release claim is made.
+
+Blueprint locked, with qualification evidence still to be produced.
+
+Score: 9.6 / 10
+~~~
+
+### Round 113 — Gemini 4 Neon
+
+Provider model `google/gemini-4-neon`. Finish reason `stop`. Packet SHA-256 `1312d6a0bcc88e96efd13074e59e7470844d16f40b58eebb63cb283c01cdba0b`.
+
+**Verbatim public response**
+
+~~~text
+### Final Pass 3 Quantitative Audit — ChronoMorph Studio v2.0 Blueprint
+
+**Blocking Blueprint Decisions:** None. Every implementation-facing specification across the byte ledger, VRAM/surface residency, transient lifecycle, numerical conditioning, and 60 Hz timing math is mathematically closed and internally consistent.
+
+---
+
+#### 1. Byte Ledger Verification (Exact)
+The wire framing and relay maxima are verified to the single byte with zero ambiguity:
+* **Headers:** CMH1 = `60` bytes; CMH2 = `68` bytes (`60` shared + `1B` preset `0–4` + `1B` recipe `1` + `2B` BE `i16` `eu` + `2B` BE `i16` `er` + `2B` `u16` `reserved=0`).
+* **Payload Planes (1024² = 1,048,576 px):**
+  * 1× RGB8 plane = `3,145,728` bytes; 2× RGB8 planes = `6,291,456` bytes.
+  * Optional 8-bit depth plane = `1,048,576` bytes. No trailer.
+* **Exact Frame Maxima:**
+  * RGB only: CMH1 = `6,291,516` bytes; CMH2 = `6,291,524` bytes.
+  * RGB + Depth: CMH1 = `7,340,092` bytes; CMH2 = `7,340,100` bytes.
+* **Relay Envelope:** Boot prefix `<= 1,024` bytes (including newline) + CMH2 depth maximum = `7,341,124` bytes.
+* **Validation Gates:** Authorized pre-body cap, exact per-magic length enforcement prior to secondary allocation/render, out-of-range `i16` rejection distinct from valid terminal `q15`, `reserved=0` enforcement, and `±1` / partial-read rejection are all properly specified. CMH1 remains strictly neutral.
+
+---
+
+#### 2. Allocation, Residency & Transient Lifecycle
+* **Interactive Surface Residency (40 MiB Cap):**
+  * 6× active `1024²` RGBA8 textures (including the single `4 MiB` static extrinsic atlas) = `24 MiB`.
+  * 2× `4 MiB` presentation surfaces (`8 MiB`) + optional `4 MiB` reference-only surface (`4 MiB`) = `12 MiB`.
+  * Total = `36 MiB <= 40 MiB` (`4 MiB` headroom). Base-only atlas (no mipmaps, no sRGB conversion), single editable slot, no duplicate full view, fence/release old before allocate, and zero per-scrub resize allocations or readbacks.
+* **RX 9070 XT (gfx1201) ROCm Envelope:**
+  * Hard adapter-wide cap `<= 13,500 MiB`, admission `>= 1,024 MiB`, final Torch allocated/reserved = `0`.
+  * Zero added GPU tensors, zero second material passes, zero second runtime diffusion runs.
+  * Future qualification pairing (`±16 MiB` pre-job baseline delta, `<= 64 MiB` raw paired peak delta) is cleanly decoupled from CPU packet ownership.
+* **CPU Transient Ownership:** Immutable draft captured at Generate, bound to `(epoch, scene, wire rev)` with one authorized slot. Matching valid older drafts surface labeled earlier-edit provenance; mismatched epoch/scene/rev or canceled jobs are wiped and joined before reuse. No duplicate revision counter or live-tick lookup.
+
+---
+
+#### 3. Numerical Conditioning & Gamut Physics
+* **Trajectory & Quantization:** `d = target - source ∈ [-876, 876]` (`144..1020` months), `h = min(1, |d|/240)`, `A = sign(d) * h²(3 - 2h)` with exact `A(0) = 0`. Evaluated in IEEE-754 `binary64` with terminal symmetric `q15` (`[-32767, 32767]`, ties away from zero). `C¹` continuous pre-quantization with zero derivative at `d = 0, ±240`; exact byte-bypass at equal age or zero tuple.
+* **Gamut Headroom:** Pre-lighting `Delta` component-clipped to `±0.07`, followed by the exact branch `room = (delta > 0 ? 1 - B : B)`, `ratio = (|delta| > room ? room / |delta| : 1)`, `gain = min(ratios, 1)`, `B + gain * delta`. Eliminating the `1e-6` epsilon removes dark-gamut division-by-zero edge drift and preserves exact boundary behavior.
+* **Masking & Parity:** Bilinear feature sample followed by nearest-neighbor binary allow with 1-texel protected dilation and valid-skin support `m` (`m = 0` exact bypass). CPU/WebGL parity bounded at `p95 <= 2` code values, `max <= 4`.
+
+---
+
+#### 4. 60 Hz (16 ms) Timing Math & Verification Split
+* **Interactive Cadence:** `60 edit/s` over `60 s` idle and concurrent windows (`3,600` events/window), measured from trusted input to first affected present on the same monotone compositor clock.
+* **Budgets:** `p95 <= 16 ms` end-to-end and `p95 < 16 ms` app-work, with `>= 99%` paired events (unpaired events fail rather than being silently dropped), plus documented `p99`, frame drops, raw telemetry, and display refresh.
+* **Verifier Architecture:** Runtime streaming CPU v1 checks + frozen-target masked appearance checks (tolerances `0.015 / 0.015 / 0.018 / 0.015` linear, `>= 64` eligible pixels, fail-closed to labeled Tier 1 fallback) avoid any runtime neutral plane. Causal neutral-vs-scenario paired checks (`>= 0.004` signed feature delta, same sign, `0.5x–1.5x` magnitude) are properly isolated to qualification.
+
+---
+
+#### 5. Implementation & Qualification Notes (Non-Blocking)
+* Provisional linear appearance tolerances (`0.015 / 0.015 / 0.018 / 0.015`) must be fixture-calibrated against actual v2 renders before final release sign-off.
+* Driver residency telemetry during the `1,000`-scrub / `20`-resize stress test and the `3`-pair ROCm VRAM delta qualification must be captured on fresh v2 builds; no Epoch 10 signed artifacts may be reused to satisfy v2 gates.
+
+Score: 10.0 / 10
+~~~
+
+### Round 114 — DeepSeek V4.1 Flash
+
+Provider model `deepseek/deepseek-v4.1-flash`. Finish reason `stop`. Packet SHA-256 `9221627cf8ad29f269fe17af57543d658bb825dbb32d3ff046eb4c6f52117f18`.
+
+**Verbatim public response**
+
+~~~text
+**Chaos review — Blueprint Pass 3, ChronoMorph Studio v2.0**
+
+Alright. Twenty seconds in and I can already hear the marketing hum: “blueprint locked.” It isn’t. It’s *mostly* locked and the seams are where I’d stick a screwdriver.
+
+**What actually survives my traps**
+
+The byte ledger is the strongest part. 60/68-byte CMH1/CMH2, offsets 8/10 ages, single u32 rev at 12, ticks at 21 — no duplicate revision, no live-tick lookup. RGB/no-depth maxima 6291516 / 6291524, depth 7340092 / 7340100 for CMH1 / CMH2. Boot prefix ≤1024 incl newline, native relay 7341124. Per-magic length check *before* secondary alloc — good, that’s the right order. You gave me ±1 and out-of-range i16 tests. Fine. I tried to sneak a partial read in mid-rev and the epoch/scene/rev triple catches it. Canceled buffer gets wiped and rejoins the pool. OK.
+
+State edges: exact zero bypass for `A(0)=0`, zero tuple, m=0, equal ages, CMH1 neutral — all explicit, all with “no epsilon, exact branch.” C1 continuity at d0/±240 with zero derivative. Symmetric terminal q15, ties away, binary64 upstream. I can’t split those with a NaN or a signed-zero because you clip before rounding. Credit where due.
+
+Runtime vs paired tests are finally separated, which is the only reason this isn’t a 4. Frozen-target runtime appearance uses masked luma/chroma/texture high-pass with tolerances .015/.015/.018/.015 and 64 eligible pixels. Neutral reference confined to qualification. No runtime neutral plane, no per-pixel HD bound conflated with the ±.07 pre-lighting material clip. That distinction is the whole game and you got it right.
+
+**Where I break things**
+
+1. **Presentation surfaces vs the 40 MiB inheritance.** Six RGBA8 active textures = 24 MiB, reserve two 4 MiB presentation surfaces + optional 4 MiB reference = 36 MiB of “inherited 40.” Fine *if* the inherited 40 is real on gfx1201 under the actual driver, and the “actual driver residency” test at 1000 scrubs / 20 resizes is where I’ll find you. A 4 MiB delta between baseline and steady-state is one interpolation filter away. This is a declared gate — measure it, don’t assume it.
+
+2. **The three alternating matched pairs ±16 MiB pre-job baseline / ≤64 MiB raw paired peak.** That’s the *future* qualification, not this blueprint. You’ve declared the criterion correctly. You have not demonstrated it. That’s a remaining qualification note, not a blocker.
+
+3. **Same CPU/Canvas2D/WebGL insertion after intrinsic, before output.** Three backends, one ordering rule, one “no off-skin pixel change.” The malar term uses L = Rec709 with a *negative* g and b direction `(1,-.24,-.565)`. In linear RGB that can go negative before the component clip. You clip ±.07 after the sum, but a NaN in the surrounding bilinear feature sample propagates. You need a finiteness assertion on the sampled q/R/P/M/H before the tuple. Not stated. That’s an implementation note, not a gate failure.
+
+4. **Nearest `allow` with one-texel protected dilation** — one texel is a guess. At 1024² face UV that’s not obviously enough for eye/lip/nostril guard, and “exact bypass m=0” only saves you where the mask is exactly zero. Bilinear at the guard boundary will bleed. This is the classic edge I’d ship to prod and then apologize for. It’s a spec-blocker candidate only if the face guard is claimed exact; you claim it “excludes,” which is a strong word.
+
+**The one thing I’d actually stop the line on**
+
+Nothing in the packet rises to a *declared mandatory* blocker. The `lib/extrinsic-aging.ts` / `renderer/extrinsic_aging.py` / workstation / atlases / hd.ts / hd-child / hd_worker / verify / HdSandbox.cs / Program / InstalledPayload / DecoderSandbox file map is coherent. Auth 127.0.0.1 pre-body Host/Origin/proof, inherited IPC, capability-free AppContainer, bounded Job, RAM-only biometrics wiped on clear/cancel/close — present. Ed25519, per-file SHA256, rollback/reparse, native startup status before studio/Node/WebView2 — present. Adapter cap ≤13500, admission ≥1024, final Torch allocated/reserved zero, watchdog/fail-closed labeled fallback — declared. Epoch 10 unchanged. Offline, no GPS/weather/EXIF, no new runtime assets — declared. gfx1201-only. Controls IDs 0–4 with correct (bU,bD,bV), range [-1000,1000], reset balanced, keyboard, 320×800 DPR 1/1.25/1.5, 8 CSS px spacing — coherent. Response tuple, d ∈ [-876,876], h, smoothstep, q15 terminal — coherent. Wire lengths, per-magic check, i16 out-of-range distinct from valid q15 — coherent.
+
+**Remaining spec blockers (blueprint-level)**
+
+- One editable slot, single rev. Fine. But “labeled earlier edits” for a matching older draft on the *same* epoch/scene/rev — you say valid older draft can show labeled earlier edits, wrong epoch/scene/rev cancelled and wiped. Edge I couldn’t break: matching rev, older tick, cancelled wipe race. You handle it. Keep it.
+- Test 1000 scrub events, 20 resizes, *actual driver residency* — the wording is right, the fixture is not in this packet. Qualification gap, not blueprint gap.
+
+**Score rationale**
+
+All declared gates pass as *design*, no mandatory stop demonstrated. But this is a blueprint-readiness score, not a deployed-release score, and I’m citing two declared-gate *measurement gaps* rather than preferences: (a) no fixture evidence for driver residency under 1000-scrub/20-resize, (b) no fresh signed v2 qualification — both explicitly deferred by the scope text, so they cannot drag the score to a blocker, but they cap “locked.” Plus one unnamed-by-packet finiteness assertion I’d demand before code. That’s a real spec hardening gap, not future scope.
+
+I’ll give it what it earns, not what the press release wants.
+
+Score: 8.6 / 10
+~~~

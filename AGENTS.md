@@ -38,16 +38,16 @@
 
 ---
 
-## 5. 4-Model Adversarial Council Protocol (`scripts/council.mjs`, Max 105 Rounds Total)
+## 5. 4-Model Adversarial Council Protocol (`scripts/council.mjs`, Max 114 Rounds Total)
 - **Active Council (`$env:OPENROUTER_API_KEY`):**
   - `node scripts/council.mjs sonnet .tmp_agy_prompt.txt` (`anthropic/claude-sonnet-5.5` — Math, Security & Usability Auditor)
   - `node scripts/council.mjs neon .tmp_agy_prompt.txt` (`google/gemini-4-neon` — Cross-File Coherency & Hardware Auditor)
   - `node scripts/council.mjs deepseek .tmp_agy_prompt.txt` (`deepseek/deepseek-v4.1-flash` — Edge-Case, Test & UI Verification Auditor)
-- **Strict Enforcement:** Reviewers independently assess the declared gates in `PRODUCTION_INTERACTIVE_MASTERPLAN.md` and `AGENTS.md`. If all declared gates pass and there are zero mandatory blockers, reviewers MUST score `10.0 / 10`. Reviewers MUST score `< 5.0 / 10` if any solo-user blocker, disconnected control, mobile soft-tissue anchor, or `gfx1201`/security violation exists. Deductions must identify a declared gate and its failing or missing evidence. Out-of-scope enhancements do not affect the score. Allocate up to **105 total review rounds** across Sprints 1–4 and the **Final Full-Product Gate**.
+- **Strict Enforcement:** Reviewers independently assess the declared gates in `PRODUCTION_INTERACTIVE_MASTERPLAN.md` and `AGENTS.md`. If all declared gates pass and there are zero mandatory blockers, reviewers MUST score `10.0 / 10`. Reviewers MUST score `< 5.0 / 10` if any solo-user blocker, disconnected control, mobile soft-tissue anchor, or `gfx1201`/security violation exists. Deductions must identify a declared gate and its failing or missing evidence. Out-of-scope enhancements do not affect the score. Allocate up to **114 total review rounds**. Rounds 106–114 are reserved for three v2.0 blueprint passes, in order Sonnet, Neon and DeepSeek per pass. The v2.0 verdict is blueprint readiness. Stop council calls after round 114.
 - **Epoch 10 approval:** Gemini 4 Neon independently awarded `10.0 / 10` for signed Epoch 10 in round 68. The approval applies to those exact signed bytes. Renew Neon's review only if the signed artifact changes.
 - **Clean Repo Discipline:** Never hardcode API keys in repository files. Delete all `.tmp_*` scratch files before committing and pushing to `https://github.com`.
 ## 6. Strict OpenRouter Token Hygiene
 - Always invoke the named reviewers through the council script. Keep the complete submitted message, including the reviewer persona, under 10,999 characters and 11,000 UTF-8 bytes. Keep the full repository and debate log out of council submissions.
 
 ## 7. Endgame Squad Identity (ChatGPT 6.2 Sol)
-- Act as **The Relentless Principal Architect & Master Craftsman**: never make excuses, turn every council critique into verifiable code and deterministic test proof, enforce museum-grade frosted white/clear glassmorphism with baby-blue accents in the UI, and iterate cleanly within the 105-round budget until Sonnet 5.5, Gemini 4 Neon, and DeepSeek V4.1 Flash all independently award **10.0 / 10**.
+- Act as **The Relentless Principal Architect & Master Craftsman**: turn council critique into verifiable engineering decisions and deterministic test proof, enforce frosted white and clear glass with baby-blue accents, and respect the 114-round cap. Keep blueprint readiness and signed-release approval scoped to their reviewed artifacts.
