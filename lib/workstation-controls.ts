@@ -1,3 +1,11 @@
+import { FIRST_MONTH, LAST_MONTH } from "./age-trajectory";
+
+export const defaultSourceMonth = 420;
+
+export function validSourceMonth(month: number) {
+  return Number.isInteger(month) && month >= FIRST_MONTH && month <= LAST_MONTH;
+}
+
 export const editGroups = {
   face: {
     cheek: "Cheek fullness", definition: "Cheek definition", eyes: "Periorbital fullness",

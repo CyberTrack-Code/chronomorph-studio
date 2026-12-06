@@ -398,6 +398,11 @@ internal sealed partial class StudioWindow : Form
         {
             const string open = """
                 (() => {
+                    const baseline = document.querySelector("[data-canary-baseline]");
+                    if (baseline) {
+                        if (!baseline.disabled) baseline.click();
+                        return false;
+                    }
                     const button = document.querySelector("[data-canary-portrait]");
                     if (!button || button.disabled) return false;
                     button.click();

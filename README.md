@@ -12,6 +12,8 @@ npm.cmd start
 
 The connected provisioning command stages the MediaPipe task and verifies its digest alongside the four local WASM artifacts. Workstation startup uses staged assets. The launcher looks for a bundled runtime or the installed Windows WebView2 folder at version 158.0.4370.45. Supply `CHRONOMORPH_WEBVIEW_RUNTIME` to select another local folder for commissioning.
 
+The workstation opens in **Live 60Hz Preview**. Set your source age, climate and habits in **Step 1: Scenario & Baseline Setup**. Confirm consent to enable personal portrait intake, or use the bundled example defaults to proceed without supplying a personal image. **Step 2: Portrait Intake** accepts JPEG, PNG and WebP and strips metadata during intake. After a portrait loads, **Step 3: Interactive Playground** provides the age timeline, live scenario controls, inspection tools and Generate HD. **Clear Session** returns you to Step 1.
+
 **Local HD commissioning**
 
 Use Windows x64 Python 3.12 with AMD's Torch 2.13.0 and torchvision 0.28.0 ROCm 10.0.0 builds installed in `.venv`. The worker also supports a bundled Python at `.runtime/python/python.exe`. The version profile is in [hd_runtime.py](./renderer/hd_runtime.py).
@@ -65,7 +67,7 @@ npm.cmd run test:native
 
 ## Signed offline release
 
-The release bundle contains the self-contained Windows x64 launcher, Node and Next.js standalone preview, fixed WebView2, isolated CPython 3.12.10, and the pinned model assets. The installer verifies the Ed25519 manifest with its embedded release key and checks each payload file before starting Python. It installs the wheel closure from the bundled `requirements.lock` with `--no-index --require-hashes`. Each installation store records the highest accepted signed build epoch, and each installer embeds its minimum epoch.
+The v2.0 release bundle contains the self-contained Windows x64 launcher, private Node workstation host, fixed WebView2, isolated CPython 3.12.10, and the pinned model assets. The installer verifies the Ed25519 manifest with its embedded release key and checks each payload file before starting Python. It installs the wheel closure from the bundled `requirements.lock` with `--no-index --require-hashes`. Each installation store records the highest accepted signed build epoch, and each installer embeds its minimum epoch.
 
 Use the release binary and public-key fingerprint from the authenticated release channel. Keep the signing key in the operator's protected Windows profile. The build script takes a new epoch, a new bundle directory under `.runtime`, and validated local Node, fixed WebView2, Python ZIP, and self-contained launcher inputs.
 

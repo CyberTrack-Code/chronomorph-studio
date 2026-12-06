@@ -17172,3 +17172,263 @@ Dependencies: 3→1/4/5/21/23; 42→6/7/28/49; 46→31/55; 50→33/45; 52→54; 
 
 Score: 8.5 / 10
 ~~~
+
+
+## ChronoMorph Studio v2.0 implementation sign-off, rounds 121–126
+
+The first pass reviewed the staged Epoch 11 payload. Rounds 121 and 122 authorized local sealing of those bytes. The final pass reviewed release evidence. Round 124 additionally authorized the local sealing of the consent-withdrawal fix as content revision 12. The installer bundles remain local.
+
+- Guided startup now starts in Live 60Hz Preview, requires a bounded source age, manually selected climate and habits, and consent before personal portrait intake. The bundled example shortcut proceeds to intake without granting personal-image consent. The selected scenario carries into the playground. Withdrawing consent during a stalled upload aborts intake and returns to Step 1.
+- All eight standard commands exited zero on the final source. Node passed 33 tests, Python passed 164 with two opt-in skips, browser integration passed 11 tests, and the native WebView2 smoke passed exact no-edit HD comparison. A separate pinned SFace run passed all 151 worker tests.
+- The 4,194,304-byte application atlas remained fixed through 1,000 inputs and 20 resizes at DPR 1 and 1.5. There were zero extra WebGL allocations, uploads or readbacks. Portrait replacement released six textures before creating the next six. CPU/Canvas2D and WebGL2 RGBA error p95 was zero and maximum was one over 786,432 pixels.
+- Epoch 12 payload `057d0faf6e5b5bbb88d6e1e88e8d19dd11b1113691a29126bc829992beeb515b`, manifest `80db41f4b32560aa7fb28365ff4bbef7a4b147323500a2b0e3eb678cd17e9865` and bootstrap `cb6ca54971198d201b1edd1d307ca7821f0365fe9ef2ee79647ff63f150dca3c`. The local clean install verified 810 signed payload entries and 25,633 expanded wheel files. Tamper, rollback and bootstrap recovery-transfer checks passed. The elevated egress test blocked signed Node with EACCES, preserved private numeric loopback and left zero qualification rules in ActiveStore.
+- Epoch 12 max-blur HD reached the policy-imposed Torch allocation limit with 8,919 MiB already in use and returned a labeled frozen Tier 1 result. The adapter peaked at 12,513 MiB with measured WDDM admission headroom of 15,419 MiB. The true worker exit recorded 0 allocated and 0 reserved Torch bytes, no socket attempts and a released Job Object. Two standalone AppContainer probes timed out while importing the diffusion graph after reaching finite FP16 and CPU verifier startup. The low-background retry did not launch during its observation window (5,360.6–5,872.9 MiB). The Epoch 11 max-blur pass at 11,820 MiB, SFace 0.993856 and cranial RMS 0.013643 applies to Epoch 11.
+- The Epoch 12 300 Hz idle timing run paired 3,591 of 3,600 inputs. Input-to-presentation p95 was 49.583 ms against the 16 ms limit, p99 was 49.717 ms and application-work p95 was 0.100 ms. The consecutive 60-second HD window did not run after the idle failure. Two Epoch 11 idle attempts also failed pairing.
+- The physical Edge GPU-process measurements on an RX 9070 XT with byte-identical studio.js showed 110.77 MiB cold and 92.77 MiB warmed deltas including the browser compositor and caches. These measurements do not isolate the 40 MiB per-view gate. Signed live causal pairs, the 64 MiB paired-memory gate and thermal soak remain unverified.
+
+Epoch 12 remains a signed local candidate with incomplete qualification. Epoch 10 was kept outside the changes and its recorded manifest and signature hashes matched before and after. Council calls ended at Round 126.
+
+| Round | Reviewer | Reported score |
+| --- | --- | --- |
+| 121 | Claude Sonnet 5.5 | 10.0 / 10 |
+| 122 | Gemini 4 Neon | 7.0 / 10 |
+| 123 | DeepSeek V4.1 Flash | 10.0 / 10 |
+| 124 | Claude Sonnet 5.5 | 6.5 / 10 |
+| 125 | Gemini 4 Neon | 5.5 / 10 |
+| 126 | DeepSeek V4.1 Flash | 3.8 / 10 |
+
+### Round 121 — Claude Sonnet 5.5
+
+Provider model `anthropic/claude-sonnet-5.5`. Finish reason `stop`. Packet file SHA-256 `3b5ace8d1faa1b82783ad0cad8c55aaa2e44581e2052a59b108c12cce246283e`.
+
+**Verbatim public response**
+
+~~~text
+Verdict summary: the staged bytes are acceptable for sealing and local testing as content revision 11. The evidence does not support a release verdict. I could not inspect the payload, so I am evaluating the declared evidence only.
+
+**What survives cross-examination**
+
+- **Parentage and digests:** The parent revision 10 digest is stated and Release 10 is declared untouched. The staged digest is a682656b…57e6, and Epoch 11 is explicitly unsigned. Nothing here implies a release claim.
+- **Core #1–5/#50/#56, numerics:** The evidence covers paired TS/Python q15 golden vectors, a deterministic xorshift32 spot generator with a fixed seed, and a signed ±0.07 linear-RGB gamut guard. Finite checks run in compile, composition and HD validation. Container validation is strict: CMH1 is 60 bytes, CMH2 is 68 bytes, and the max-frame ±1 boundary cases are tested. The SFace and four-proxy RMS gates are unchanged. This is airtight craft.
+- **Core #6/#19/#57, rendering:** The scenario texture is 4,194,304 bytes and the 36 MiB plan sits under the 40 MiB limit. A browser run at 1 and 1.5 DPR showed zero allocations, uploads or readPixels across 1000 scrubs and 20 resizes. CPU and WebGL2 outputs differ by p95 0 and max 1. Stale results are fenced, and a frozen Tier 1 fallback is byte-compared. Solid.
+- **Core #20/#23/#27/#42/#46/#48/#55/#58/#59, security:** Loopback and private inherited startup is authenticated. The host returns 403 on stale proofs before reading the body. The packaged build excludes dev and cloud routes. The diffusion path is gfx1201-only, with a WDDM headroom check and an adapter ceiling. It fails closed on a missing 0/0 Torch audit or cleanup receipt. Frames are wiped and wrong or expired outcomes are discarded. I found no token-exposure or buffer-leak hole in the declared evidence.
+- **Onboarding UX:** Consent is required. The local example shortcut is clearly labeled and never declares personal consent. Clear revokes and wipes. Browser tests at 320x800 check for at least 8 CSS px and no overlap, including the 33-control arrangement. Keyboard and touch are exercised, and the native canary clicks baseline and then the bundled portrait. The garment stays independently available with a neutral extrinsic effect, so there is no disconnected control and no solo-user blocker. I cannot verify the baby-blue frosted-glass finish from this packet, and I am not deducting for that.
+
+**Open items**
+
+I found no mandatory blocker in the declared staged scope. The following are release-gate items, not staging gates:
+
+1. **Physical driver residency (Core #7/#24/#26/#44/#52):** no result is claimed.
+2. **Signed 60 s idle and concurrent input-present p95 ≤16 ms with ≥99% pairing:** none is claimed, and it cannot exist before signing.
+3. **Elevated egress:** no result is claimed.
+4. **Matched live causal and ≤64 MiB paired memory and thermal qualification:** no result is claimed. The qualification helper (low signal ≥0.004, matched 0.5–1.5× signed difference) is verified on synthetic fixtures only, so live pairs 1–3 remain unmeasured.
+5. **Fresh signed install, reject and offline checks:** these are planned and cannot run before signing.
+
+These are not failures. They are missing required release evidence, and each one blocks any unqualified release or "release-ready" claim. Epoch 10's performance and soak receipts do not transfer to v2.0. Nothing may be inferred from them.
+
+**Release consequences, independent of staging**
+
+- Signing Epoch 11 does not constitute release approval.
+- The release verdict stays withheld until items 1–5 are measured on the signed artifact and pass.
+- Any live-pair failure of the helper thresholds or the memory ceiling would be a real blocker at that point.
+
+The staging question is separate. The limited act of sealing and testing these bytes carries no risk beyond the existing local, unsigned status. The declared test counts (33 Node, 164 Python with 2 opt-in skips, 11 browser, native bootstrap with exact anchor) support that act.
+
+Staged content authorization: YES a682656b516fe50316c671800cce5521eb4748893003a0d38a4d1dc375cf57e6
+
+This authorizes only sealing and local testing as content revision 11. It is not a release approval.
+
+For staged implementation, with all declared gates in scope passing and no mandatory blocker demonstrated, the score is the full mark. The unmeasured release items are deferred to the signed-artifact stage and are named above.
+
+Score: 10.0 / 10
+~~~
+
+### Round 122 — Gemini 4 Neon
+
+Provider model `google/gemini-4-neon`. Finish reason `stop`. Packet file SHA-256 `3b5ace8d1faa1b82783ad0cad8c55aaa2e44581e2052a59b108c12cce246283e`.
+
+**Verbatim public response**
+
+~~~text
+### Quantitative Physics & Architecture Audit — ChronoMorph Studio v2.0 (Epoch 11 First Pass)
+
+**1. Determinism, Numerical Conditioning & Atlas Memory (Core #1–#6, #19, #50, #56, #57)**
+The static implementation and synthetic telemetry are clean. Binary64 compilation, reversible $C^1$ age amplitude, deterministic 24-spot xorshift32 (`0x434d4832`), R/malar fields with a one-texel guard, and signed $\pm 0.07$ linear RGB gamut clamping satisfy numerical conditioning without drift. TS/Python q15 golden vectors and CMH1 (60 B) / CMH2 (68 B) strict framing (max frame 7,340,100 B + 1,024 B boot) eliminate wire-level ambiguity. Existing SFace ($\ge 0.55$) and four-proxy RMS ($\le 0.035$) remain intact.
+
+GPU/browser atlas discipline is verified at the synthetic layer: the single editable view allocates one $1024 \times 1024$ RGBA8 scenario texture (4,194,304 bytes) uploaded once, holding static planned VRAM at 36 MiB against the 40 MiB cap. Zero new texture allocations, uploads, or `readPixels` calls across 1,000 scrub inputs and 20 resizes at 1.0 and 1.5 DPR, with explicit deletion of six textures prior to scene reallocation, demonstrates proper resource lifecycle hygiene. CPU/Canvas2D vs. WebGL2 parity (p95 0, max 1 byte error over 786,432 pixels) and byte-compared Tier 1 fault-injection fallback confirm deterministic rendering.
+
+**2. Onboarding, UX & Security Posture (Core #20, #23, #27, #42, #46, #48, #55, #58, #59)**
+Guided startup enforces explicit consent, bounded integer inputs (144–1020 source months, $\pm 1000$ UV/routine), metadata-stripping intake, and a clear wipe/revoke path back to Step 1. Layout constraints ($\ge 8$ CSS px, zero overlap at $320 \times 800$ across onboarding and the 33-control playground) and independent garment availability are verified. Security controls fail closed: authenticated numeric loopback/private inherited startup and pipe, pre-body metadata/length/credential validation, HTTP 403 prior to body read on stale proofs, exclusion of dev/cloud routes, and isolated `gfx1201`-only diffusion enforcing $\ge 1,024$ MiB WDDM headroom, 13,500 MiB adapter ceiling, and 0/0 Torch/native cleanup audits.
+
+**Zero demonstrated mandatory blockers** (no solo-user blocker, disconnected control, mobile soft-tissue rigid anchor, `gfx1201` binding violation, or security violation).
+
+---
+
+### Missing Required v2.0 Qualification Evidence (Release Blockers)
+
+Prior Epoch 10 receipts (`40be0d08...`) are v1-only and carry zero weight for v2.0. The following declared v2.0 acceptance gates lack required measurements and block release sign-off:
+
+1. **Signed Artifact & Packaging Gates (Core #7, #24, #26, #44, #52):** Epoch 11 is unsigned. Fresh signed installation, tamper/reject verification, and offline execution receipts are unexecuted.
+2. **Physical `gfx1201` Residency & 60 Hz Render Physics (Core #7, #24, #26, #44, #52):** No live telemetry exists yet for physical driver VRAM residency on the RX 9070 XT (verifying $\le 13,500$ MiB ceiling and $\ge 1,024$ MiB WDDM headroom under signed execution), nor for the signed 60 s idle and concurrent input-present frame-pacing gate ($\text{p95} \le 16\text{ ms}$ with $\ge 99\%$ input-to-present pairing).
+3. **Egress, Paired Memory & Thermal Qualification (Core #7, #24, #26, #44, #52):** Elevated egress checks, matched live $\le 64$ MiB paired memory bounds, and thermal qualification remain unmeasured.
+4. **Live Causal / ROI Qualification (Core #20, #23, #27, #42, #46, #48, #55, #58, #59):** The binary64 ROI verifier (`0.015/0.015/0.018/0.015`) and qualification helper ($\ge 0.004$ low signal, $0.5\text{–}1.5\times$ matched signed difference) have only been exercised on synthetic fixtures. Verification across three live pairs is missing.
+
+---
+
+### Staging Decision vs. Release Verdict
+
+The codebase and staged bytes pass all pre-signing unit, integration, browser, and native bootstrap gates (8 standard commands, 33 Node, 164 Python, 11 browser integration tests, native bootstrap + exact anchor) with zero mandatory blockers. Sealing and local qualification testing of this exact payload are justified.
+
+Staged content authorization: YES a682656b516fe50316c671800cce5521eb4748893003a0d38a4d1dc375cf57e6
+
+**Release Verdict:** **HOLD / NOT APPROVED FOR RELEASE.** This staging authorization permits only signing and local hardware qualification of content revision 11. Release sign-off requires full physical `gfx1201` residency, 60 s 60 Hz p95 $\le 16\text{ ms}$ / $\ge 99\%$ pairing, signed install/reject/offline, elevated egress, $\le 64$ MiB paired memory/thermal, and three-live-pair causal receipts generated directly against the signed Epoch 11 artifact.
+
+Score: 7.0 / 10
+~~~
+
+### Round 123 — DeepSeek V4.1 Flash
+
+Provider model `deepseek/deepseek-v4.1-flash`. Finish reason `stop`. Packet file SHA-256 `3b5ace8d1faa1b82783ad0cad8c55aaa2e44581e2052a59b108c12cce246283e`.
+
+**Verbatim public response**
+
+~~~text
+Score: 10.0 / 10
+~~~
+
+### Round 124 — Claude Sonnet 5.5
+
+Provider model `anthropic/claude-sonnet-5.5`. Finish reason `stop`. Packet file SHA-256 `67e430fb7a94bf57b1e6e3181fe6112f2dcc6d92f349bae2330ff97b5424da83`.
+
+**Verbatim public response**
+
+~~~text
+Prosecution summary: this is a very strong engineering record with one declared gate failed and several unmeasured. The scoring contract forces a sub-5.0 only for specific mandatory blockers, so I checked each one against the evidence.
+
+**Mandatory blockers**
+- Solo-user blocker: none demonstrated. The guided flow defaults to Live Preview, gates consent/age/climate/UV/routine before intake, and allows synthetic quick defaults without personal consent.
+- Disconnected control: none demonstrated. Values carry into editing, and the 320x800 layout enforces at least 8 CSS px with zero overlap.
+- Mobile soft-tissue rigid anchor: none demonstrated.
+- gfx1201 binding violation: none. Diffusion is gfx1201-only, and the WDDM meter and 0/0 Torch bytes held.
+- Security violation: none demonstrated. Evidence includes loopback auth before body, a private one-time native proof, a capability-free pipe, zero AppContainer capabilities, a bounded Job, firewall denial confirmed (EACCES), and a consent-revocation abort fixed and tested.
+
+**Airtight craft**
+- The consent-withdrawal catch is the right kind of follow-up. A stalled-upload test that observes AbortSignal and no visible portrait is real evidence, not a claim.
+- The firewall test cleaned up to zero rules.
+- Rejecting the first gain-1 candidate at 0.070975 RMS instead of waiving it shows the thresholds were not bent.
+- Signed-install checks passed: tamper, stale, rollback, and detached signature.
+
+**Failed gate: release timing #7**
+- Both signed Epoch 11 windows failed. Paired inputs were 1842/3600 and 1015/3600, so the all-input p95 is undefined. The present-only p99 values (9.156 and 9.605 ms) do not substitute for all-input gating.
+- The cause is unconfirmed, and neither run qualifies.
+- This is a declared-gate failure with a measured failing value. It is not a mandatory-blocker category by itself, but it is a real defect in release readiness.
+
+**Unmeasured gates (not inferred as passes)**
+- Signed per-view driver residency under 40 MiB.
+- Three live neutral/scenario pairs with causal and ≤64 MiB matched delta.
+- Thermal qualification.
+- Independent sealing of revision 12.
+- Signed Epoch 12 artifacts. The Epoch 11 signed results cover only Epoch 11 bytes, and the only differing component is the browser UI JavaScript. I do not carry the Epoch 11 install, security and firewall evidence to Epoch 12 as signed receipts. I credit it as strong supporting evidence only. Epoch 10 results are excluded.
+
+**Design direction**
+- No screenshot or visual evidence of the baby-blue on frosted glass polish was supplied. I treat that as unmeasured, not as a deduction, since the contract excludes preferences.
+
+**Staged content authorization**
+Staged content authorization: YES 057d0faf6e5b5bbb88d6e1e88e8d19dd11b1113691a29126bc829992beeb515b
+
+It applies only to signing and testing those exact staged bytes. Parent revision 11 was independently approved, no thresholds changed, and the delta is a single UI JavaScript consent fix with source tests passing. This is not release approval.
+
+**Release scoring**
+The release is not clear to ship. A declared gate (#7) failed on signed bytes, and three further gates plus the sealing of revision 12 lack evidence. No mandatory blocker is demonstrated, so the score is not forced below 5.0 by the contract. The failed and unmeasured gates still keep it well short of a pass. The wide, rigorous coverage of core, memory, security and GPU gates earns the score above the midpoint.
+
+Score: 6.5 / 10
+~~~
+
+### Round 125 — Gemini 4 Neon
+
+Provider model `google/gemini-4-neon`. Finish reason `stop`. Packet file SHA-256 `083b993b3a58159fe207d656e0cfe5c7f9e65770e022c31519d080baa52f840b`.
+
+**Verbatim public response**
+
+~~~text
+### ChronoMorph Studio v2.0 — Round 125 Final-Pass Audit (Signed Epoch 12)
+**Artifact:** Signed Epoch 12 (`057d0faf6e5b5bbb88d6e1e88e8d19dd11b1113691a29126bc829992beeb515b`), Manifest `80db41f4b32560aa7fb28365ff4bbef7a4b147323500a2b0e3eb678cd17e9865`, Installer `CB6CA54971198D201B1EDD1D307CA7821F0365FE9EF2EE79647FF63F150DCA3C`, Source Tree `f7d8921ecf025e7c288489d9b47a723788ed1e51`.
+
+---
+
+#### 1. Verified Passes (Core Physics, Security, and Logical Envelope)
+* **Source & Build Integrity:** All 8 standard commands exited `0` (tsc, lint, 33 Node tests, 164 Python pass / 2 opt-in skips, production/native builds, 11 browser tests, native WebView2 bootstrap/exact anchor), plus 151 pass on pinned CPU SFace opt-in worker tests. Onboarding, Step 1–3 validation, consent withdrawal/abort on stalled intake, and 320×800 layout (`>= 8` CSS px controls, zero overlap) pass.
+* **Numerical & Wire Precision (#1–#5, #50, #56):** TS/Python q15/atlas/wire goldens, reversible C1, 24 xorshift32 spots, one-texel protected guard, binary64 gamut math, neutral-byte bypass, CMH1 read-only, CMH2 68-byte framing, and 7,341,124 native cap are verified.
+* **Logical Atlas & Render Parity (#6, #19, #57):** Fixed 4,194,304-byte atlas, 36 MiB static planned envelope, 6 allocations on intake with 6 released before replacement, zero new texture allocations/uploads/readbacks across 1,000 scrubs and 20 resizes (DPR 1 and 1.5), RGBA CPU/Canvas2D vs WebGL2 error p95 `0` / max `1`, RAM hash/revision fencing, and exact frozen Tier 1 offline fallback.
+* **Security, Packaging & gfx1201 VRAM Ceiling (#20, #23, #27, #42, #46, #48, #55, #58, #59):** Clean install verified (810 signed payload files, 25,633 expanded wheel files), tamper/detached/rollback/recovery-transfer probes pass, sealed browser-host refusal and numeric loopback gates pass, Node external EACCES positive-control under 23 temporary elevated rules with `0` ActiveStore rules post-cleanup. In the elevated max-blur run, peak VRAM was **12,513 MiB** against the **13,500 MiB** gfx1201 ceiling (baseline 8,919 MiB; admission headroom 15,419 MiB), and actual restricted worker exit recorded **0 / 0** Torch allocated/reserved bytes, zero socket attempts, and clean Job release (the nonzero 204,766,208 / 318,767,104 reading was an interior phase snapshot, not exit state).
+
+---
+
+#### 2. Demonstrated Gate Failures on Signed Epoch 12
+1. **Gate #7 — 16 ms (60 Hz) Render & Input-to-Present Physics (FAIL):**
+   * At 300 Hz, pairing passed (`3,591 / 3,600` = 99.75%, 9 dropped), and app work was lean (`0.100 ms` p95).
+   * However, **input-to-present p95 hit 49.583 ms** (p99 **49.717 ms**)—more than **3×** the `<= 16 ms` hard budget. Trace phases show `~16.397 ms` p95 in `RendererCompositorToMain` and `~15.755 ms` p95 in `SwapEndToPresentation` despite `3.333 ms` vsync intervals.
+   * Because the idle window failed, the separate 60 s HD-concurrent timing window was aborted prior to execution.
+2. **Signed Epoch 12 GPU HD Diffusion Execution & Standalone GPU AppContainer (FAIL):**
+   * In the elevated max-blur run on signed Epoch 12, the worker hit its policy-imposed **3.30 GiB Torch cap** prior to denoising and fell back to labeled frozen Tier 1 (no success badge, no completed GPU HD diffusion output on Epoch 12).
+   * In both elevated and direct installed tests, the **standalone GPU AppContainer timed out importing the diffusion graph** after finite FP16 and CPU verifier loading.
+   * Epoch 11's passing max-blur run (11,820 MiB peak, SFace 0.993856, cranial RMS 0.013643) and AppContainer pass belong to a different signed UI artifact and cannot substitute for Epoch 12 acceptance.
+
+---
+
+#### 3. Unmeasured / Missing Required Evidence (Distinct from Failures)
+* **Gate #6 — Independent Physical Per-View 40 MiB VRAM Gate (UNMEASURED):** The headless Edge PDH probe on RX 9070 XT D3D11 (matching Epoch 12 `studio.js` hash) reported whole-browser GPU process dedicated+shared deltas of **110.77 MiB** cold and **92.77 MiB** after resize warmup. Because this aggregates compositor, caches, and UI rather than isolating resident textures, it cannot verify the per-view 40 MiB physical gate.
+* **Gate #7 — 60 s HD-Concurrent Timing Window (UNMEASURED):** Stopped before execution following the idle timing failure.
+* **Signed Live Causal, Matched-Pair & Thermal Soak Gates (UNMEASURED):** Three live neutral/scenario causal probes, `<= 64 MiB` matched pairs, and the thermal soak remain unverified on signed Epoch 12.
+
+---
+
+#### Verdict
+No security violation, disconnected control, or gfx1201 VRAM ceiling breach (`12,513 <= 13,500 MiB`, Torch exit `0/0`) is present, and the core math/packaging foundation is solid. However, release sign-off is blocked by a **3× latency violation on Gate #7 (49.583 ms p95 vs <= 16 ms)**, **Epoch 12's failure to complete GPU HD diffusion (3.30 GiB Torch cap fallback and standalone AppContainer graph-import timeout)**, and **unmeasured physical VRAM (40 MiB per-view), 60 s HD-concurrent timing, live causal/matched-pair, and thermal soak gates**.
+
+Score: 5.5 / 10
+~~~
+
+### Round 126 — DeepSeek V4.1 Flash
+
+Provider model `deepseek/deepseek-v4.1-flash`. Finish reason `stop`. Packet file SHA-256 `ea3dede4b2add0bcfa51908a85a3bfc16a83aa607dcf758bdf8ba20841206463`.
+
+**Verbatim public response**
+
+~~~text
+# ChronoMorph Studio v2.0 — Endgame Autopsy
+
+**Verdict up front:** Epoch 12 is a *sealed hot mess*. You baked a beautiful consent-withdrawal abort into the UI (nice, the stalled-upload fixture actually earns its keep), ran eight green commands, then shipped a candidate whose middle name is "we measured the wrong thing." Performative green checkmarks don't launder a red gate.
+
+## Declared gates that FAIL
+
+**Gate #7 (300Hz timing) — FAIL, hard.**
+- Input-present p95 **49.583 ms** vs required **≤16 ms**. p99 **49.717 ms**. That's ~3× over budget. You proudly note "pairing requirement passes" at 3591/3600 (99.75%) — congrats, you correctly paired 3,591 frames that each took a geological age to present. Pairing was never the bottleneck; the bottleneck is the bottleneck.
+- Trace phase p95: **16.397 ms** RendererCompositorToMain, **15.755 ms** SwapEndToPresentation. The app work p95 of **0.100 ms** is the tell: your JS is innocent, the compositor/presentation path is the perp. 3.333 ms Chromium vsync reported for *all* paired drags is not a pass, it's a smoking gun — the pipeline is stalled, not vsync-locked.
+- The second 60s HD-concurrent window "stopped before execution after failed idle." That's a missing measurement masquerading as a footnote. Prior Epoch 11 idle runs also failed pairing (1842/3600, 1015/3600) — your idle path has a history of stage fright.
+
+**Standalone GPU AppContainer diffusion — FAIL / not demonstrated.**
+- Independent retry **exited 2 with canceled graph import** after FP16 and CPU probes. Elevated *and* direct installed tests both timed out importing the diffusion graph. Epoch 11's AppContainer pass is support for a *different* signed artifact and cannot be inherited. No v2 AppContainer diffusion success exists.
+- Post-retry adapter baseline drifted **5,360.6–5,872.9 MiB over 95s** and no retry launched because the "low-background recovery window did not occur." That's an environmental miss, but it's still no pass.
+
+## MISSING required evidence (not failures — unmeasured)
+
+- **#6 physical per-view 40 MiB gate: UNMEASURED.** Your own independent PDH probe (headless Edge, RX 9070 XT, same studio.js hash) measured the **whole browser GPU process** — 110.77 MiB cold, 92.77 MiB warm — including compositor, caches, UI. That cannot establish *isolated resident per-view textures*. Signed three live neutral/scenario causal pairs, ≤64 MiB matched pairs, and thermal soak: **unverified**. Don't dress this up as a fail; it's absent.
+- Signed payload/expanded-wheel counts (810 / 25,633), tamper/rollback/recovery probes, 23-rule EACCES positive control, 0 ActiveStore post-cleanup: reported clean, accepted as scope-appropriate.
+- Elevated max-blur run: baseline 8,919 MiB, peak 12,513 MiB / 13,500, meter headroom 15,419 MiB — **within the cap** and the 3.30 GiB Torch cap correctly triggered labeled frozen Tier 1 fallback. At *actual* restricted worker exit: Torch **0/0**, zero socket attempts, clean exit, Job released. The interior-phase 204,766,208/318,767,104 snapshot is a phase reading, not a leak verdict — no deduction there.
+
+## Credit where due (survived the traps)
+
+- Consent withdrawal during intake **aborts and clears**, covered by a real stalled-upload fixture. Epoch 12 touches only bundled studio.js — scope-clean.
+- Core #1–#5/#50/#56: reversible C1, 24 xorshift32 spots, one-texel guard, gfx1201-only diffusion with no CPU route, CMH2 68-byte framing / 7,341,124 cap, neutral-byte bypass, binary64 gamut and appearance cutoffs — all held.
+- #19/#57: exactly 4,194,304 fixed atlas, six allocations, six releases before replacement, **zero** new texture allocs/uploads/readbacks across 1000 scrubs + 20 resizes at DPR 1 and 1.5. RGBA CPU/Canvas2D vs WebGL2 p95 **0** / max **1**. That got past my NaN-and-scrub-spam traps.
+- Layout: ≥8 CSS px controls, zero overlap at 320×800, browser + native. Fine.
+
+## Score justification
+
+Mandatory blockers present: **Gate #7 fails its declared ≤16 ms input-present threshold at measured 49.583 ms p95**, and **standalone GPU AppContainer diffusion has no demonstrated v2 success (exited 2)**. A separate required gate, **#6 physical 40 MiB per-view residency, is unmeasured from both signed and independent evidence.** Those are declared-gate failures and missing required evidence, not preferences or future work. Score must land below 5.0.
+
+The GUI, safety, and allocation core are genuinely sturdy — you didn't ship a toy. But the two gates that decide whether this is a *60Hz-clean, deployable GPU diffuser* both missed. Cynical summary: lovely crash-test dummy, no crash-test pass.
+
+Score: 3.8 / 10
+~~~

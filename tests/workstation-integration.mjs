@@ -113,7 +113,7 @@ test("HD host rejects invalid framing and joins a cancelled partial upload befor
   }
 });
 
-async function connectPage(page, proof) {
+async function connectPage(page, proof, { openExample = true } = {}) {
   await page.addInitScript(credentials => {
     window.studioFrameProbe = true;
     window.addEventListener("studio-anchor-probed", event => { window.testAnchor = event.detail; });
@@ -126,9 +126,127 @@ async function connectPage(page, proof) {
     Object.defineProperty(window.chrome ??= {}, "webview", { value: bridge });
   }, proof);
   await page.goto(proof.origin);
+  if (openExample) await openPortraitExample(page);
+}
+
+async function openPortraitExample(page) {
+  await page.getByRole("button", { name: "Use defaults for the bundled example" }).click();
   await page.getByRole("button", { name: "Open portrait example" }).click();
 }
 
+test("guided onboarding validates baseline, preserves the selected scenario, and clears back to Step 1", async () => {
+  const host = await launchHost();
+  let browser;
+  try {
+    browser = await chromium.launch({ channel: "msedge", headless: true });
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    await connectPage(page, host.proof, { openExample: false });
+    const upload = page.getByRole("button", { name: "Upload Portrait" });
+    const live = page.getByRole("button", { name: "Live 60Hz Preview" });
+    const example = page.getByRole("button", { name: "Open portrait example" });
+    const continueButton = page.getByRole("button", { name: "Continue to portrait intake" });
+    const sourceAge = page.getByRole("spinbutton", { name: "Source age in months" });
+    const climate = page.getByRole("combobox", { name: "Climate preset" });
+    const uv = page.getByRole("spinbutton", { name: "Outdoor UV Exposure in ticks" });
+    const routine = page.getByRole("spinbutton", { name: "SPF / Skin Hydration Routine in ticks" });
+    const consent = page.getByRole("checkbox", { name: /^I am an adult/ });
+    const stepOne = page.getByRole("heading", { name: "Step 1: Scenario & Baseline Setup" });
+    const stepTwo = page.getByRole("heading", { name: "Step 2: Portrait Intake" });
+    await stepOne.waitFor();
+    assert.equal(await live.getAttribute("aria-pressed"), "true");
+    assert.equal(await upload.isDisabled(), true);
+    assert.equal(await example.isVisible(), false);
+    assert.equal(await page.getByRole("slider", { name: "Target age" }).isVisible(), false);
+    assert.equal(await continueButton.isDisabled(), true);
+    await consent.check();
+    for (const bad of ["", "143", "1021", "420.5"]) {
+      await sourceAge.fill(bad);
+      assert.equal(await continueButton.isDisabled(), true, bad);
+    }
+    for (const endpoint of ["144", "1020"]) {
+      await sourceAge.fill(endpoint);
+      assert.equal(await continueButton.isEnabled(), true, endpoint);
+    }
+    await sourceAge.fill("347");
+    await climate.selectOption("2");
+    await uv.fill("1200");
+    await routine.fill("-1200");
+    assert.equal(await uv.inputValue(), "1000");
+    assert.equal(await routine.inputValue(), "-1000");
+    await page.getByRole("button", { name: "Reset scenario" }).click();
+    assert.equal(await climate.inputValue(), "0");
+    assert.equal(await uv.inputValue(), "0");
+    assert.equal(await routine.inputValue(), "0");
+    await climate.selectOption("4");
+    await uv.fill("723");
+    await routine.fill("-375");
+
+    async function assertNarrowSpacing() {
+      const metrics = await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll("button, select, input")]
+          .filter(element => element.checkVisibility({ visibilityProperty: true }))
+          .map(element => element.getBoundingClientRect());
+        let smallest = Infinity, overlaps = 0;
+        boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => {
+          const horizontal = Math.max(a.left, b.left) - Math.min(a.right, b.right);
+          const vertical = Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom);
+          if (horizontal < 0 && vertical < 0) overlaps++;
+          smallest = Math.min(smallest, Math.hypot(Math.max(0, horizontal), Math.max(0, vertical)));
+        }));
+        return { smallest, overlaps, width: document.documentElement.scrollWidth };
+      });
+      assert.ok(metrics.width <= 320 && metrics.smallest >= 8 && metrics.overlaps === 0, JSON.stringify(metrics));
+    }
+
+    await assertNarrowSpacing();
+    await continueButton.click();
+    await stepTwo.waitFor();
+    assert.equal(await upload.isEnabled(), true);
+    assert.equal(await page.getByRole("button", { name: "Generate HD" }).isVisible(), false);
+    await assertNarrowSpacing();
+    await example.click();
+    await page.getByRole("heading", { name: "Step 3: Interactive Playground" }).waitFor();
+    await page.getByLabel("WebGL2 portrait illustration").waitFor();
+    assert.equal(await live.getAttribute("aria-pressed"), "true");
+    assert.equal(await sourceAge.inputValue(), "347");
+    assert.equal(await page.getByRole("slider", { name: "Target age" }).inputValue(), "347");
+    await page.getByText("Environment & Habits", { exact: true }).click();
+    assert.equal(await climate.inputValue(), "4");
+    assert.equal(await uv.inputValue(), "723");
+    assert.equal(await routine.inputValue(), "-375");
+    assert.equal(await page.getByRole("button", { name: "Generate HD" }).isEnabled(), true);
+    await page.getByRole("button", { name: "Clear Session" }).click();
+    await stepOne.waitFor();
+    assert.equal(await consent.isChecked(), false);
+    assert.equal(await sourceAge.inputValue(), "420");
+    assert.equal(await climate.inputValue(), "0");
+    await page.getByRole("button", { name: "Use defaults for the bundled example" }).click();
+    await stepTwo.waitFor();
+    assert.equal(await upload.isDisabled(), true);
+    assert.equal(await example.isEnabled(), true);
+    await consent.check();
+    await page.evaluate(() => {
+      const fetchLocal = window.fetch;
+      window.fetch = (resource, options) => {
+        if (resource !== "/intake") return fetchLocal(resource, options);
+        window.onboardingIntakeStarted = true;
+        return new Promise((_, reject) => options.signal.addEventListener("abort", () => {
+          window.onboardingIntakeAborted = true;
+          reject(options.signal.reason);
+        }, { once: true }));
+      };
+    });
+    await page.getByLabel("Import JPEG, PNG or WebP").setInputFiles("public/demo/reference.webp");
+    await page.waitForFunction(() => window.onboardingIntakeStarted);
+    await consent.uncheck();
+    await stepOne.waitFor();
+    await page.waitForFunction(() => window.onboardingIntakeAborted);
+    assert.equal(await page.getByLabel("WebGL2 portrait illustration").isVisible(), false);
+  } finally {
+    await browser?.close();
+    await host.stop();
+  }
+});
 test("an expired boot proof is refused before reading the next session body", async () => {
   const first = await launchHost();
   await first.stop();
@@ -593,7 +711,7 @@ test("Edge executes real 478-landmark intake, WebGL2 same-age edits and the inde
     assert.deepEqual(await cleared, { portrait: true, garment: true, hd: true });
     assert.equal(await preview.isVisible(), false);
     assert.equal(await garment.isVisible(), false);
-    await page.getByRole("button", { name: "Open portrait example" }).click();
+    await openPortraitExample(page);
     await page.getByText("Portrait ready · WebGL2", { exact: true }).waitFor();
     assert.deepEqual(await page.evaluate(() => new Promise(resolve => {
       window.addEventListener("studio-owned-frames-cleared", event => resolve(event.detail), { once: true });
@@ -659,7 +777,12 @@ test("Environment and Habits preserves anchors, renderer parity and static WebGL
           return getContext.call(this, mode, ...args);
         };
         const proto = WebGL2RenderingContext.prototype;
-        window.previewCalls = { createTexture: 0, deleteTexture: 0, texImage2D: 0, readPixels: 0 };
+        window.previewCalls = {
+          createTexture: 0, deleteTexture: 0, texImage2D: 0, texSubImage2D: 0,
+          texStorage2D: 0, copyTexImage2D: 0, readPixels: 0,
+        };
+        window.previewTextureSizes = [];
+        window.previewTextureLifecycle = [];
         window.previewEncode = bytes => {
           let binary = "";
           for (let offset = 0; offset < bytes.length; offset += 4096)
@@ -669,7 +792,11 @@ test("Environment and Habits preserves anchors, renderer parity and static WebGL
         for (const key of Object.keys(window.previewCalls)) {
           const original = proto[key];
           proto[key] = function (...args) {
-            if (this.canvas.getAttribute?.("aria-label") === "WebGL2 portrait illustration") window.previewCalls[key]++;
+            if (this.canvas.getAttribute?.("aria-label") === "WebGL2 portrait illustration") {
+              window.previewCalls[key]++;
+              if (key === "texImage2D") window.previewTextureSizes.push([args[3], args[4]]);
+              if (key === "createTexture" || key === "deleteTexture") window.previewTextureLifecycle.push(key);
+            }
             return original.apply(this, args);
           };
         }
@@ -708,10 +835,12 @@ test("Environment and Habits preserves anchors, renderer parity and static WebGL
       await page.getByText(/Canonical comparison · no edit · Revision/).waitFor();
       const age = page.getByRole("slider", { name: "Target age" });
       await page.evaluate(() => { window.studioFrameProbe = false; });
-      if (!software && dpr === 1) {
+      if (!software) {
         await age.fill("660");
         const before = await page.evaluate(() => ({ ...window.previewCalls }));
+        assert.deepEqual(await page.evaluate(() => window.previewTextureSizes[4]), [1024, 1024]);
         assert.equal(before.createTexture, 6);
+        assert.equal(before.texSubImage2D, 1);
         for (let group = 0; group < 20; group++) {
           await page.setViewportSize({ width: 320 + group % 4, height: 800 + group % 3 });
           await page.evaluate(index => {
@@ -760,6 +889,13 @@ test("Environment and Habits preserves anchors, renderer parity and static WebGL
       assert.equal(await outdoor.inputValue(), "0");
       assert.equal(await routine.inputValue(), "0");
       assert.deepEqual(outbound, []);
+      if (!software && dpr === 1) {
+        await page.getByRole("button", { name: "Open portrait example" }).click();
+        await page.waitForFunction(() => window.previewCalls.createTexture === 12);
+        assert.deepEqual(await page.evaluate(() => window.previewTextureLifecycle), [
+          ...Array(6).fill("createTexture"), ...Array(6).fill("deleteTexture"), ...Array(6).fill("createTexture"),
+        ]);
+      }
       await page.close();
       return Buffer.from(pixels, "base64");
     };
@@ -853,10 +989,9 @@ test("HD comparison freezes the Tier 1 layout, retains an earlier revision and c
     assert.deepEqual(await cleared, { portrait: true, garment: true, hd: true });
     assert.equal(await frozen.isVisible(), false);
     assert.deepEqual(await frozen.evaluate(canvas => [canvas.width, canvas.height]), [1, 1]);
-    await page.getByRole("button", { name: "HD RX 9070 XT Render" }).click();
-    await page.getByText("Generate HD to compare a frozen edit.").waitFor();
+    assert.equal(await page.getByRole("button", { name: "HD RX 9070 XT Render" }).isDisabled(), true);
     assert.equal(await page.locator(".hd-result figcaption").count(), 0);
-    await page.getByRole("button", { name: "Open portrait example" }).click();
+    await openPortraitExample(page);
     await page.getByText("Portrait ready · WebGL2", { exact: true }).waitFor();
     assert.equal(await page.locator(".hd-result figcaption").count(), 0);
     if (!live) console.log("fallback-isolation " + JSON.stringify({

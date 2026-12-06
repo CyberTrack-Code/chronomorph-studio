@@ -172,9 +172,9 @@ try {
         Invoke-QualificationGate 'Windows Firewall outbound block' { Check-BlockedEgress $node $version }
     }
     Invoke-QualificationGate 'Packaged loopback' {
-        if (Test-Path -LiteralPath (Join-Path $version '.runtimehd-offlineworkstation-abi.json')) {
+        if (Test-Path -LiteralPath (Join-Path $version '.runtime\hd-offline\workstation-abi.json')) {
             if ((Test-Path -LiteralPath (Join-Path $version 'server.js')) -or
-                (Test-Path -LiteralPath (Join-Path $version '.nextserver'))) {
+                (Test-Path -LiteralPath (Join-Path $version '.next\server'))) {
                 throw 'The v2 desktop payload contains the developer server or its routes.'
             }
             'Only the native workstation host is packaged. Its loopback and private bootstrap are exercised by the native canary.'

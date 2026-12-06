@@ -4,7 +4,8 @@ import type { Edits } from "./workstation-controls";
 import { buildAtlases, compositorVertex, compositorFragment, smoothstep } from "./workstation-atlases";
 import { activeExtrinsic, composeExtrinsic, zeroExtrinsic, type Coefficients } from "./extrinsic-aging";
 
-export const previewSurfaceBudget = (6 + 2 + 1) * 1024 ** 2 * 4;
+const extrinsicAtlasEdge = 1024;
+export const previewSurfaceBudget = (6 + 2 + 1) * extrinsicAtlasEdge ** 2 * 4;
 
 const vertexCode = `#version 300 es
 in vec2 sourceUV;
@@ -47,10 +48,11 @@ vec3 srgb(vec3 c) {
 vec3 lightAt(vec2 point) { return linearRGB(texture(portrait, point).rgb); }
 vec3 environment(vec3 B, float face, vec3 proxy) {
   if (face == 0.0 || all(equal(scenario, vec4(0.0)))) return B;
-  ivec2 size = textureSize(extrinsicAtlas, 0);
+  ivec2 size = textureSize(portrait, 0);
   ivec2 nearest = clamp(ivec2(floor(uv * vec2(size))), ivec2(0), size - 1);
   if (texelFetch(extrinsicAtlas, nearest, 0).a == 0.0 || any(isnan(B)) || any(isinf(B))) return B;
-  vec3 fields = texture(extrinsicAtlas, uv).rgb;
+  vec2 center = clamp(uv * vec2(size), vec2(0.5), vec2(size) - 0.5);
+  vec3 fields = texture(extrinsicAtlas, center / vec2(textureSize(extrinsicAtlas, 0))).rgb;
   float R = clamp((fields.r * 255.0 - 128.0) / 127.0, -1.0, 1.0);
   vec3 n = normalize(proxy);
   float H = pow(clamp(n.z + .18 * studio.y * n.x, 0.0, 1.0), 6.0);
@@ -169,6 +171,7 @@ export function createPortraitRenderer(canvas: HTMLCanvasElement, image: ImageDa
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false });
   if (!gl) throw Error("WebGL2 is unavailable.");
   const { width, height } = image;
+  if (width > extrinsicAtlasEdge || height > extrinsicAtlasEdge) throw RangeError("Portrait exceeds the preview texture budget.");
   canvas.width = width;
   canvas.height = height;
   const program = link(gl, vertexCode, fragmentCode);
@@ -196,7 +199,13 @@ export function createPortraitRenderer(canvas: HTMLCanvasElement, image: ImageDa
   const atlases = buildAtlases(image, region, points, hairOutline);
   const textures = [textureAt(gl, 0, width, height, image.data)];
   for (const [index, atlas] of atlases.entries()) {
-    textures.push(textureAt(gl, index + 1, width, height, atlas));
+    if (index === 3) {
+      // Keep a fixed RGBA8 backing allocation and sample only the populated rectangle.
+      textures.push(textureAt(gl, 4, extrinsicAtlasEdge, extrinsicAtlasEdge, null));
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+    } else {
+      textures.push(textureAt(gl, index + 1, width, height, atlas));
+    }
     atlas.fill(0);
   }
   const work = textureAt(gl, 5, width, height, null);

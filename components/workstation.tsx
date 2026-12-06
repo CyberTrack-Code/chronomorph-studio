@@ -6,7 +6,7 @@ import { compileAgeTrajectory, monotoneCurve, sitarStature, FIRST_MONTH, LAST_MO
   type AgeFields, type PortraitObservation } from "../lib/age-trajectory";
 import { analyzePose } from "../lib/pose";
 import { alignCranial, cranialProxies, irisDiagnostics, type Point } from "../lib/cranial-alignment";
-import { editGroups, editKeys, editLabels, habitKeys, habitLabels, habitTick, minimumEdit, neutralEdits,
+import { defaultSourceMonth, editGroups, editKeys, editLabels, habitKeys, habitLabels, habitTick, minimumEdit, neutralEdits, validSourceMonth,
   type Edit, type Edits } from "../lib/workstation-controls";
 import { activeExtrinsic, climatePresets, compileExtrinsic, neutralScenario, zeroExtrinsic,
   type Scenario } from "../lib/extrinsic-aging";
@@ -59,13 +59,13 @@ function rangeFill(value: number, minimum: number, maximum: number, anchor = min
   return { "--fill-start": Math.min(start, end) * 100 + "%", "--fill-end": Math.max(start, end) * 100 + "%" };
 }
 
-function HabitNumber({ name, value, disabled, onTick }: {
-  name: string; value: number; disabled: boolean; onTick: (value: number) => void;
+function HabitNumber({ name, value, onTick }: {
+  name: string; value: number; onTick: (value: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   return <span className="tick-readout">
     <input type="number" aria-label={name + " in ticks"} min={-1000} max={1000} step={1}
-      value={draft ?? value} disabled={disabled} onBlur={() => setDraft(null)} onChange={event => {
+      value={draft ?? value} onBlur={() => setDraft(null)} onChange={event => {
         const input = event.currentTarget;
         const tick = habitTick(input.valueAsNumber);
         setDraft(tick === null ? input.value : String(tick));
@@ -73,6 +73,28 @@ function HabitNumber({ name, value, disabled, onTick }: {
       }} onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} />
     <span aria-hidden="true">{value > 0 ? "+" + value : value}</span>
   </span>;
+}
+
+function ScenarioFields({ scenario, onPreset, onHabit, onReset, id }: {
+  scenario: Scenario; onPreset: (preset: number) => void;
+  onHabit: (habit: keyof typeof habitLabels, value: number) => void;
+  onReset: () => void; id: "baseline" | "habit";
+}) {
+  return <div className="environment-fields">
+    <label className="climate-preset">Climate preset
+      <select value={scenario.preset} onChange={event => onPreset(Number(event.currentTarget.value))}>
+        {climatePresets.map(([label], index) => <option key={index} value={index}>{label}</option>)}
+      </select>
+    </label>
+    {habitKeys.map(key => <div className="adjustment" key={key}>
+      <label htmlFor={id + "-" + key}>{habitLabels[key]}</label>
+      <input id={id + "-" + key} className="studio-range signed" type="range" min={-1000} max={1000} step={1}
+        value={scenario[key]} style={rangeFill(scenario[key], -1000, 1000, 0)}
+        onChange={event => onHabit(key, event.currentTarget.valueAsNumber)} />
+      <HabitNumber name={habitLabels[key]} value={scenario[key]} onTick={value => onHabit(key, value)} />
+    </div>)}
+    <button type="button" onClick={onReset}>Reset scenario</button>
+  </div>;
 }
 const exampleStature = monotoneCurve([[120, 140], [165, 154], [195, 172], [255, 179], [540, 179], [780, 177], [1050, 173]]);
 const exampleSitar = { sizeCm: 0, timingMonths: 0, logSpeed: 0 };
@@ -189,11 +211,10 @@ function App() {
   const raf = useRef<number>(0);
   const paintedFrames = useRef(0);
   const portraitUpload = useRef<HTMLInputElement>(null);
-  const consentInput = useRef<HTMLInputElement>(null);
   const latestEdits = useRef<Edits>(neutralEdits);
   const latestScenario = useRef<Scenario>(neutralScenario);
   const publishedEdits = useRef<Edits>(neutralEdits);
-  const frameState = useRef({ targetMonth: 420, referenceMonth: 420, view: "portrait",
+  const frameState = useRef({ targetMonth: defaultSourceMonth, referenceMonth: defaultSourceMonth, view: "portrait",
     inspect: "edit", x: 50, y: 50, renderer: "empty", useStature: false });
   const path = useRef<ReturnType<typeof compileAgeTrajectory> | undefined>(undefined);
   const [ready, setReady] = useState(false);
@@ -202,16 +223,19 @@ function App() {
   const [garmentKind, setGarmentKind] = useState<"example" | "capture" | undefined>(undefined);
   const [hairAvailable, setHairAvailable] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [baselineConfirmed, setBaselineConfirmed] = useState(false);
+  const [baselineAge, setBaselineAge] = useState(String(defaultSourceMonth));
+  const heading = useRef<HTMLHeadingElement>(null);
   const [view, setView] = useState<"portrait" | "garment">("portrait");
   const [mode, setMode] = useState<"empty" | "webgl2" | "canvas2d">("empty");
   const [inspection, setInspection] = useState<"edit" | "wipe" | "landmarks" | "loupe" | "validity">("edit");
   const [wipe, setWipe] = useState(50);
   const [loupe, setLoupe] = useState({ x: 50, y: 50 });
-  const [targetMonth, setTargetMonth] = useState(420);
-  const [referenceMonth, setReferenceMonth] = useState(420);
+  const [targetMonth, setTargetMonth] = useState(defaultSourceMonth);
+  const [referenceMonth, setReferenceMonth] = useState(defaultSourceMonth);
   const [edits, setEdits] = useState<Edits>(neutralEdits);
   const [scenario, setScenario] = useState<Scenario>(neutralScenario);
-  const [status, setStatus] = useState("Waiting for the private workstation window.");
+  const [status, setStatus] = useState("");
   const [annotation, setAnnotation] = useState<"outline" | "waist" | "hip" | null>(null);
   const [history, setHistory] = useState<PortraitObservation[]>([]);
   const ownedHistory = useRef<PortraitObservation[]>([]);
@@ -230,6 +254,13 @@ function App() {
   const [tier, setTier] = useState<"live" | "hd">("live");
   const [paintRate, setPaintRate] = useState<number | null>(null);
   const [peakVram, setPeakVram] = useState<number | null>(null);
+  const stage = !baselineConfirmed ? 1 : hasPortrait || garmentKind || annotation ? 3 : 2;
+  const previousStage = useRef(stage);
+  useEffect(() => {
+    if (stage === previousStage.current) return;
+    previousStage.current = stage;
+    heading.current?.focus({ preventScroll: true });
+  }, [stage]);
   function keyForEdits(values: Edits, environment: Scenario,
     state: { view: string; referenceMonth: number; targetMonth: number; useStature: boolean } =
       { view, referenceMonth, targetMonth, useStature }) {
@@ -518,7 +549,7 @@ function App() {
           ![value.bearer, value.csrf].every(item => typeof item === "string" && /^[A-Za-z0-9_-]{43}$/.test(item))) return;
       credentials.current = value as Credentials;
       setReady(true);
-      setStatus("Choose an example or import your portrait.");
+      setStatus("");
     };
     const leaving = () => clearOnPageHide();
     webview.addEventListener("message", receive);
@@ -548,7 +579,7 @@ function App() {
 
   async function openPortrait(file?: File) {
     const proof = credentials.current;
-    if (!proof || (file && !consent)) return;
+    if (!proof || !baselineConfirmed || (file && !consent)) return;
     const current = ++generation.current;
     importTask.current?.abort();
     const active = new AbortController();
@@ -591,7 +622,6 @@ function App() {
       if (pose.warnings.length) throw Error(pose.warnings.join(". ") + ".");
       const mesh = compileFaceMesh(points, frame.width, frame.height);
       replaceHdSource();
-      replaceScenario(neutralScenario);
       wipePortrait(portrait.current);
       portrait.current = undefined;
       let painter: Painter;
@@ -691,6 +721,7 @@ function App() {
   }
 
   function openGarment() {
+    if (!baselineConfirmed) return;
     draft.current?.frame.data.fill(0);
     draft.current = undefined;
     setAnnotation(null);
@@ -712,7 +743,7 @@ function App() {
 
   async function openGarmentCapture(file: File) {
     const proof = credentials.current;
-    if (!proof || !consent) return;
+    if (!proof || !baselineConfirmed || !consent) return;
     const current = ++generation.current;
     importTask.current?.abort();
     const active = new AbortController();
@@ -801,6 +832,8 @@ function App() {
     setMode("empty");
     setAnnotation(null);
     setConsent(false);
+    setBaselineConfirmed(false);
+    setBaselineAge(String(defaultSourceMonth));
     replaceEdits(neutralEdits);
     setHistory([]);
     setBreakMonth(null);
@@ -809,8 +842,8 @@ function App() {
     setHistoryScale(1);
     setHistoryQuality(1);
     setUseStature(false);
-    setReferenceMonth(420);
-    setTargetMonth(420);
+    setReferenceMonth(defaultSourceMonth);
+    setTargetMonth(defaultSourceMonth);
     setWipe(50);
     setLoupe({ x: 50, y: 50 });
     setInspection("edit");
@@ -835,8 +868,21 @@ function App() {
       replaceScenario({ ...latestScenario.current, [key]: tick });
   }
 
+  function confirmBaseline(useExample: boolean) {
+    const month = useExample ? defaultSourceMonth : Number(baselineAge);
+    if (!ready || (!useExample && !consent) || !validSourceMonth(month)) return;
+    if (useExample) {
+      setBaselineAge(String(month));
+      replaceScenario(neutralScenario);
+    }
+    setReferenceMonth(month);
+    setTargetMonth(month);
+    setBaselineConfirmed(true);
+    setStatus("");
+  }
+
   function age(k: "reference" | "target", month: number) {
-    if (!Number.isInteger(month) || month < FIRST_MONTH || month > LAST_MONTH) return;
+    if (!validSourceMonth(month)) return;
     if (k === "reference") setReferenceMonth(month);
     else setTargetMonth(month);
   }
@@ -859,46 +905,79 @@ function App() {
     });
   }
 
+  const scenarioFields = {
+    scenario,
+    onPreset: (preset: number) => replaceScenario({ ...latestScenario.current, preset }),
+    onHabit: changeHabit,
+    onReset: () => replaceScenario(neutralScenario),
+  };
+  const consentLabel = <label className="consent"><input type="checkbox" checked={consent} onChange={event => {
+    if (stage === 1 || event.target.checked) setConsent(event.target.checked);
+    else clear();
+  }} />
+    I am an adult and explicitly consent to using my own portrait for this non-intimate illustration.</label>;
+
   return <main className="workstation">
     <header className="topbar">
       <div className="brand"><span className="emblem"><ScanFace size={23} aria-hidden="true" /></span>
         <h1>ChronoMorph <span>Studio</span></h1></div>
       <div className="tier-switch" data-tier={tier} role="group" aria-label="Rendering mode">
         <button type="button" aria-pressed={tier === "live"} onClick={() => setTier("live")}>Live 60Hz Preview</button>
-        <button type="button" aria-pressed={tier === "hd"} onClick={() => setTier("hd")}>HD RX 9070 XT Render</button>
+        <button type="button" aria-pressed={tier === "hd"} disabled={stage !== 3} onClick={() => setTier("hd")}>HD RX 9070 XT Render</button>
       </div>
       <div className="actions">
         <div className="telemetry">
           <span title="Rendered preview frames per second"><Activity size={13} aria-hidden="true" />{paintRate ?? "—"} FPS</span>
           <span title="Last sampled adapter-wide HD peak"><Cpu size={13} aria-hidden="true" />{peakVram === null ? "— MiB" : peakVram.toLocaleString("en-US") + " MiB"}</span>
         </div>
-        <button type="button" className="primary" disabled={!ready} onClick={() => {
-          if (consent) portraitUpload.current?.click();
-          else consentInput.current?.focus();
-        }}><Upload size={15} aria-hidden="true" />Upload Portrait</button>
+        <button type="button" className="primary" disabled={!ready || !baselineConfirmed || !consent}
+          onClick={() => portraitUpload.current?.click()}><Upload size={15} aria-hidden="true" />Upload Portrait</button>
         <button type="button" className="clear" onClick={clear}>Clear Session</button>
       </div>
     </header>
-    <div className="layout">
-      <aside className="source-panel" aria-label="Images">
-        <h2>Source Library</h2>
-        <div className="example-actions">
-          <button type="button" data-canary-portrait disabled={!ready} onClick={() => { setTier("live"); void openPortrait(); }}><ScanFace size={15} aria-hidden="true" />Open portrait example</button>
-          <button type="button" onClick={() => { setTier("live"); openGarment(); }}><ImagePlus size={15} aria-hidden="true" />Open garment example</button>
+    {stage === 1 && <section className="onboarding" aria-labelledby="baseline-heading">
+      <h2 id="baseline-heading" ref={heading} tabIndex={-1}>Step 1: Scenario &amp; Baseline Setup</h2>
+      <p>Set the source age and choose the climate and habits to illustrate.</p>
+      <form onSubmit={event => { event.preventDefault(); confirmBaseline(false); }}>
+        <label className="baseline-age">Source age in months
+          <input type="number" min={FIRST_MONTH} max={LAST_MONTH} step={1} required value={baselineAge}
+            onChange={event => setBaselineAge(event.currentTarget.value)} />
+        </label>
+        <ScenarioFields id="baseline" {...scenarioFields} />
+        {consentLabel}
+        <div className="onboarding-actions">
+          <button type="submit" className="primary" disabled={!ready || !consent || !validSourceMonth(Number(baselineAge))}>Continue to portrait intake</button>
+          <button type="button" data-canary-baseline disabled={!ready} onClick={() => confirmBaseline(true)}>Use defaults for the bundled example</button>
         </div>
-        <label className="consent"><input ref={consentInput} type="checkbox" checked={consent} onChange={event => {
-          if (event.target.checked) setConsent(true);
-          else clear();
-        }} />
-          I am an adult using my authorized self-image for a non-intimate illustration.</label>
+      </form>
+      {(!ready || status) && <p className="status" role="status">{status || "Waiting for the private workstation window."}</p>}
+    </section>}
+    <div className={"layout" + (stage === 2 ? " intake-layout" : "")} hidden={stage === 1}>
+      <aside className="source-panel" aria-label="Images">
+        {stage === 2 ? <h2 ref={heading} tabIndex={-1}>Step 2: Portrait Intake</h2> : <h2>Source Library</h2>}
+        {stage === 2 && <p className="status">JPEG, PNG or WebP. Intake removes metadata, including geotags.</p>}
+        <div className="example-actions">
+          <button type="button" data-canary-portrait disabled={!ready || !baselineConfirmed} onClick={() => { setTier("live"); void openPortrait(); }}><ScanFace size={15} aria-hidden="true" />Open portrait example</button>
+          <button type="button" disabled={!baselineConfirmed} onClick={() => { setTier("live"); openGarment(); }}><ImagePlus size={15} aria-hidden="true" />Open garment example</button>
+        </div>
+        {consentLabel}
         <label className="file">Import JPEG, PNG or WebP
-          <input ref={portraitUpload} type="file" accept="image/jpeg,image/png,image/webp" disabled={!ready || !consent}
+          <input ref={portraitUpload} type="file" accept="image/jpeg,image/png,image/webp" disabled={!ready || !baselineConfirmed || !consent}
             onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { setTier("live"); void openPortrait(file); } }} />
         </label>
         <label className="file">Import clothed capture
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!ready || !consent}
+          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!ready || !baselineConfirmed || !consent}
             onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { setTier("live"); void openGarmentCapture(file); } }} />
         </label>
+        {stage === 2 && <>
+          <button type="button" onClick={() => {
+            generation.current++;
+            importTask.current?.abort();
+            setStatus("");
+            setBaselineConfirmed(false);
+          }}>Edit baseline</button>
+          {status && <p className="status" role="status">{status}</p>}
+        </>}
         {hasPortrait && consent && <details>
           <summary>Dated portraits ({history.length}/3)</summary>
           <label>Age in months <input type="number" min={FIRST_MONTH} max={LAST_MONTH} value={historyMonth}
@@ -920,9 +999,12 @@ function App() {
           </label>
         </details>}
       </aside>
-      <section className="image-panel" aria-label="Comparison">
+      <section className="image-panel" aria-label="Comparison" hidden={stage !== 3}>
+        <h2 className="playground-heading" ref={stage === 3 ? heading : undefined} tabIndex={-1}>
+          {hasPortrait ? "Step 3: Interactive Playground" : "Clothed Silhouette"}</h2>
         <div className="tools view-tools">
-          <div><button type="button" aria-pressed={view === "portrait"} onClick={() => { setTier("live"); setView("portrait"); }}>Portrait</button>
+          <div><button type="button" aria-pressed={view === "portrait"} disabled={!hasPortrait}
+            onClick={() => { setTier("live"); setView("portrait"); }}>Portrait</button>
             <button type="button" aria-pressed={view === "garment"} onClick={() => {
               setTier("live");
               if (body.current || draft.current) setView("garment");
@@ -1000,7 +1082,7 @@ function App() {
           {view === "portrait" && ageMode === "overlap-illustration" && <p className="status">Overlapping dates · reference month {referenceMonth}</p>}
         </section>}
         <div className="gallery-footer">
-          <div><p className="status" role="status">{status}</p><p className="status" aria-live="polite">{hdStatus}</p></div>
+          <div>{stage === 3 && <p className="status" role="status">{status}</p>}<p className="status" aria-live="polite">{hdStatus}</p></div>
           <div className="tools">
             <button type="button" className={tier === "hd" ? "primary" : undefined} onClick={() => void generateHd()}
               disabled={!ready || generating || (view === "portrait" ? !hasPortrait : !garmentKind || !!annotation)}>Generate HD</button>
@@ -1008,7 +1090,7 @@ function App() {
           </div>
         </div>
       </section>
-      <aside className="adjustments" aria-label="Adjustments">
+      <aside className="adjustments" aria-label="Adjustments" hidden={stage !== 3}>
         <div className="inspector-head"><h2><SlidersHorizontal size={16} aria-hidden="true" />Control Inspector</h2>
           <button type="button" onClick={() => { replaceEdits(neutralEdits); replaceScenario(neutralScenario);
             setTargetMonth(referenceMonth); }}>Reset All</button></div>
@@ -1016,26 +1098,11 @@ function App() {
           <summary>{group.name}<ChevronDown size={15} aria-hidden="true" /></summary>
           <div className="group-fields">{renderControls(group.fields)}</div>
         </details>)}
-        {view === "portrait" && <details className="control-group">
+        {view === "portrait" && hasPortrait && <details className="control-group">
           <summary>Environment &amp; Habits<ChevronDown size={15} aria-hidden="true" /></summary>
-          <div className="group-fields environment-fields">
-            <label className="climate-preset">Climate preset
-              <select value={scenario.preset} disabled={!hasPortrait} onChange={event =>
-                replaceScenario({ ...latestScenario.current, preset: Number(event.currentTarget.value) })}>
-                {climatePresets.map(([label], id) => <option key={id} value={id}>{label}</option>)}
-              </select>
-            </label>
-            {habitKeys.map(key => <div className="adjustment" key={key}>
-              <label htmlFor={"habit-" + key}>{habitLabels[key]}</label>
-              <input id={"habit-" + key} className="studio-range signed" type="range" min={-1000} max={1000} step={1}
-                value={scenario[key]} style={rangeFill(scenario[key], -1000, 1000, 0)} disabled={!hasPortrait}
-                onChange={event => changeHabit(key, event.currentTarget.valueAsNumber)} />
-              <HabitNumber name={habitLabels[key]} value={scenario[key]} disabled={!hasPortrait}
-                onTick={value => changeHabit(key, value)} />
-            </div>)}
-            <button type="button" disabled={!hasPortrait} onClick={() => replaceScenario(neutralScenario)}>Reset scenario</button>
-            <p className="status" role="status">{!hasPortrait ? "Open a portrait to use a scenario." :
-              targetMonth === referenceMonth ? "Scenario inactive at equal ages." :
+          <div className="group-fields">
+            <ScenarioFields id="habit" {...scenarioFields} />
+            <p className="status" role="status">{targetMonth === referenceMonth ? "Scenario inactive at equal ages." :
                 activeExtrinsic(compileExtrinsic(referenceMonth, targetMonth, scenario)) ?
                   "Scenario active in the facial illustration." : "Scenario has no optical effect."}</p>
           </div>
