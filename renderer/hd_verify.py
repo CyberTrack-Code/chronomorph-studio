@@ -1,5 +1,6 @@
 """Independent CPU verification and bounded linear-light detail transfer."""
 from contextlib import ExitStack
+import json
 
 import cv2
 import numpy as np
@@ -288,7 +289,7 @@ def qualification_appearance(neutral_target, scenario_target, neutral_hd, scenar
 
 
 def verify_detail(source, target, candidate, source_geometry, detector, session, roll, framing,
-                  progress=lambda _: None, extrinsic=None, light=0.):
+                  progress=lambda _: None, extrinsic=None, light=0., appearance_probe=False):
     h, w = target.shape[:2]
     # Undo display-only rotation and zoom for all geometry and region comparisons.
     undo = cv2.getRotationMatrix2D(((w - 1) / 2, (h - 1) / 2), roll / 100, 2 ** (-framing / 2000))
@@ -346,6 +347,26 @@ def verify_detail(source, target, candidate, source_geometry, detector, session,
         full_detail, supported = detail_composite(target, registered, valid.astype(bool), protected)
         owned.callback(full_detail.fill, 0)
         flat_support = warp(supported.astype(np.float32), undo) > 0
+        if appearance_probe:
+            # Pair both frozen frames on an identical support from the unchanged
+            # synthetic source. Independently verify each target's runtime ROI.
+            pair_support = cv2.fillConvexPoly(np.zeros((h, w), np.uint8),
+                                             cv2.convexHull(np.rint(source_points[list(OVAL)]).astype(np.int32)), 1)
+            for indices in optical_regions:
+                cv2.fillConvexPoly(pair_support,
+                                   cv2.convexHull(np.rint(source_points[list(indices)]).astype(np.int32)), 0)
+            owned.callback(pair_support.fill, 0)
+
+        def report_pair(frame):
+            if not appearance_probe:
+                return
+            flattened = warp(frame, undo)
+            try:
+                goal, final = appearance_features(flat_target, flattened, source_points, pair_support, (1, 1, 1, 1), light)
+                progress("trace paired_appearance=" + json.dumps({"target": goal, "hd": final}, separators=(",", ":")))
+            finally:
+                flattened.fill(0)
+
         marginal = None
         # Back off generated detail while keeping every geometric,
         # identity and minimum-contribution check on the published image.
@@ -376,6 +397,7 @@ def verify_detail(source, target, candidate, source_geometry, detector, session,
                     if rms <= PREFERRED_COMPOSITE_RMS:
                         progress(geometry)
                         progress(identity)
+                        report_pair(output)
                         return output
                     if marginal is None:
                         # Preserve an accepted frame while trying a larger margin.
@@ -394,5 +416,6 @@ def verify_detail(source, target, candidate, source_geometry, detector, session,
             output, geometry, identity = marginal
             progress(geometry)
             progress(identity)
+            report_pair(output)
             return output.copy()
         raise failure

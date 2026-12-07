@@ -4,6 +4,7 @@ param(
     [switch]$LocalSmokeOnly,
     [switch]$TrustedPointer,
     [switch]$V2Windows,
+    [switch]$V2Pairs,
     [switch]$MaximumBlur
 )
 
@@ -204,6 +205,16 @@ try {
         Invoke-Checked $launcher '--canary' $version $deadline
     }
     Invoke-QualificationGate 'Standalone GPU AppContainer canary' { Invoke-Checked $launcher '--hd-sandbox-canary 0' $version 120 }
+    if ($V2Pairs) {
+        Invoke-QualificationGate 'V2 alternating frozen GPU pairs' {
+            $env:CHRONOMORPH_NATIVE_V2_PAIRS = '1'
+            foreach ($name in 'PRESENT', 'TRACE', 'TRUSTED_POINTER', 'V2_WINDOWS', 'LAYOUT') {
+                Remove-Item -LiteralPath ('Env:CHRONOMORPH_NATIVE_' + $name) -ErrorAction SilentlyContinue
+            }
+            try { Invoke-Checked $launcher '--canary' $version 1170 }
+            finally { Remove-Item Env:CHRONOMORPH_NATIVE_V2_PAIRS -ErrorAction SilentlyContinue }
+        }
+    }
 } finally {
     if (!$LocalSmokeOnly) {
         Invoke-QualificationGate 'Windows Firewall cleanup' { Clear-QualificationFirewallRules $rules $ruleGroup }

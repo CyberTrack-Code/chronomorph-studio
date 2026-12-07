@@ -57,6 +57,8 @@ node --test --test-name-pattern='50 consecutive accepted' tests/workstation-inte
 
 The native soak keeps the workstation's WebView2 window in use and runs the restricted GPU worker for each requested render. Run the visible 60 Hz scrub qualification on the active RX 9070 XT display at a refresh rate of at least 60 Hz. Optional loss-checked compositor traces are saved per render in `.runtime/qualification/`.
 
+The signed qualification wrapper supports `-V2Windows -MaximumBlur` for both trusted-drag windows and the maximum scenario render. Add `-V2Pairs` for the synthetic warmup and three alternating pairs. Save the wrapper output and pass it to `scripts/qualify-v2-pairs.py` to check the signed worker's causal, matched-memory, and exit receipts.
+
 ```powershell
 $env:CHRONOMORPH_NATIVE_LIVE_HD='1'
 $env:CHRONOMORPH_NATIVE_PRESENT='1'

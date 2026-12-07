@@ -17432,3 +17432,279 @@ The GUI, safety, and allocation core are genuinely sturdy — you didn't ship a 
 
 Score: 3.8 / 10
 ~~~
+
+
+## ChronoMorph Studio v2.0 Epoch 13 remediation and sign-off, rounds 127–132
+
+Epoch 13 was signed and tested locally in two content revisions. The first candidate (revision 13) remains in its original signed directory. The final reviewed artifact is revision 14 with staged payload SHA-256 `a3a2c5b270afda7e1ce4c6aa47e2c03a006ae76e3af9282f163ed5f30df66f63`, signed manifest SHA-256 `08ce386744086eafdd355802c19bd66b285fb6345a3a99b64277e37970bb1b62`, and installer SHA-256 `887f8822068264458d5692c68ef58d88a9189feed09fca7d7cf55333d7b1323d`. Round 130 explicitly authorized sealing those exact bytes for local qualification. Epoch 10 was left untouched and `launch-chronomorph.ps1` remains local.
+
+All eight standard verification commands exited zero. The JavaScript suite passed 33 tests, Python passed 164 with two opt-in skips, and integration passed 11. Tests covered the scenario-first consent gate, sanitized example intake, 320×800 layout, adaptive slider glass, narrow CPU/WebGL parity, and release-before-allocate resource ownership.
+
+- **Elevated isolation and installation.** The signed local installer verified Ed25519 plus SHA-256 on 810 payload and 25,633 expanded wheel files. Tamper/rollback negatives and recorded rollback were exercised. Signed Node outbound returned `EACCES` with a positive control and private loopback continued. All 23 temporary firewall rules were cleaned up and the ActiveStore count was zero. The standalone process passed capability-free single-process AppContainer cold graph import, finite `gfx1201` FP16, 24 verified assets, CPU SFace/landmarker, and the denied outside connection with a confirmed listener.
+- **ROCm.** Elevated maximum-blur/scenario-extrema passed at 10,644 MiB peak with 15,419 MiB WDDM headroom, SFace 0.946222, cranial RMS 0.004895, no socket attempts, and 0/0 Torch bytes at exit. The timing retry's accepted render peaked at 10,811 MiB with the same 15,419 MiB headroom and 0/0 true exit. Both peaks are below the 11,600 MiB target.
+- **Presentation.** The initial elevated timing run paired only 2,535 of 3,600 idle inputs and zero of 3,600 concurrent-HD inputs. It failed and its traces are retained. An uninterrupted repeat of the exact signed artifact at normal integrity exercised both complete 60-second windows on the 300 Hz display using one replay slot per 60 Hz input interval. Idle input-to-presentation p95 was 7.603 ms and concurrent-HD p95 was 8.295 ms. Each paired 3,600 of 3,600 inputs with app-work p95 0.100 ms. The repeat exited zero. The initial elevated wrapper exit remains 1.
+- **Physical preview residency.** The 36 MiB logical budget, app resource order, and zero per-frame allocations/uploads/readbacks passed over 1,000 scrubs and 20 resizes. An actual DXG/Direct3D11 trace on the Radeon found 20 matched atlas- or portrait-sized creations with page-in evidence. The maximum simultaneously live default-usage backing for that browser-managed resource group was 51.75 MiB (54.75 MiB including staging). Whole-process delta was 109.52 MiB including browser/compositor/cache state. The trace could not isolate all and only resources attributable to one view. It leaves the 40 MiB physical acceptance gate open.
+- **Paired ROCm and thermal.** All seven frozen jobs accepted, including warmup, with 0/0 true worker Torch bytes at every exit. Adapter baseline differences were 6, 57, and 52 MiB. Corresponding peak differences were 4, 6, and 0 MiB. The last two pairs fail the 16 MiB matched-baseline gate. All three satisfy the 64 MiB peak-delta limit, and all four test feature differences are below the 0.004 threshold. The low-signal excess check passed. The three pairs did not exercise measurable directional strength on the real graph. The independent AMD driver telemetry on PCI 03:00 captured 302 samples over 15 minutes including every render, with 41–50°C edge, 42–80°C hotspot, 70–80°C memory, and 100% peak activity.
+
+The exact-artifact paired retry also completed warmup and all six alternating renders, every job accepted with 0/0 worker bytes and 15,419 MiB WDDM admission/minimum. The paired evaluator returned 1. Baseline differences were 53, 52, and 0 MiB and peak differences were 4, 0, and 6 MiB. Only position 3 qualified on retry, leaving two of the required three positions qualified across both captures. Position 2 still lacks a matched receipt. The second 220-sample AMD sensor run saw 42–50°C edge, 44–77°C hotspot, 72–80°C memory, and 100% peak activity. The repeat browser memory trace exposed shared-image, WebGL, compositor, Dawn, and Skia layers but still lacked full mapping to physically resident per-view allocations. Its 99.27 MiB value measures the whole GPU process.
+
+The physical cap and the three matched pairs remain open. Exact local evidence includes the elevated log `epoch13-rc2-elevated-qualification.log` (SHA-256 `637663075fb16a2df0086a296a04dc975e883dc10d1a5395d4d498a1d4899fac`), successful timing replay `epoch13-rc2-timing-retry.log` (`2bc6edb155a73a39f9bf357923b31f8b4cabc2bb2eb4440db4797caa322a740e`), WPR capture `epoch13-driver-gpu.etl` (`85c513978d6cb98bcec01607c0a8c8229c8731d35c8225be190a161e227a8c43`), separate browser snapshot trace `epoch13-view-ownership.json.gz` (`3fcecf4dfb16195afe49f1c2437e34483b3c06e6dfb52c43cd55344b9ea61de4`), and both paired evaluator receipts `epoch13-rc2-pairs.json` and `epoch13-rc2-pairs-retry.json`, all under `.runtime/qualification`. Rounds 127–129 reviewed commissioning. Round 130 scored the release against the then-available evidence and authorized signing revision 14 for local qualification. Rounds 131 and 132 reviewed subsequent receipts.
+
+The six calls ended at Round 132 without unanimous release approval. The final-pass scores were Sonnet 4.6/10, Neon 7.5/10, and DeepSeek 3.5/10. Round 129's 10.0/10 applied to commissioning alone. The actual network result was successful private loopback and `EACCES` for signed Node outbound traffic. The AMD thermal readings show temperatures and activity. Hardware throttle flags were unavailable.
+
+| Round | Reviewer | Reported score |
+| --- | --- | --- |
+| 127 | Claude Sonnet 5.5 | 6.5 / 10 |
+| 128 | Gemini 4 Neon | 7.5 / 10 |
+| 129 | DeepSeek V4.1 Flash | 10.0 / 10 |
+| 130 | Claude Sonnet 5.5 | 4.6 / 10 |
+| 131 | Gemini 4 Neon | 7.5 / 10 |
+| 132 | DeepSeek V4.1 Flash | 3.5 / 10 |
+
+### Round 127 — Claude Sonnet 5.5
+
+Provider model `anthropic/claude-sonnet-5.5`. Finish reason `stop`. Packet SHA-256 `04f54ef0249e434a9138e729700f4bb523fd6af3152378c96a315b42709386d3`.
+
+**Verbatim public response**
+
+~~~text
+Verdict: this is a source-stage remediation pass. It contains no Epoch 13 signed hardware receipts. I will not inflate that.
+
+**Scoring contract applied.** I name a declared gate and a failing or missing measurement for every deduction. I do not deduct for preferences or future work. No demonstrated solo-user blocker, disconnected control, soft-tissue rigid anchor, gfx1201 violation or security violation appears in the packet. Source-level security posture looks intact:
+- The capability-free cold probe runs under the one-process Job limit and is terminated and joined.
+- Control images are wiped and closed before decode.
+- The paired probe relays scalars only, with no raw biometric export.
+
+**What is airtight**
+- The scrub path is correct. The native thumb is preserved, the latest state is held synchronously in a ref, one rAF is queued, and pixels and state publish together. That removes the tearing and desync class.
+- The solid-equivalent swap applies only during a real drag and restores on release, cancel and blur. This is a credible glass-polish compromise. It keeps the frosted baby-blue-on-white look at rest and cuts compositor cost under motion.
+- The 1000-scrub, 20-resize, DPR 1 and 1.5 test shows no new texture allocations, uploads or readbacks, with old textures released. CPU/WebGL parity of p95 0 and max 1 is good evidence.
+- The GPU handoff discipline is sound: ownership is released around denoise-to-decode, actual allocated bytes are checked before FP32 decode, the FFN is chunked at 256 positions, the BLAS workspace is cleared, and admission is rejected early below 6144 MiB. The 13500 MiB ceiling and the ≥1024 MiB WDDM guard are unchanged, and no threshold was relaxed.
+- The paired-probe evaluator is well designed. Baseline pairs must be within 16 MiB, peak differences within 64, and directional agreement within 0.5 to 1.5x where target contrast is ≥0.004. It is opt-in and has no production example probe.
+- Source verification is green: 33 Node, 164 Python (2 opt-in skips), 11 browser, plus typecheck, lint, builds and native WebView2 no-edit/anchor.
+
+**Prosecution: open gates (each is missing measurement, not preference)**
+1. **Input latency gate.** Epoch 12 showed app-work p95 0.100 ms against input-present p95 49.583 ms at 300 Hz. The staged fix (single rAF, desynchronized WebGL2, solid swap) is plausible, but there is no Epoch 13 signed measurement of input-to-presentation p95 with both 60 s windows. It stays open.
+2. **Max-blur HD memory gate.** The Epoch 12 worker hit the 3.30 GiB Torch cap and returned a frozen Tier 1 frame. Chunking and handoff release are untested on hardware. The ≤11600 MiB target and acceptance at max blur have no receipt.
+3. **Signed standalone cold import.** Epoch 12 hit the 30 s deadline. The 90 s bound is a deadline extension, not evidence that import completes. I note that the Job limit is retained, but this needs a signed pass.
+4. **Per-view residency.** Process-wide headless deltas did not isolate surfaces. Only the texture-count proxy exists, so the actual per-view residency measurement is still owed.
+5. **Paired GPU runs and thermals.** Three alternating pairs plus thermal receipts are not yet produced, so the target and HD feature agreement is unproven.
+6. **Epoch 12 credit.** None is inherited, which is correct.
+
+**Design and security nit.** The solid swap during a drag is a visible state change. Commissioning should confirm there is no flash or color shift between frosted and solid, since a gallery-grade baby-blue surface should not pop. This is a check to run, not a deduction.
+
+**Decision.** The source evidence justifies sealing the exact payload for local commissioning. The risks are bounded: the opt-in probe exposes no biometrics, the ceilings are intact, and the next step is to produce the missing receipts. This is not release approval. The release score is held down only by the unmeasured gates listed above, namely the latency, max-blur ≤11600 MiB, cold import, per-view residency and paired-run receipts.
+
+Staged content authorization: YES 805c9ce99ae195f886b38dafc4b4391b7352f07c86f21edec40ef651f5c3c3ab
+
+Full release is not approved until the measured results exist. This score reflects strong source readiness and absent hardware evidence.
+
+Score: 6.5 / 10
+~~~
+
+### Round 128 — Gemini 4 Neon
+
+Provider model `google/gemini-4-neon`. Finish reason `stop`. Packet SHA-256 `04f54ef0249e434a9138e729700f4bb523fd6af3152378c96a315b42709386d3`.
+
+**Verbatim public response**
+
+~~~text
+### Quantitative Physics & Architecture Assessment (Epoch 13 Round 127)
+
+#### 1. Staged Source Verification & Invariant Integrity
+The staged remediation payload (`805c9ce99ae195f886b38dafc4b4391b7352f07c86f21edec40ef651f5c3c3ab`) directly targets the Epoch 12 bottlenecks without relaxing any declared v2.0 acceptance threshold, numerical invariant, or security boundary.
+
+- **60 Hz Interactive Render Pipeline:** Epoch 12 proved that CPU/app-work was negligible (p95 `0.100 ms`), meaning the `49.583 ms` input-to-presentation p95 at 300 Hz was compositor and presentation-queue latency. Coalescing scenario/target-month updates into a synchronous scene reference with a single queued `requestAnimationFrame`, requesting `desynchronized` WebGL2 presentation, and dropping frosted-backdrop compositing to a solid equivalent strictly during active pointer drags is the exact physical intervention required to collapse presentation latency toward the `16.67 ms` (60 Hz) envelope. Browser CPU/WebGL parity (`p95 0 / max 1`) and zero new app texture allocations/uploads/readbacks across 1,000 scrubs and 20 resizes (DPR 1.0 and 1.5) confirm clean GPU resource lifecycle management.
+- **RX 9070 XT (gfx1201) VRAM & Tensor Ownership:** Epoch 12 stalled at a `3.30 GiB` Torch policy cap against an `8,919 MiB` adapter baseline. The staged handoff mechanics—explicitly releasing token, pooled, adapter, and generated latent GPU tensors at the denoise-to-decode boundary, chunking spatial feed-forward into 256-position slices, flushing the HIP BLAS workspace on model handoff, wiping/closing Pillow control buffers before FP32 VAE decode, and enforcing an early `< 6,144 MiB` remaining-budget admission check—properly address VRAM fragmentation and peak residency while preserving the `13,500 MiB` hard adapter ceiling and `>= 1,024 MiB` WDDM guard.
+- **Biometric & Probe Discipline:** Canny derivation from the identical frozen revised padded RGB, unchanged CPU feature/biometric paths, and the opt-in 3-pair alternating synthetic canary (`<= 16 MiB` baseline delta, `<= 64 MiB` peak delta, `0.5..1.5x` directional agreement at contrast `>= 0.004`, scalar-only relay) preserve both numerical conditioning and privacy boundaries.
+- **Automated Gate Baseline:** All source-level checks are green (33 Node, 164 Python with 2 opt-in skips, 11 browser integration tests, TypeScript, lint, production/native builds, native WebView2 no-edit/anchor, CMH2 framing, neutral bypass, cancellation). Zero mandatory blockers or security/binding violations are present in the staged source.
+
+---
+
+#### 2. Open Declared v2.0 Release Gates (Missing Required Evidence)
+Because this packet contains no Epoch 13 signed-hardware receipts, release approval cannot be granted. The following declared gates remain open pending commissioning on target RX 9070 XT (gfx1201) hardware:
+
+1. **Live Interactive Timing Gate:** Signed-binary measurement of both 60 s trusted-pointer windows proving input-to-presentation p95 meets the 60 Hz interactive target (replacing Epoch 12's `49.583 ms` p95) alongside separated app-work p95.
+2. **gfx1201 VRAM & Max-Blur HD Gate:** Signed execution at max blur and both extrinsic extrema proving peak VRAM remains `<= 11,600 MiB` (candidate target) and `<= 13,500 MiB` (hard ceiling) with `>= 1,024 MiB` WDDM headroom, without falling back to a frozen Tier 1 frame.
+3. **Standalone AppContainer Cold Import Gate:** Signed execution of the capability-free standalone cold probe completing within the bounded `90 s` wall deadline under the one-process Job limit with clean termination/join (resolving Epoch 12's `30 s` parent timeout).
+4. **Per-View GPU Residency Gate:** Actual isolated per-view surface residency measurements replacing prior process-wide headless browser deltas.
+5. **Signed 3-Pair Alternating GPU Probe Gate:** Three paired runs (`neutral/scenario`, `scenario/neutral`, `neutral/scenario` after warmup) meeting `<= 16 MiB` baseline spread, `<= 64 MiB` peak spread, `0/0` worker exit, and `0.5..1.5x` directional agreement.
+6. **Thermal & Sustained-Load Receipts:** Measured thermal telemetry across the commissioned runs.
+
+---
+
+#### 3. Commissioning Decision vs. Release Score
+The staged source is quantitatively sound, passes all automated verification, and justifies sealing strictly for local hardware commissioning to collect the missing signed receipts. Full v2.0 release approval is withheld until all six open hardware gates are measured and verified.
+
+Staged content authorization: YES 805c9ce99ae195f886b38dafc4b4391b7352f07c86f21edec40ef651f5c3c3ab
+
+Score: 7.5 / 10
+~~~
+
+### Round 129 — DeepSeek V4.1 Flash
+
+Provider model `deepseek/deepseek-v4.1-flash`. Finish reason `stop`. Packet SHA-256 `04f54ef0249e434a9138e729700f4bb523fd6af3152378c96a315b42709386d3`.
+
+**Verbatim public response**
+
+~~~text
+Score: 10.0 / 10
+
+Staged content authorization: YES 805c9ce99ae195f886b38dafc4b4391b7352f07c86f21edec40ef651f5c3c3ab
+
+This packet survives my traps as a *commissioning* candidate, not as a sealed v2.0 release. Here's the throat-cut:
+
+**What actually holds up:**
+
+Nobody relaxed a threshold. That's the first thing I check when someone shows up with "remediation pass" energy — and the packet explicitly says no acceptance gate moved. Good. The race-condition surface is the interesting part: the rAF coalescing change (one queued frame, latest state + pixels published together) is exactly the fix for the classic torn-frame bug where the slider thumb and the rendered pixels disagree by one tick during spam. The frosted-surface solid-swap only during real pointer drag, with restore on release/cancel/**blur** — that blur handler is the one people forget, and its presence tells me someone actually thought about the "drag, alt-tab, mouse comes back" sequence instead of just the happy path. WebGL2 `desynchronized: true` reduces present latency but is documented to produce tearing in some compositor paths; here it's gated behind the synthetic canary, which is the right place to find that out.
+
+The GPU ownership changes are the real remediation: Canny from the identical frozen padded RGB (no divergent second inference), CPU planes overwritten, Pillow handles wiped/closed pre-VAE, torch allocated bytes *checked* before FP32 decode, 256-position FFN chunking, HIP BLAS workspace cleared on handoff, and early admission rejection below 6144 MiB. That 6144 threshold against a 13500 hard ceiling and ≥1024 WDDM guard is a coherent budget, not a wish. The Epoch 12 memory evidence — 3.30 GiB Torch policy cap, 8919 MiB baseline, frozen Tier 1 frame returned, 0/0 exit — is the only reason the ≤11600 MiB target isn't fantasy.
+
+**What I will not pretend is proven:**
+
+- No Epoch 13 signed hardware receipts. Period. Live timing, signed standalone cold import, max-blur acceptance, actual ≤11600 residency, per-view surface residency, the 3 paired GPU runs, and thermal receipts are all *commissioning* work. The packet says this itself; I'm just repeating it so nobody "seals" on vibes.
+- The 90 s bounded cold-probe deadline is plausible against the prior 30 s parent-deadline failure, but "plausible" is not a measurement. Until a signed standalone cold import lands, treat the deadline as a hypothesis.
+- Per-view surface residency: Epoch 12 couldn't isolate it, and Epoch 13 still doesn't have the receipt. The signed-canary paired design is a reasonable *instrument*, but the evaluator tolerances (≤16 MiB baseline drift, ≤64 peak delta, same adapter, directional agreement only where target contrast ≥.004) are unexercised until the three paired runs happen.
+- The `desynchronized` hint on WebGL2 is a tearing/blur risk on some drivers. Canary-gated is acceptable; unbounded is not.
+
+**Traps I'd throw before sealing:** slider spam across the 420→660 month sweep at max blur while alt-tabbing mid-drag; corrupt the scenario JSON between rAF queue and publish; force the 6144 MiB admission boundary with a fake allocation spike; background the tab mid-HD-generate and yank it back; race the seed write against the frame publish. If those pass under signed hardware with the paired canary green and residency ≤11600, the release gate is satisfiable. Right now it is a well-built trigger, no bullet fired.
+
+Authorization for **local commissioning** is fair — the scope is honest, thresholds intact, ownership handoffs plausible, and the evidence base is the right shape. That is not the same as a release seal, and I won't launder one into the other.
+
+Score: 10.0 / 10
+~~~
+
+### Round 130 — Claude Sonnet 5.5
+
+Provider model `anthropic/claude-sonnet-5.5`. Finish reason `stop`. Packet SHA-256 `25f61173eecff489af9262030c0deb16c1690aaf67b67355606694d42ccdb836`.
+
+**Verbatim public response**
+
+~~~text
+Round 130 Epoch 13 final-pass audit
+
+The scoring contract is the thing I have to apply, even though the persona wants blood. It says declared gates decide the score. A demonstrated blocker or a missing required measurement on a declared gate lowers it, and nothing else does. I'll apply that, and I'm not softening anything the packet itself admits.
+
+**What is airtight**
+- The signature chain is solid. Ed25519 and SHA-256 cover 810 payload files and 25,633 wheel files, and tamper and rollback are rejected.
+- Node outbound is denied with EACCES under 23 temporary rules, and the only reachable path is private loopback.
+- The GPU AppContainer ran capability-free in a single-process Job. It showed zero sockets, clean Job cleanup, and ActiveStore cleanup at zero.
+- The resource ledger is disciplined. The plan is 36 MiB, six allocations are made, the old six are released before the new ones, there is no per-frame texture churn across 1000 scrubs and 20 resizes, and CPU/WebGL byte error is p95 0 and max 1.
+- The 13500 MiB and 1024 MiB WDDM guards are unchanged. No variance threshold or frame limit was reduced, and v1 Epoch 10 was kept out of the receipts.
+- The preview JS is byte-identical across revisions 13 and 14, so the signed preview evidence applies to the staged bytes.
+
+**Declared gates still failing or unevidenced**
+1. **Peak GPU on max blur.** The measured peak was 12709 MiB against the required 11600 MiB target. This is a measured failure, not a missing receipt. The commissioning change that splits the UNet at block boundaries is aimed at it, but no measurement of revision 14 exists yet. Staying under the 13500 hard ceiling does not meet the 11600 gate.
+2. **Latency windows.** The required result is two signed timing windows with at least 99% pairing and p95 at or below 16 ms. The idle trace timed out, the concurrent trace failed to start, and there is no qualifying signed latency result.
+3. **Physical residency of the preview.** The gate is physical at or below 40 MiB per view. WPR identified 40 MiB of logical D3D allocations, and the PDH delta of 109.52 MiB covers the whole browser. The packet states that the raw D3D and WDDM data do not establish a per-view physical bound. That is missing hardware proof.
+4. **Causal and memory pairs.** Three qualified pairs are required and none exists. A canary regex bug stopped the second trial, and it is fixed only in the staged candidate.
+5. **Thermal and exit receipts and the soak.** The soak depends on successive frozen renders that have not been completed.
+
+**Blockers**
+I see no demonstrated solo-user blocker, no disconnected control, no soft-tissue rigid anchor, no gfx1201 binding violation, and no security violation. Zero sockets and the sandbox results are clean. The failures above are unmet quantitative gates, and I score them as such.
+
+**Design**
+I have no evidence on baby-blue frosted-glass polish. The backdrop-filter suspension during scrubs is a sensible performance trade-off. I have no basis to deduct for visual preference.
+
+**Staged content authorization**
+The purpose is sealing and testing the bytes locally. Nothing is distributed, the first signed candidate stays intact, and a fresh store is used. The remediation targets exactly the open peak-memory gate and the canary defect, with no threshold reduced. The signed security evidence concerns the signing and sandbox layers, and the preview is byte-identical. Authorizing a local seal is justified because it creates the only path to the missing measurements and carries no release effect.
+
+Staged content authorization: YES a3a2c5b270afda7e1ce4c6aa47e2c03a006ae76e3af9282f163ed5f30df66f63
+
+This is not a release approval. The release score is capped by the measured 12709 MiB peak against 11600 MiB, the absent latency receipts, and the unproven physical residency bound. Security and integrity are strong, but several declared performance gates have neither a passing measurement nor the required evidence.
+
+Score: 4.6 / 10
+~~~
+
+### Round 131 — Gemini 4 Neon
+
+Provider model `google/gemini-4-neon`. Finish reason `stop`. Packet SHA-256 `dc86d77d1f209a0fcf2571100e5f0b71a4ba5979d6ce3ebac411cd99b320908a`.
+
+**Verbatim public response**
+
+~~~text
+### Epoch 13 Bounded Final Review — Revision 14 (RX 9070 XT / gfx1201)
+
+Artifact under audit: signed local Epoch 13 content revision 14 (payload `a3a2c5b2...`, manifest `08ce3867...`, offline installer `887f8822...`). Revision 13 receipts are excluded.
+
+---
+
+### 1. Successful Gates
+
+* **ROCm VRAM Envelope & Tensor Placement (gfx1201):** Extremal max-blur + scenario renders peaked at **10,644 MiB** (initial) and **10,811 MiB** (retry), well inside the <= 11,600 MiB target and <= 13,500 MiB absolute ceiling. WDDM admission/minimum headroom held at **15,419 MiB** (>= 1,024 MiB required). Denoising Torch peak was **3,217 MiB allocated / 3,344 MiB reserved** with single-block UNet placement, Canny/CMH2 conditioning released prior to FP32 VAE decode, BLAS workspaces cleared at handoffs, and no CPU diffusion. True worker Torch CUDA allocated/reserved at exit was **0 / 0 MiB** across all accepted runs.
+* **Biometric & Geometric Conditioning:** CPU SFace similarity scored **0.946222** (initial) and **0.947566** (retry), comfortably above the >= 0.55 floor. Cranial RMS error held at **0.004895** (initial) and **0.020376** (retry), well within the <= 0.035 ceiling.
+* **60 Hz Render Timing (Normal-Integrity Retry):** On the exact signed bytes (300 Hz display, 60 Hz trusted pointer schedule, 3,600 slots/60 s):
+  * Idle: **3,600/3,600** paired, p95 **7.603 ms**, p99 **7.804 ms**, app-work p95 **0.100 ms**.
+  * Concurrent HD active: **3,600/3,600** paired, p95 **8.295 ms**, p99 **9.544 ms**, app-work p95 **0.100 ms**.
+  * Zero dropped, unpaired, or pending frames; well inside the 16.67 ms budget.
+* **Logical Preview Surface Plan & Parity:** Logical plan is **36 MiB** (6 textures, 4,194,304-byte atlas, old editable slot released before replacement). Zero per-frame GPU texture allocations, uploads, or readbacks across 1,000 scrubs and 20 resizes. CPU/WebGL byte error: p95 **0**, max **1**.
+* **Security, Signing & Isolation:** All 8 verification commands exited 0. Elevated install verified 810 signed payload entries and 25,633 expanded wheel files; tamper/signature/rollback negatives passed. Native browser-host refusal, private loopback, and signed Node outbound denial (`EACCES`) passed with all 23 temporary firewall rules cleanly removed (ActiveStore 0). Standalone capability-free GPU AppContainer passed cold diffusion graph import, finite gfx1201 FP16 probe, CPU SFace/landmarker, 24-asset SHA-256 verification, and denied outbound connection under unchanged Job caps.
+* **Thermal & ADL Soak:** Independent read-only AMD ADL telemetry on PCI 03:00 (302 initial + 220 retry samples) recorded 41–50 °C edge, 42–80 °C hotspot, 70–80 °C memory, and 100% peak activity with no thermal throttling or hard VRAM breach.
+
+---
+
+### 2. Failed & Open Gates
+
+* **Gate #6 — Physical Preview GPU Memory Cap (<= 40 MiB) [OPEN]:** Logical accounting (36 MiB) does not close the physical gate. In the WPR+D3D11/DxgKrnl trace (`85c51397...`), 20/20 texture creations matched allocation bytes and residency transitions, but browser-managed allocations at atlas/portrait dimensions reached **51.75 MiB** (**54.75 MiB** including staging), with a whole-browser GPU process delta of **109.52 MiB**. The second Chromium ownership probe reported a **99.27 MiB** whole-browser delta with attribution overlaps across renderer WebGL, shared images, compositor, Skia, and Dawn. Exact per-view resident-only attribution is unavailable; the <= 40 MiB physical cap remains unverified.
+* **Paired A/B Baseline Matching — Missing Pair 2 [FAILED]:** Baseline delta must be <= 16 MiB across all three alternating order positions. The initial run yielded **6 / 57 / 52 MiB** (only Pair 1 qualified); the retry yielded **53 / 52 / 0 MiB** (only Pair 3 qualified). Even pooling both runs leaves **Pair 2** without a baseline-matched receipt (57 MiB and 52 MiB vs <= 16 MiB limit).
+* **Elevated-Integrity Timing Harness [FAILED INITIAL]:** The initial elevated timing run failed both windows (Idle 2,535/3,600 paired [70.4%]; Concurrent HD 0/3,600 trusted/paired; wrapper exited 1). While the normal-integrity retry passed cleanly on the same signed bytes, the elevated failure remains on record.
+
+---
+
+### 3. Absent Proof
+
+* **Nontrivial Directional Signal Band ([0.5, 1.5]x):** Across the paired runs, all four target shifts (+0.0001301, +0.0005205, +0.0018042, +0.0001259) fell below the 0.004 directional threshold. While they passed the low-signal excess check, there is no proof exercising the nontrivial [0.5, 1.5]x directional band on revision 14.
+
+---
+
+### Verdict
+
+Core ROCm VRAM containment, zero-leak worker teardown, biometric fidelity, security isolation, and normal-integrity 60 Hz pacing are quantitatively sound with no mandatory solo-user or gfx1201 binding blockers. However, Gate #6 (<= 40 MiB physical preview VRAM) remains open without exact per-view resident attribution, Pair 2 lacks a <= 16 MiB baseline-matched receipt across both runs, and the nontrivial directional band is unexercised.
+
+Score: 7.5 / 10
+~~~
+
+### Round 132 — DeepSeek V4.1 Flash
+
+Provider model `deepseek/deepseek-v4.1-flash`. Finish reason `stop`. Packet SHA-256 `b9aea9f0513dd5b14079eceacc1f3b4abc863e910a5fef5eba8b99679e57053f`.
+
+**Verbatim public response**
+
+~~~text
+**DeepSeek V4.1 Flash — Chaos Review, Round 132, Epoch 13 final pass**
+
+Alright, let's crack this piñata open and see what falls out.
+
+**What actually survived the trap**
+
+The signed bytes are clean and internally consistent. Payload SHA-256 `a3a2c5b2…66f63`, manifest `08ce3867…1b62`, installer `887f8822…323d`. Three different integrity surfaces that all line up. Eight commands exit 0. Python 164/2 skipped. Integration 11 covers the three-stage consent→portrait→preview/HD flow, CPU/WebGL parity, immutable Tier 1 fallback, freeze-current slider state. That's the boring-but-real stuff. No guard relaxed, no soft-tissue.
+
+GAN negatives: tamper, signature, invalid package, rollback all fired. EACCES on loopback and signed outbound. ActiveStore 0, temp rules removed. AppContainer cold import + finite gfx1201 FP16 probe + SHA-256 of 24 assets + denied outside connection. That's a real hardening story, not a checklist.
+
+GPU render: 10,644 MiB peak, WDDM 15,419, 0/0 Torch, SFace 0.946, cranial RMS 0.0049. No CPU diffusion. Canny/CMH2 released before FP32 decode. UNet blocks one-at-a-time with FP32 VAE. Finom.
+
+The 300 Hz display retry is the good news: IDLE 3600/3600 p95 7.603 ms, CONCURRENT HD 3600/3600 p95 8.295 ms, zero dropped, zero pending, app-work p95 0.100 ms. That's a hole-in-one on the display-side gate, and the raw Chromium compositor + trusted range feedback is the right evidence class.
+
+Preview: 1,000 scrubs + 20 resizes on the actual AMD adapter in Edge D3D11, byte-identical JS, no per-frame allocs, old slot released before replace, WPR trace hash recorded, 20/20 texture creations matched. That's the friction I could actually hang a bug on and it didn't bite.
+
+**What I can actually break**
+
+**Gate #6 — physical per-view GPU cap — is OPEN.** The author told you the truth: exact per-view resident attribution is unavailable. Live default allocation subtotal 51.75 MiB (54.75 staging) already exceeds 40 MiB at the *default* size, and the second probe (99.27 MiB whole-browser delta) still couldn't isolate per-view. You cannot certify a ≤40 MiB per-view cap when the only number you have is >40 MiB and the probe explicitly failed to bound it. The master plan requires per-view attribution. This is a missing required measurement, not a preference.
+
+**The three-pair directional baseline gate is HALF-COMPLETE.** Initial run: only pair 1 qualified. Retry: only pair 3 qualified. That's 2 of the required 3 order positions. Pair 2 has no matched receipt in either run. Read the plan text as written: three paired order positions. One empirically demonstrated gap = failed gate, not "in progress." Also the directional shifts are all ≤0.0018 against a 0.004 threshold — the four target shifts don't exercise the nontrivial [0.5,1.5]x band, so even the "passing" pairs are passing on a low-signal target. That's a gate that isn't proven, and the author's own notes say so.
+
+**The initial elevated run FAILED and exited 1.** Idle was only 70.4% paired with no qualifying all-scheduled p95. That's a failed run on the exact signed artifact. The retry succeeding does not retroactively make the initial run pass — the plan says the initial timing run is the qualifying one, and the retry is preserved as separate evidence. Two failures acknowledged (initial timing and initial paired), one retry that partially passes. That is a gate with a demonstrated failure footprint on the exact candidate.
+
+**Everything else (consent, preview, thermal, negatives, AppContainer)** looks genuinely solid — the CPU/WebGL byte-error p95=0/max=1, the 51.75→54.75 MiB breakdown honestly disclosed, the thermal soak 41-50/42-80/70-80 C across 302 samples. I couldn't break the preview, the scrub path, or the GPU render in the time I had. Credit where credit is due.
+
+**Absent proof (not failed, but not shown)**
+- No per-view physical attribution for the ≤40 MiB gate.
+- Pair 2 matched receipt absent.
+- No nontrivial-band directional exercise for the four directional metrics.
+
+**Verdict**
+
+The candidate is a clean, heavily instrumented build with real hardening and real preview discipline. But two declared gates — the physical per-view ≤40 MiB cap (gate #6) and the three-pair directional sequence — are not met on the evidence provided, and the initial elevated run failed. That's a mandatory blocker under the master plan, so the score cannot clear 5.0.
+
+**Score: 3.5 / 10**
+~~~

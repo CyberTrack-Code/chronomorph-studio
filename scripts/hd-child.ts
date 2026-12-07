@@ -239,7 +239,9 @@ export async function runHd(input: Buffer, flags: number, target: Uint8Array, or
       });
       const ready = receivePipe(active.processChild, target.length);
       const boot = JSON.stringify({ identity, length: input.length,
-        adapterMemory: [admission.baselineMiB, admission.admissionHeadroomMiB] }) + "\n";
+        adapterMemory: [admission.baselineMiB, admission.admissionHeadroomMiB],
+        ...(process.env.CHRONOMORPH_HD_PAIR_PROBE === "1" ? { appearanceProbe: true } : {}),
+      }) + "\n";
       if (Buffer.byteLength(boot) > hdBootLimit) throw Error("The native GPU boot record exceeds its limit.");
       active.processChild.stdin.write(boot);
       // Failed GPU initialization consumes only the adapter identity and framing.

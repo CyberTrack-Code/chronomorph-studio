@@ -825,6 +825,17 @@ test("Environment and Habits preserves anchors, renderer parity and static WebGL
       const climate = page.getByRole("combobox", { name: "Climate preset" });
       const outdoor = page.getByRole("slider", { name: "Outdoor UV Exposure" });
       const routine = page.getByRole("spinbutton", { name: "SPF / Skin Hydration Routine in ticks" });
+      if (!software && dpr === 1) {
+        await outdoor.scrollIntoViewIfNeeded();
+        const bounds = await outdoor.boundingBox();
+        assert.ok(bounds);
+        await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+        await page.mouse.down();
+        const backdrop = () => page.locator(".adjustments").evaluate(node => getComputedStyle(node).backdropFilter);
+        assert.equal(await backdrop(), "none");
+        await page.mouse.up();
+        assert.equal(await backdrop(), "blur(22px) saturate(1.8)");
+      }
       await climate.selectOption("4");
       await outdoor.focus();
       await outdoor.press("End");

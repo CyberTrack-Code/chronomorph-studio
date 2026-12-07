@@ -261,6 +261,8 @@ internal sealed partial class StudioWindow : Form
         }
         if (canary) info.Environment["CHRONOMORPH_MEDIA_DIAGNOSTICS"] = "1";
         if (liveHdCanary) info.Environment["CHRONOMORPH_HD_DIAGNOSTICS"] = "1";
+        if (liveHdCanary && Environment.GetEnvironmentVariable("CHRONOMORPH_NATIVE_V2_PAIRS") == "1")
+            info.Environment["CHRONOMORPH_HD_PAIR_PROBE"] = "1";
         server = Process.Start(info) ?? throw new InvalidOperationException("The private server could not start.");
         server.ErrorDataReceived += (_, args) =>
         {
@@ -515,6 +517,8 @@ internal sealed partial class StudioWindow : Form
 
     private async Task<bool> RunEditedCanary(CoreWebView2 web)
     {
+        if (Environment.GetEnvironmentVariable("CHRONOMORPH_NATIVE_V2_PAIRS") == "1")
+            return await RunPairedCanary(web);
         string? requested = Environment.GetEnvironmentVariable("CHRONOMORPH_NATIVE_SOAK_RUNS");
         if (requested is null) return await EditedCanary(web, 500, 0);
         if (!int.TryParse(requested, out int runs) || runs is < 1 or > 50)
@@ -524,6 +528,69 @@ internal sealed partial class StudioWindow : Form
             if (!await EditedCanary(web, run % 2 == 0 ? 500 : 250, run)) return false;
         }
         Console.Error.WriteLine($"Native WebView2 soak accepted {runs} consecutive rendered portraits.");
+        return true;
+    }
+
+    private const string ConfigureCanaryScenario = """
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+        const controls = { "target-age": 660, "tick-blur": 1000, "tick-wrinkles": 500,
+            "habit-uv": active ? 1000 : 0, "habit-routine": active ? -1000 : 0 };
+        for (const [id, value] of Object.entries(controls)) {
+            const input = document.getElementById(id);
+            if (!input) return false;
+            set.call(input, String(value));
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        const group = document.querySelector(".environment-fields").closest("details");
+        group.open = true;
+        const climate = group.querySelector("select");
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(climate, active ? "4" : "0");
+        climate.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+        """;
+
+    private async Task<bool> RunPairedCanary(CoreWebView2 web)
+    {
+        // One warmup, then three pairs with alternating order. The same worker
+        // seed and intrinsic controls are used throughout.
+        bool[] scenarios = [false, false, true, true, false, false, true];
+        const string revisionScript = """
+            /Revision ([0-9]+)/.exec(document.querySelector(".hd-result figcaption")?.textContent ?? "")?.[1] ?? null
+            """;
+        for (int trial = 0; trial < scenarios.Length; trial++)
+        {
+            string mode = scenarios[trial] ? "scenario" : "neutral";
+            Console.Error.WriteLine($"Native v2 pair trial {trial} {mode}");
+            if (await web.ExecuteScriptAsync("(() => {const active = " + (scenarios[trial] ? "true" : "false") +
+                ";" + ConfigureCanaryScenario + "})()") != "true") return false;
+            string oldRevision = await web.ExecuteScriptAsync(revisionScript);
+            await Task.Delay(330, lifetime.Token);
+            if (await web.ExecuteScriptAsync("""
+                (() => {
+                    const button = [...document.querySelectorAll("button")].find(b => b.textContent === "Generate HD");
+                    if (!button || button.disabled) return false;
+                    button.click();
+                    return true;
+                })()
+                """) != "true") return false;
+            var timer = Stopwatch.StartNew();
+            while (timer.Elapsed < TimeSpan.FromSeconds(160) && !closing)
+            {
+                string current = await web.ExecuteScriptAsync(revisionScript);
+                if (current != "null" && current != oldRevision)
+                {
+                    string caption = await web.ExecuteScriptAsync(
+                        "document.querySelector('.hd-result figcaption').textContent");
+                    Console.Error.WriteLine($"Native v2 pair result {trial} {caption}");
+                    using var parsed = JsonDocument.Parse(caption);
+                    if (parsed.RootElement.GetString()?.StartsWith("Generated HD illustration", StringComparison.Ordinal)
+                        != true) return false;
+                    break;
+                }
+                await Task.Delay(200, lifetime.Token);
+            }
+            if (timer.Elapsed >= TimeSpan.FromSeconds(160) || closing) return false;
+        }
         return true;
     }
 
@@ -548,6 +615,7 @@ internal sealed partial class StudioWindow : Form
         bool presentationSaved = false;
         bool presentationInputReady = false;
         bool presentationFinished = !recordPresentation;
+        bool idlePassed = true;
         PointerWindow? concurrent = null;
         string edit = $$"""
             (() => {
@@ -589,7 +657,14 @@ internal sealed partial class StudioWindow : Form
                 """) != "true") return false;
             await StartPresentationTrace(web);
             var idle = await ReplayTrustedPointer(web, scenario: true);
-            await SavePresentationTrace(web, run, trustedPointer, "idle", idle);
+            try { await SavePresentationTrace(web, run, trustedPointer, "idle", idle); }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                Console.Error.WriteLine("Native idle compositor trace " + error.Message);
+                idlePassed = false;
+            }
+            if (await web.ExecuteScriptAsync("(() => {const active = true;" + ConfigureCanaryScenario + "})()") != "true")
+                return false;
         }
         const string submit = """
             (() => {
@@ -676,7 +751,9 @@ internal sealed partial class StudioWindow : Form
         while (timer.Elapsed < TimeSpan.FromSeconds(160) && !closing)
         {
             if (!presentationFinished && !presentationTimer.IsRunning &&
-                await web.ExecuteScriptAsync("document.querySelector('.gallery-footer [aria-live]')?.textContent.includes('Generating local detail') === true") == "true")
+                await web.ExecuteScriptAsync(scenarioWindows
+                    ? "[...document.querySelectorAll('button')].some(b => b.textContent === 'Cancel HD')"
+                    : "document.querySelector('.gallery-footer [aria-live]')?.textContent.includes('Generating local detail') === true") == "true")
             {
                 try
                 {
@@ -729,9 +806,9 @@ internal sealed partial class StudioWindow : Form
                     ? concurrent is not null && concurrent.Trusted >= 3564
                     : result.RootElement.GetProperty("trustedInputs").GetInt32() >= 900);
                 bool timingPassed = frames > 0 && workP95 < 16 && steadyScrub && noStalls && pointerDelivered
-                    && (!recordPresentation || presentationSaved);
+                    && idlePassed && (!recordPresentation || presentationSaved);
                 bool renderPassed = caption.StartsWith("Generated HD illustration", StringComparison.Ordinal)
-                    && peak > 0 && peak <= (scenarioWindows ? 13_500 : 12_200) && visibleDetail && !canaryGpuRestarted;
+                    && peak > 0 && peak <= (scenarioWindows ? 11_600 : 12_200) && visibleDetail && !canaryGpuRestarted;
                 if (trustedPointer) Console.Error.WriteLine($"Native qualification timing: {(timingPassed ? "PASS" : "FAIL")}");
                 if (maximumBlur) Console.Error.WriteLine($"Native qualification max-blur ROCm: {(renderPassed ? "PASS" : "FAIL")}");
                 return timingPassed && renderPassed;
@@ -746,7 +823,7 @@ internal sealed partial class StudioWindow : Form
     private static Task<string> StartPresentationTrace(CoreWebView2 web) =>
         web.CallDevToolsProtocolMethodAsync("Tracing.start", """
             {"transferMode":"ReturnAsStream","streamFormat":"json","streamCompression":"gzip","traceConfig":{
-              "includedCategories":["cc","benchmark","viz","latencyInfo","input","blink.user_timing"],
+              "includedCategories":["benchmark","latencyInfo","blink.user_timing"],
               "traceBufferSizeInKb":131072}}
             """);
 
@@ -853,7 +930,7 @@ internal sealed partial class StudioWindow : Form
         try
         {
             await web.CallDevToolsProtocolMethodAsync("Tracing.end", "{}");
-            using var reply = JsonDocument.Parse(await completed.Task.WaitAsync(TimeSpan.FromSeconds(12), lifetime.Token));
+            using var reply = JsonDocument.Parse(await completed.Task.WaitAsync(TimeSpan.FromSeconds(40), lifetime.Token));
             var description = reply.RootElement;
             if (description.GetProperty("dataLossOccurred").GetBoolean())
                 throw new InvalidOperationException("The compositor trace lost events.");
@@ -929,7 +1006,7 @@ internal sealed partial class StudioWindow : Form
             {
                 case "b" when entry.GetProperty("args").TryGetProperty("event_latency", out var latency) &&
                     latency.TryGetProperty("event_type", out var type) &&
-                    type.GetString() is "MOUSE_DRAGGED" or "MOUSE_MOVED_EVENT" &&
+                    (type.GetString() == "MOUSE_DRAGGED" || window is null && type.GetString() == "MOUSE_MOVED_EVENT") &&
                     latency.TryGetProperty("display_trace_id", out var display):
                     if (display.TryGetInt64(out long signedId))
                     {

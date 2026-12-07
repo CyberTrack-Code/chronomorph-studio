@@ -135,13 +135,25 @@ internal sealed class HdSandbox : IDisposable
             var child = Start(sandbox.Root, sandbox.Profile, sandbox.Cache, "--sandbox-check", port, job, ordinal);
             using var process = child.Process;
             using Stream childInput = child.Input, childOutput = child.Output, childError = child.Error;
-            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            await Task.WhenAll(
-                MediaChild.Relay(childOutput, Console.OpenStandardOutput(), 4096, deadline.Token, closeWriter: false),
-                MediaChild.Relay(childError, Console.OpenStandardError(), 32 * 1024, deadline.Token, closeWriter: false),
-                process.WaitForExitAsync(deadline.Token)).WaitAsync(deadline.Token);
-            if (process.ExitCode == 0) Console.WriteLine("GPU canary ran under a capability-free token in a one-process bounded Job Object.");
-            return process.ExitCode;
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+            try
+            {
+                await Task.WhenAll(
+                    MediaChild.Relay(childOutput, Console.OpenStandardOutput(), 4096, deadline.Token, closeWriter: false),
+                    MediaChild.Relay(childError, Console.OpenStandardError(), 32 * 1024, deadline.Token, closeWriter: false),
+                    process.WaitForExitAsync(deadline.Token)).WaitAsync(deadline.Token);
+                if (process.ExitCode == 0) Console.WriteLine("GPU canary ran under a capability-free token in a one-process bounded Job Object.");
+                return process.ExitCode;
+            }
+            finally
+            {
+                if (!process.HasExited)
+                {
+                    try { process.Kill(); }
+                    catch (InvalidOperationException) when (process.HasExited) { }
+                    await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(4));
+                }
+            }
         }
         finally { MediaChild.ReleaseJob(job); }
     }

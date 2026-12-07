@@ -13,6 +13,7 @@ import torch
 from accelerate.hooks import ModelHook, add_hook_to_module
 from diffusers import (AutoencoderKL, ControlNetUnionModel, DPMSolverMultistepScheduler,
                        StableDiffusionXLControlNetUnionImg2ImgPipeline, UNet2DConditionModel)
+from diffusers.models.attention import BasicTransformerBlock
 from diffusers.models.attention_processor import IPAdapterAttnProcessor2_0, SlicedAttnProcessor
 from PIL import Image
 from torch.nn.attention import SDPBackend, sdpa_kernel
@@ -34,6 +35,7 @@ ADAPTER = "ip-adapter-plus-face_sdxl_vit-h.safetensors"
 NOMINAL_STEPS = 30
 STRENGTH = .30
 LATENT_DETAIL = .25
+MIN_RENDER_BUDGET_MIB = 6144
 
 
 class UnionPipeline(StableDiffusionXLControlNetUnionImg2ImgPipeline):
@@ -43,28 +45,69 @@ class UnionPipeline(StableDiffusionXLControlNetUnionImg2ImgPipeline):
         return GPU
 
 
+class UnetBlockPlacement(ModelHook):
+    """Run one spatial UNet block on the adapter while retaining its original CPU weights."""
+
+    def __init__(self, module):
+        self.module = module
+        self.weights = module.state_dict()
+        self.on_gpu = False
+
+    def pre_forward(self, module, *args, **kwargs):
+        self.on_gpu = True
+        module.to(GPU, non_blocking=True, memory_format=torch.channels_last)
+        assert_module(module, GPU, FP16)
+        return args, kwargs
+
+    def post_forward(self, _module, output):
+        self.release()
+        return output
+
+    def release(self):
+        if not self.on_gpu:
+            return
+        # Match the lifetime of this block's borrowed weights to its kernels.
+        torch.cuda.synchronize()
+        self.module.load_state_dict(self.weights, assign=True)
+        self.on_gpu = False
+        torch.cuda.empty_cache()
+
+
 class DenoiserPlacement(ModelHook):
     """Keep at most one denoising model resident on the GPU between forwards."""
-    def __init__(self, modules):
+    def __init__(self, unet, union):
         self.active = None
-        self.cpu_weights = {module: module.state_dict() for module in modules}
+        self.unet = unet
+        self.cpu_weights = {module: module.state_dict() for module in (unet, union)}
+        self.staged = [UnetBlockPlacement(block) for block in (*unet.down_blocks, unet.mid_block, *unet.up_blocks)]
+        for stage in self.staged:
+            add_hook_to_module(stage.module, stage)
+        self.projections = [child for name, child in unet.named_children()
+                            if name not in ("down_blocks", "mid_block", "up_blocks")]
+        if tuple(unet.parameters(recurse=False)) or tuple(unet.buffers(recurse=False)):
+            raise RuntimeError("The pinned UNet has state outside its staged blocks and projections.")
 
     def pre_forward(self, module, *args, **kwargs):
         if self.active is not module:
             self.release()
             self.active = module
-            module.to(GPU, non_blocking=True, memory_format=torch.channels_last)
-            assert_module(module, GPU, FP16)
+            for resident in self.projections if module is self.unet else (module,):
+                resident.to(GPU, non_blocking=True, memory_format=torch.channels_last)
+                assert_module(resident, GPU, FP16)
         return args, kwargs
 
     def release(self):
         if self.active is not None:
+            if self.active is self.unet:
+                for stage in self.staged:
+                    stage.release()
             # Inference leaves the weights unchanged. Restore the CPU tensors
             # directly instead of copying several GiB back across PCIe.
             self.active.load_state_dict(self.cpu_weights[self.active], assign=True)
             self.active.to(CPU)
             self.active = None
             torch.cuda.synchronize()
+            torch._C._cuda_clearCublasWorkspaces()
             torch.cuda.empty_cache()
 
 
@@ -216,6 +259,34 @@ def gpu_condition(tensor):
     return result
 
 
+def control_images(padded, depth, margins):
+    maps = []
+    try:
+        edges = cv2.Canny(padded, 55, 110)
+        try:
+            maps.append(Image.fromarray(edges).convert("RGB"))
+        finally:
+            edges.fill(0)
+        if depth is not None:
+            measured = np.pad(depth, margins, mode="edge")
+            try:
+                maps.append(Image.fromarray(measured).convert("RGB"))
+            finally:
+                measured.fill(0)
+        return maps
+    except BaseException:
+        clear_control_images(maps)
+        raise
+    finally:
+        padded.fill(0)
+
+
+def clear_control_images(maps):
+    for image in maps:
+        image.paste(0, (0, 0, *image.size))
+        image.close()
+
+
 def release_gpu(*, clear_blas=False):
     torch.cuda.synchronize()
     gc.collect()
@@ -288,7 +359,10 @@ class MemoryMonitor:
             if headroom < 1024 or used >= CEILING:
                 raise VideoMemoryError("The adapter has insufficient WDDM headroom.")
             # HIP's own memory limit supplements adapter-wide sampling.
-            limit = (CEILING - max(1750, used) - 1200) * MIB
+            budget = CEILING - max(1750, used) - 1200
+            if budget < MIN_RENDER_BUDGET_MIB:
+                raise VideoMemoryError("The adapter has insufficient room for the pinned FP16 denoising graph.")
+            limit = budget * MIB
             torch.cuda.set_per_process_memory_fraction(min(.95, limit / torch.cuda.get_device_properties(0).total_memory))
             if self.source is not None:
                 self.thread = Thread(target=self.poll, daemon=True)
@@ -404,13 +478,20 @@ def denoise(root, target, crop, controls, depth, progress, seed, broker_sample):
         # Diffusers installs generic processors during slicing. Restore the
         # learned adapter projections for the short cross-attention contexts.
         pipe.enable_attention_slicing(1)
+        # The 1024-square graph uses spatial sequences divisible by 256.
+        # Bound transient feed-forward activations without changing its weights.
+        for model in (unet, union):
+            for block in model.modules():
+                if isinstance(block, BasicTransformerBlock):
+                    block.set_chunk_feed_forward(chunk_size=256, dim=1)
+        del model, block
         unet.set_attn_processor(unet.attn_processors | adapter_processors)
         installed = unet.attn_processors
         if any(installed.get(name) is not processor for name, processor in adapter_processors.items()):
             raise RuntimeError("Attention slicing did not retain the learned IP-Adapter processors.")
         del installed
         del adapter_processors
-        placement = DenoiserPlacement((unet, union))
+        placement = DenoiserPlacement(unet, union)
         add_hook_to_module(unet, placement)
         add_hook_to_module(union, placement)
         assert_module(unet, CPU, FP16)
@@ -419,14 +500,8 @@ def denoise(root, target, crop, controls, depth, progress, seed, broker_sample):
         release_gpu()
         memory.check()
         progress("trace FP16 graph staged for alternating gfx1201 execution")
-        edges = cv2.Canny(padded, 55, 110)
-        clear_cpu.callback(edges.fill, 0)
-        maps = [Image.fromarray(cv2.cvtColor(edges, cv2.COLOR_GRAY2RGB))]
-        modes = [3]
-        if depth is not None:
-            maps.append(Image.fromarray(cv2.cvtColor(np.pad(depth, margins, mode="edge"), cv2.COLOR_GRAY2RGB)))
-            modes.append(1)
-        tokens, pooled, features = (gpu_condition(tensor) for tensor in (tokens, pooled, features))
+        maps = control_images(padded, depth, margins)
+        modes = [3] if depth is None else [3, 1]
         steps = []
 
         def step(_, index, timestep, callback):
@@ -443,6 +518,7 @@ def denoise(root, target, crop, controls, depth, progress, seed, broker_sample):
         # The Windows HIP fused SDPA backends rejected the Union tensor. Use
         # the math backend for the remaining short adapter attention contexts.
         try:
+            tokens, pooled, features = (gpu_condition(tensor) for tensor in (tokens, pooled, features))
             with sdpa_kernel(SDPBackend.MATH):
                 result = pipe(image=latent_cpu.to(GPU), control_image=maps, control_mode=modes,
                               controlnet_conditioning_scale=union_scale, control_guidance_start=0., control_guidance_end=.75,
@@ -454,7 +530,10 @@ def denoise(root, target, crop, controls, depth, progress, seed, broker_sample):
                               generator=torch.Generator(device=GPU).manual_seed(seed),
                               callback_on_step_end=step, callback_on_step_end_tensor_inputs=[]).images
         finally:
-            placement.release()
+            try:
+                placement.release()
+            finally:
+                clear_control_images(maps)
         if (result.shape != (1, 4, 128, 128) or not result.isfinite().all().item()
                 or len(steps) != int(NOMINAL_STEPS * STRENGTH)
                 or any(a <= b for a, b in zip(steps, steps[1:]))):
@@ -481,6 +560,8 @@ def denoise(root, target, crop, controls, depth, progress, seed, broker_sample):
         del pipe, unet, union, placement, scheduler, maps, result, tokens, pooled, features
         del tensor, latent_cpu, generated_latent
         release_gpu(clear_blas=True)
+        if torch.cuda.memory_allocated():
+            raise VideoMemoryError("The FP16 conditioning phase retained GPU tensors before FP32 decode.")
 
         progress("decoding")
         memory.phase = "decode"
@@ -507,7 +588,8 @@ def denoise(root, target, crop, controls, depth, progress, seed, broker_sample):
 
 
 @torch.inference_mode()
-def render(root: Path, source, target, controls, depth, progress, seed, broker_sample=None, extrinsic=None):
+def render(root: Path, source, target, controls, depth, progress, seed, broker_sample=None, extrinsic=None,
+           appearance_probe=False):
     torch.set_num_threads(min(6, torch.get_num_threads()))
     progress("trace opening CPU Face Landmarker")
     with open_detector(root / "face_landmarker.task") as detector:
@@ -532,8 +614,9 @@ def render(root: Path, source, target, controls, depth, progress, seed, broker_s
                     trial = candidate if gain == 1 else cv2.addWeighted(candidate, gain, target, 1. - gain, 0.)
                     try:
                         args = (source, target, trial, geometry, detector, session, roll, framing, progress)
-                        output = (verify_detail(*args, extrinsic=extrinsic, light=math.sin(controls[18] * math.pi / 4))
-                                  if extrinsic is not None else verify_detail(*args))
+                        output = (verify_detail(*args, extrinsic=extrinsic, light=math.sin(controls[18] * math.pi / 4),
+                                                appearance_probe=appearance_probe)
+                                  if extrinsic is not None or appearance_probe else verify_detail(*args))
                         if gain < 1:
                             progress(f"trace accepted defocus candidate gain={gain:.3f}")
                         return output

@@ -66,6 +66,12 @@ h1, h2, p, figure { margin: 0; }
 @media (prefers-reduced-transparency: reduce) {
   .topbar, .onboarding, .source-panel, .adjustments, .timeline, .loupe { background: #fff; backdrop-filter: none; }
 }
+.workstation[data-scrubbing] :is(.topbar, .onboarding, .source-panel, .adjustments, .timeline, .loupe) {
+  background: #f8fcff;
+  backdrop-filter: none;
+}
+.workstation[data-scrubbing] *, .workstation[data-scrubbing] *::before,
+.workstation[data-scrubbing] *::after { transition: none; }
 .topbar {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);

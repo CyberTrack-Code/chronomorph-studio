@@ -136,7 +136,7 @@ def pinned_files(root, boundary=None):
             close(handle)
 
 
-def run_job(packet, identity, boundary=None, adapter_checked=False, broker_sample=None):
+def run_job(packet, identity, boundary=None, adapter_checked=False, broker_sample=None, appearance_probe=False):
     width, height, _, flags, controls, header_size, q = frame_header(packet, len(packet))
     pixels = width * height
     target_start = header_size + 3 * pixels
@@ -169,6 +169,8 @@ def run_job(packet, identity, boundary=None, adapter_checked=False, broker_sampl
             depth = (np.frombuffer(packet, dtype=np.uint8, count=pixels,
                                    offset=target_start + 3 * pixels).reshape(height, width) if flags & 4 else None)
             args = (DEFAULT_ROOT, source, target, controls, depth, progress, 210611, broker_sample)
+            if appearance_probe:
+                return render(*args, extrinsic=q if any(q) else None, appearance_probe=True), "rocm"
             return (render(*args, extrinsic=q) if any(q) else render(*args)), "rocm"
     except (OSError, ValueError) as error:
         progress("trace " + type(error).__name__ + ": " + str(error).replace("\n", " ")[:200])
@@ -426,7 +428,8 @@ def read_boot(stream):
     if not line.endswith(b"\n"):
         raise ValueError("The inherited boot record is incomplete or exceeds its limit.")
     boot = json.loads(line)
-    if not isinstance(boot, dict) or set(boot) - {"length", "identity", "adapterMemory"}:
+    if (not isinstance(boot, dict) or set(boot) - {"length", "identity", "adapterMemory", "appearanceProbe"}
+            or ("appearanceProbe" in boot and (boot["appearanceProbe"] is not True or not boot.get("identity")))):
         raise ValueError("The inherited boot record is invalid.")
     length = boot.get("length")
     if type(length) is not int or not MIN_PACKET <= length <= MAX_PACKET:
@@ -473,7 +476,8 @@ def pipe_job():
     try:
         packet = read_frame(stream, length)
         with redirect_stdout(sys.stderr):
-            result, kind = run_job(packet, identity, ROOT, adapter_checked, broker_sample)
+            result, kind = run_job(packet, identity, ROOT, adapter_checked, broker_sample,
+                                   appearance_probe=boot.get("appearanceProbe", False))
         response.write(bytes((PIPE_OUTCOMES.index(kind),)))
         response.write(memoryview(result).cast("B"))
         response.flush()

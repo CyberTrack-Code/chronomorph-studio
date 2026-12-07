@@ -75,9 +75,10 @@ function HabitNumber({ name, value, onTick }: {
   </span>;
 }
 
-function ScenarioFields({ scenario, onPreset, onHabit, onReset, id }: {
+function ScenarioFields({ scenario, currentHabit, onPreset, onHabit, onReset, id }: {
   scenario: Scenario; onPreset: (preset: number) => void;
-  onHabit: (habit: keyof typeof habitLabels, value: number) => void;
+  currentHabit: (habit: keyof typeof habitLabels) => number;
+  onHabit: (habit: keyof typeof habitLabels, value: number, coalesce?: boolean) => void;
   onReset: () => void; id: "baseline" | "habit";
 }) {
   return <div className="environment-fields">
@@ -89,8 +90,9 @@ function ScenarioFields({ scenario, onPreset, onHabit, onReset, id }: {
     {habitKeys.map(key => <div className="adjustment" key={key}>
       <label htmlFor={id + "-" + key}>{habitLabels[key]}</label>
       <input id={id + "-" + key} className="studio-range signed" type="range" min={-1000} max={1000} step={1}
-        value={scenario[key]} style={rangeFill(scenario[key], -1000, 1000, 0)}
-        onChange={event => onHabit(key, event.currentTarget.valueAsNumber)} />
+        defaultValue={scenario[key]} style={rangeFill(scenario[key], -1000, 1000, 0)}
+        ref={field => { if (field && field.valueAsNumber !== currentHabit(key)) field.valueAsNumber = currentHabit(key); }}
+        onChange={event => onHabit(key, event.currentTarget.valueAsNumber, id === "habit")} />
       <HabitNumber name={habitLabels[key]} value={scenario[key]} onTick={value => onHabit(key, value)} />
     </div>)}
     <button type="button" onClick={onReset}>Reset scenario</button>
@@ -190,6 +192,8 @@ async function importFrame(proof: Credentials, blob: Blob, signal: AbortSignal) 
 }
 
 function App() {
+  const workstation = useRef<HTMLElement>(null);
+  const scrubPointer = useRef<number | null>(null);
   const credentials = useRef<Credentials | undefined>(undefined);
   const generation = useRef(0);
   const importTask = useRef<AbortController | undefined>(undefined);
@@ -213,6 +217,8 @@ function App() {
   const portraitUpload = useRef<HTMLInputElement>(null);
   const latestEdits = useRef<Edits>(neutralEdits);
   const latestScenario = useRef<Scenario>(neutralScenario);
+  const publishedScenario = useRef<Scenario>(neutralScenario);
+  const publishedTargetMonth = useRef(defaultSourceMonth);
   const publishedEdits = useRef<Edits>(neutralEdits);
   const frameState = useRef({ targetMonth: defaultSourceMonth, referenceMonth: defaultSourceMonth, view: "portrait",
     inspect: "edit", x: 50, y: 50, renderer: "empty", useStature: false });
@@ -276,13 +282,25 @@ function App() {
     setEdits(values);
   }, []);
 
+  const publishScenario = useCallback((value: Scenario) => {
+    if (publishedScenario.current === value) return;
+    publishedScenario.current = value;
+    setScenario(value);
+  }, []);
+
   const paint = useCallback(() => {
     raf.current = 0;
     const instrument = (window as Window & { studioFrameProbe?: boolean }).studioFrameProbe;
     const started = instrument ? performance.now() : 0;
     const state = frameState.current;
     const values = latestEdits.current;
+    const environment = latestScenario.current;
     publishEdits(values);
+    publishScenario(environment);
+    if (publishedTargetMonth.current !== state.targetMonth) {
+      publishedTargetMonth.current = state.targetMonth;
+      setTargetMonth(state.targetMonth);
+    }
     if (state.view === "garment") {
       const scene = body.current;
       if (scene && garment.current) {
@@ -303,7 +321,7 @@ function App() {
     const { fields, exactSource } = trajectory.evaluate(state.targetMonth, {
       jaw: values.jaw, wrinkle: values.wrinkles, gray: values.gray,
     });
-    const q = compileExtrinsic(state.referenceMonth, state.targetMonth, latestScenario.current);
+    const q = compileExtrinsic(state.referenceMonth, state.targetMonth, environment);
     const intact = !activeExtrinsic(q) && exactSource && editKeys.every(key => key in editGroups.body || values[key] === 0);
     if (intact) scene.positions.set(scene.mesh.source);
     else deformFace(scene.mesh, values, fields.jaw.value, scene.positions);
@@ -325,7 +343,7 @@ function App() {
       }
     }
     if (instrument) performance.measure("studio-frame-work", { start: started, end: performance.now() });
-  }, [publishEdits]);
+  }, [publishEdits, publishScenario]);
 
   const schedulePaint = useCallback(() => {
     if (!raf.current) raf.current = requestAnimationFrame(paint);
@@ -333,9 +351,25 @@ function App() {
 
   function replaceScenario(value: Scenario) {
     latestScenario.current = value;
-    setScenario(value);
+    publishScenario(value);
     schedulePaint();
   }
+
+  useEffect(() => {
+    function endScrub(event: Event) {
+      if (event instanceof PointerEvent && event.pointerId !== scrubPointer.current) return;
+      scrubPointer.current = null;
+      workstation.current?.removeAttribute("data-scrubbing");
+    }
+    window.addEventListener("pointerup", endScrub, true);
+    window.addEventListener("pointercancel", endScrub, true);
+    window.addEventListener("blur", endScrub);
+    return () => {
+      window.removeEventListener("pointerup", endScrub, true);
+      window.removeEventListener("pointercancel", endScrub, true);
+      window.removeEventListener("blur", endScrub);
+    };
+  }, []);
 
   const replaceEdits = useCallback((values: Edits) => {
     latestEdits.current = values;
@@ -356,9 +390,10 @@ function App() {
   }, [hasPortrait, garmentKind]);
 
   useEffect(() => {
-    frameState.current = { targetMonth, referenceMonth, view, inspect: inspection, x: loupe.x, y: loupe.y, renderer: mode, useStature };
+    frameState.current = { targetMonth: frameState.current.targetMonth, referenceMonth, view, inspect: inspection,
+      x: loupe.x, y: loupe.y, renderer: mode, useStature };
     schedulePaint();
-  }, [targetMonth, referenceMonth, view, inspection, loupe, mode, useStature, schedulePaint]);
+  }, [referenceMonth, view, inspection, loupe, mode, useStature, schedulePaint]);
 
   useEffect(() => {
     const initial = portrait.current;
@@ -482,7 +517,9 @@ function App() {
 
   function wipeLocal() {
     latestScenario.current = neutralScenario;
-    setScenario(neutralScenario);
+    publishScenario(neutralScenario);
+    scrubPointer.current = null;
+    workstation.current?.removeAttribute("data-scrubbing");
     generation.current++;
     importTask.current?.abort();
     importTask.current = undefined;
@@ -843,7 +880,7 @@ function App() {
     setHistoryQuality(1);
     setUseStature(false);
     setReferenceMonth(defaultSourceMonth);
-    setTargetMonth(defaultSourceMonth);
+    age("target", defaultSourceMonth);
     setWipe(50);
     setLoupe({ x: 50, y: 50 });
     setInspection("edit");
@@ -862,10 +899,13 @@ function App() {
     schedulePaint();
   }
 
-  function changeHabit(key: keyof typeof habitLabels, value: number) {
+  function changeHabit(key: keyof typeof habitLabels, value: number, coalesce = false) {
     const tick = habitTick(value);
-    if (tick !== null && latestScenario.current[key] !== tick)
-      replaceScenario({ ...latestScenario.current, [key]: tick });
+    if (tick === null || latestScenario.current[key] === tick) return;
+    const next = { ...latestScenario.current, [key]: tick };
+    if (!coalesce) { replaceScenario(next); return; }
+    latestScenario.current = next;
+    schedulePaint();
   }
 
   function confirmBaseline(useExample: boolean) {
@@ -876,7 +916,7 @@ function App() {
       replaceScenario(neutralScenario);
     }
     setReferenceMonth(month);
-    setTargetMonth(month);
+    age("target", month);
     setBaselineConfirmed(true);
     setStatus("");
   }
@@ -884,7 +924,10 @@ function App() {
   function age(k: "reference" | "target", month: number) {
     if (!validSourceMonth(month)) return;
     if (k === "reference") setReferenceMonth(month);
-    else setTargetMonth(month);
+    else {
+      frameState.current.targetMonth = month;
+      schedulePaint();
+    }
   }
 
   function renderControls(fields: readonly Edit[]) {
@@ -907,6 +950,7 @@ function App() {
 
   const scenarioFields = {
     scenario,
+    currentHabit: (habit: keyof typeof habitLabels) => latestScenario.current[habit],
     onPreset: (preset: number) => replaceScenario({ ...latestScenario.current, preset }),
     onHabit: changeHabit,
     onReset: () => replaceScenario(neutralScenario),
@@ -917,7 +961,12 @@ function App() {
   }} />
     I am an adult and explicitly consent to using my own portrait for this non-intimate illustration.</label>;
 
-  return <main className="workstation">
+  return <main className="workstation" ref={workstation} onPointerDownCapture={event => {
+    if (!event.isPrimary || event.button !== 0 || !(event.target instanceof HTMLInputElement) ||
+        event.target.type !== "range") return;
+    scrubPointer.current = event.pointerId;
+    event.currentTarget.setAttribute("data-scrubbing", "");
+  }}>
     <header className="topbar">
       <div className="brand"><span className="emblem"><ScanFace size={23} aria-hidden="true" /></span>
         <h1>ChronoMorph <span>Studio</span></h1></div>
@@ -1072,7 +1121,9 @@ function App() {
               aria-label="Source age in months" onChange={event => age("reference", +event.target.value)} />
               <span>{yearLabel(referenceMonth)}</span></label></div>
           <label className="target-age" htmlFor="target-age">Target age <output htmlFor="target-age">{yearLabel(targetMonth)} · {targetMonth} mo</output></label>
-          <input className="studio-range" id="target-age" type="range" min={FIRST_MONTH} max={LAST_MONTH} value={targetMonth}
+          <input className="studio-range" id="target-age" type="range" min={FIRST_MONTH} max={LAST_MONTH} defaultValue={targetMonth}
+            ref={field => { if (field && field.valueAsNumber !== frameState.current.targetMonth)
+              field.valueAsNumber = frameState.current.targetMonth; }}
             style={rangeFill(targetMonth, FIRST_MONTH, LAST_MONTH)} aria-valuetext={yearLabel(targetMonth) + ", " + targetMonth + " months"}
             onDoubleClick={() => age("target", referenceMonth)} onChange={event => age("target", +event.target.value)} />
           <div className="age-ticks" aria-hidden="true">{ageTicks.map(year => <span key={year}
@@ -1093,7 +1144,7 @@ function App() {
       <aside className="adjustments" aria-label="Adjustments" hidden={stage !== 3}>
         <div className="inspector-head"><h2><SlidersHorizontal size={16} aria-hidden="true" />Control Inspector</h2>
           <button type="button" onClick={() => { replaceEdits(neutralEdits); replaceScenario(neutralScenario);
-            setTargetMonth(referenceMonth); }}>Reset All</button></div>
+            age("target", referenceMonth); }}>Reset All</button></div>
         {view === "portrait" && inspectorGroups.map((group, index) => <details className="control-group" key={group.name} open={index === 0}>
           <summary>{group.name}<ChevronDown size={15} aria-hidden="true" /></summary>
           <div className="group-fields">{renderControls(group.fields)}</div>

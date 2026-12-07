@@ -168,7 +168,9 @@ function textureAt(gl: WebGL2RenderingContext, unit: number, width: number, heig
 
 export function createPortraitRenderer(canvas: HTMLCanvasElement, image: ImageData, mesh: MorphMesh, points: readonly Point[],
   hairOutline?: readonly Point[]) {
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false });
+  const gl = canvas.getContext("webgl2", {
+    alpha: false, antialias: false, depth: false, stencil: false, desynchronized: true,
+  });
   if (!gl) throw Error("WebGL2 is unavailable.");
   const { width, height } = image;
   if (width > extrinsicAtlasEdge || height > extrinsicAtlasEdge) throw RangeError("Portrait exceeds the preview texture budget.");
