@@ -57,7 +57,9 @@ node --test --test-name-pattern='50 consecutive accepted' tests/workstation-inte
 
 The native soak keeps the workstation's WebView2 window in use and runs the restricted GPU worker for each requested render. Run the visible 60 Hz scrub qualification on the active RX 9070 XT display at a refresh rate of at least 60 Hz. Optional loss-checked compositor traces are saved per render in `.runtime/qualification/`.
 
-The signed qualification wrapper supports `-V2Windows -MaximumBlur` for both trusted-drag windows and the maximum scenario render. Add `-V2Pairs` for the synthetic warmup and three alternating pairs. Save the wrapper output and pass it to `scripts/qualify-v2-pairs.py` to check the signed worker's causal, matched-memory, and exit receipts.
+The signed qualification wrapper supports `-V2Windows -MaximumBlur` for both trusted-drag windows and the maximum scenario render. On a build containing the full-signal harness, enable `-V2Pairs` for the synthetic warmup and three alternating pairs. The native source canary exposes the same harness through `CHRONOMORPH_NATIVE_LIVE_HD=1` and `CHRONOMORPH_NATIVE_V2_PAIRS=1`. Save its output and pass it to `scripts/qualify-v2-pairs.py` to check directional strength, settled WDDM baselines, peak deltas, and worker exit.
+
+`CHRONOMORPH_PREVIEW_DRIVER=1` enables the RX 9070 XT browser process memory diagnostic and records the editable WebGL mount timestamp. `scripts/qualify-v2-preview-residency.py` evaluates the fixed preview and atlas extents using D3D11 texture lifecycle events and DxgKrnl allocation and page-in events from a WPR GPU capture. The resource trace and process-wide diagnostic have different measurement scopes.
 
 ```powershell
 $env:CHRONOMORPH_NATIVE_LIVE_HD='1'

@@ -37,6 +37,8 @@ export default function modeSwitchAudit() {
     Math.max(first.left, second.left) < Math.min(first.right, second.right) &&
     Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom)));
   const scenarioInBounds = scenario?.every(control => control.left >= 0 && control.right <= innerWidth) ?? true;
+  const preview = document.querySelector('canvas[aria-label="WebGL2 portrait illustration"]');
   return { viewport: [innerWidth, innerHeight], options, gap, inset, overlap, contrast,
-    scenarioControls: scenario?.length ?? 0, scenarioOverlap, scenarioInBounds };
+    scenarioControls: scenario?.length ?? 0, scenarioOverlap, scenarioInBounds,
+    editableWebGlMounted: !!preview?.checkVisibility() && preview.width >= 128 && preview.height >= 128 };
 }

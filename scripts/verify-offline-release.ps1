@@ -211,7 +211,7 @@ try {
             foreach ($name in 'PRESENT', 'TRACE', 'TRUSTED_POINTER', 'V2_WINDOWS', 'LAYOUT') {
                 Remove-Item -LiteralPath ('Env:CHRONOMORPH_NATIVE_' + $name) -ErrorAction SilentlyContinue
             }
-            try { Invoke-Checked $launcher '--canary' $version 1170 }
+            try { Invoke-Checked $launcher '--canary' $version 3390 }
             finally { Remove-Item Env:CHRONOMORPH_NATIVE_V2_PAIRS -ErrorAction SilentlyContinue }
         }
     }

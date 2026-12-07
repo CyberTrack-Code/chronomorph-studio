@@ -11,6 +11,7 @@ import { promisify } from "node:util";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
 import modeSwitchAudit from "./mode-switch-audit.mjs";
+import installFullSignalPortrait from "./fixtures/full-signal-portrait.mjs";
 
 async function launchHost(env = {}) {
   const child = spawn(process.execPath, [".next/workstation-host.mjs"], {
@@ -768,6 +769,7 @@ test("Environment and Habits preserves anchors, renderer parity and static WebGL
     browser = await chromium.launch({ channel: "msedge", headless: true });
     const render = async (software, dpr) => {
       const page = await browser.newPage({ viewport: { width: 320, height: 800 }, deviceScaleFactor: dpr, hasTouch: true });
+      await page.addInitScript(installFullSignalPortrait);
       const outbound = [];
       page.on("request", req => { if (new URL(req.url()).origin !== host.proof.origin) outbound.push(req.url()); });
       await page.addInitScript(cpu => {
@@ -836,7 +838,7 @@ test("Environment and Habits preserves anchors, renderer parity and static WebGL
         await page.mouse.up();
         assert.equal(await backdrop(), "blur(22px) saturate(1.8)");
       }
-      await climate.selectOption("4");
+      await climate.selectOption({ label: "Subtropical / High-UV" });
       await outdoor.focus();
       await outdoor.press("End");
       await routine.fill("-1000");
@@ -845,6 +847,8 @@ test("Environment and Habits preserves anchors, renderer parity and static WebGL
       await initial.click();
       await page.getByText(/Canonical comparison · no edit · Revision/).waitFor();
       const age = page.getByRole("slider", { name: "Target age" });
+      await page.getByText("Relighting & Studio", { exact: true }).click();
+      await page.getByRole("spinbutton", { name: "Exposure in ticks", exact: true }).fill("750");
       await page.evaluate(() => { window.studioFrameProbe = false; });
       if (!software) {
         await age.fill("660");
@@ -884,12 +888,18 @@ test("Environment and Habits preserves anchors, renderer parity and static WebGL
       });
       assert.ok(pixels);
       if (!software && dpr === 1) {
+        const sent = page.waitForRequest(req => new URL(req.url()).pathname === "/hd" && req.method() === "POST");
         const captured = await initial.evaluate(button => {
           window.previewCapture = true;
           button.click();
           if (window.previewCapture) throw Error("The frozen revision did not capture a compositor draw.");
           return window.previewRaster;
         });
+        const packet = (await sent).postDataBuffer();
+        assert.equal(packet.toString("ascii", 0, 4), "CMH2");
+        assert.deepEqual([packet.readUInt16BE(8), packet.readUInt16BE(10)], [420, 660]);
+        assert.deepEqual([packet[60], packet[61], packet.readInt16BE(62), packet.readInt16BE(64)], [1, 1, 1000, -1000]);
+        packet.fill(0);
         await page.getByText(/ROCm worker unavailable · Frozen Tier 1/).waitFor();
         const fallback = await page.getByLabel("Frozen HD comparison").evaluate(canvas =>
           window.previewEncode(canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data));
@@ -923,6 +933,128 @@ test("Environment and Habits preserves anchors, renderer parity and static WebGL
     assert.ok(p95 <= 2 && maximum <= 4, JSON.stringify({ p95, maximum, largeErrors: errors.slice(5).reduce((a, b) => a + b, 0) }));
     await render(false, 1.5);
   } finally {
+    await browser?.close();
+    await host.stop();
+  }
+});
+
+test("physical WebGL process backing diagnostic on the Radeon workstation", {
+  skip: process.env.CHRONOMORPH_PREVIEW_DRIVER !== "1", timeout: 120_000,
+}, async () => {
+  const host = await launchHost();
+  let browser;
+  let meter;
+  try {
+    browser = await chromium.launch({ channel: "msedge", headless: true, args: ["--disable-background-networking"] });
+    const cdp = await browser.newBrowserCDPSession();
+    const { gpu } = await cdp.send("SystemInfo.getInfo");
+    const renderer = gpu.auxAttributes.glRenderer;
+    assert.match(renderer, /AMD Radeon RX 9070 XT.*Direct3D11/);
+    const { processInfo } = await cdp.send("SystemInfo.getProcessInfo");
+    const processId = processInfo.find(item => item.type === "GPU")?.id;
+    assert.ok(processId);
+    meter = spawn(".venv/Scripts/python.exe", ["-u", "tests/preview-driver-memory.py", String(processId)], {
+      stdio: ["pipe", "pipe", "inherit"], windowsHide: true,
+    });
+    const lines = createInterface({ input: meter.stdout });
+    const sample = async () => {
+      const next = once(lines, "line", { signal: AbortSignal.timeout(4000) });
+      meter.stdin.write("sample\n");
+      return JSON.parse((await next)[0]);
+    };
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    await page.addInitScript(() => {
+      window.previewReferenceOnly = true;
+      window.previewMountedAt = null;
+      window.previewResources = { calls: 0, allocated: 0, uploaded: 0, readback: 0 };
+      const isEditable = canvas => canvas.getAttribute?.("aria-label") === "WebGL2 portrait illustration";
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
+        if (kind === "webgl2" && isEditable(this)) {
+          if (window.previewReferenceOnly) return null;
+          window.previewMountedAt ??= Date.now();
+        }
+        return getContext.call(this, kind, ...options);
+      };
+      const proto = WebGL2RenderingContext.prototype;
+      for (const name of ["createTexture", "deleteTexture", "texImage2D", "texStorage2D", "texSubImage2D",
+        "copyTexImage2D", "copyTexSubImage2D", "readPixels"]) {
+        const original = proto[name];
+        proto[name] = function (...args) {
+          if (isEditable(this.canvas)) {
+            const resources = window.previewResources;
+            resources.calls++;
+            if (name === "texImage2D") {
+              resources.allocated += args[3] * args[4] * 4;
+              resources.uploaded += args[8]?.byteLength ?? 0;
+            }
+            if (name === "texSubImage2D") resources.uploaded += args[8]?.byteLength ?? 0;
+            if (name === "readPixels") resources.readback += args[6]?.byteLength ?? 0;
+          }
+          return original.apply(this, args);
+        };
+      }
+    });
+    await connectPage(page, host.proof);
+    await page.getByLabel("Canvas2D portrait illustration").waitFor();
+    await page.getByText("Environment & Habits", { exact: true }).click();
+    await page.getByRole("slider", { name: "Target age" }).fill("660");
+    const settle = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const resize = index => page.setViewportSize({ width: 320 + index % 4, height: 800 + index % 3 });
+    const drag = type => page.dispatchEvent("#habit-uv", type, { button: 0, pointerId: 42, isPrimary: true });
+    const baseline = [];
+    const baselineTimestamps = [];
+    await drag("pointerdown");
+    for (let index = 0; index < 20; index++) {
+      await resize(index);
+      await settle();
+      baseline.push(await sample());
+      baselineTimestamps.push(Date.now());
+    }
+    await drag("pointerup");
+    assert.equal((await page.evaluate(modeSwitchAudit)).editableWebGlMounted, false);
+    assert.equal((await page.evaluate(() => window.previewResources)).calls, 0);
+    await page.evaluate(() => { window.previewReferenceOnly = false; });
+    await page.getByRole("button", { name: "Open portrait example" }).click();
+    await page.getByLabel("WebGL2 portrait illustration").waitFor();
+    assert.equal((await page.evaluate(modeSwitchAudit)).editableWebGlMounted, true);
+    const before = await page.evaluate(() => ({ ...window.previewResources }));
+    assert.ok(before.allocated > 0 && before.uploaded > 0);
+    const active = [];
+    const activeTimestamps = [];
+    await drag("pointerdown");
+    assert.equal(await page.locator("main").getAttribute("data-scrubbing"), "");
+    for (let index = 0; index < 20; index++) {
+      await resize(index);
+      await page.evaluate(group => {
+        const field = document.querySelector("#habit-uv");
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+        for (let tick = 0; tick < 50; tick++) {
+          set.call(field, String(-1000 + 2 * (group * 50 + tick)));
+          field.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }, index);
+      await settle();
+      active.push(await sample());
+      activeTimestamps.push(Date.now());
+    }
+    await drag("pointerup");
+    const after = await page.evaluate(() => ({ ...window.previewResources }));
+    const bytes = row => row["Dedicated Usage"] + row["Shared Usage"];
+    const deltas = active.map((row, index) => bytes(row) - bytes(baseline[index]));
+    const peakDeltaBytes = Math.max(...deltas);
+    const viewMount = await page.evaluate(() => ({ utc: window.previewMountedAt,
+      width: document.querySelector('[aria-label="WebGL2 portrait illustration"]').width,
+      height: document.querySelector('[aria-label="WebGL2 portrait illustration"]').height }));
+    assert.ok(viewMount.utc > baselineTimestamps.at(-1));
+    console.log(JSON.stringify({ renderer, processId, viewMount, baselineTimestamps, activeTimestamps,
+      baseline, active, deltas, processPeakDeltaBytes: peakDeltaBytes,
+      scrubEvents: 1000, resizes: 20, allocationDeltaBytes: after.allocated - before.allocated,
+      uploadDeltaBytes: after.uploaded - before.uploaded, readbackDeltaBytes: after.readback - before.readback }));
+    assert.deepEqual(after, before);
+    assert.ok(active.every((row, index) => row.adapter === baseline[index].adapter && bytes(row) > 0));
+  } finally {
+    meter?.stdin.end();
     await browser?.close();
     await host.stop();
   }

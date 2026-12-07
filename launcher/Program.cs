@@ -133,6 +133,8 @@ internal sealed partial class StudioWindow : Form
     private bool canaryGpuRestarted;
     private string[]? canaryProofs;
     private volatile bool canaryProofLeaked;
+    private int pairedAdmissionMiB = -1;
+    private bool PairedCanary => liveHdCanary && Environment.GetEnvironmentVariable("CHRONOMORPH_NATIVE_V2_PAIRS") == "1";
 
     protected override bool ShowWithoutActivation => canary;
 
@@ -198,7 +200,7 @@ internal sealed partial class StudioWindow : Form
             controller.IsInPrivateModeEnabled = true;
             await view.EnsureCoreWebView2Async(environment, controller);
             lifetime.Token.ThrowIfCancellationRequested();
-            Configure(environment);
+            await Configure(environment);
         }
         catch (OperationCanceledException) when (closing) { }
         catch (Exception error)
@@ -261,12 +263,18 @@ internal sealed partial class StudioWindow : Form
         }
         if (canary) info.Environment["CHRONOMORPH_MEDIA_DIAGNOSTICS"] = "1";
         if (liveHdCanary) info.Environment["CHRONOMORPH_HD_DIAGNOSTICS"] = "1";
-        if (liveHdCanary && Environment.GetEnvironmentVariable("CHRONOMORPH_NATIVE_V2_PAIRS") == "1")
+        if (PairedCanary)
             info.Environment["CHRONOMORPH_HD_PAIR_PROBE"] = "1";
         server = Process.Start(info) ?? throw new InvalidOperationException("The private server could not start.");
         server.ErrorDataReceived += (_, args) =>
         {
             if (!canary || args.Data is not string line) return;
+            const string memoryPrefix = "trace vram=";
+            if (PairedCanary && line.StartsWith(memoryPrefix, StringComparison.Ordinal))
+            {
+                using var memory = JsonDocument.Parse(line[memoryPrefix.Length..]);
+                Volatile.Write(ref pairedAdmissionMiB, memory.RootElement.GetProperty("baselineMiB").GetInt32());
+            }
             if (canaryProofs?.Any(proof => line.Contains(proof, StringComparison.Ordinal)) == true)
             {
                 canaryProofLeaked = true;
@@ -301,7 +309,7 @@ internal sealed partial class StudioWindow : Form
         finally { CryptographicOperations.ZeroMemory(authority); }
     }
 
-    private void Configure(CoreWebView2Environment environment)
+    private async Task Configure(CoreWebView2Environment environment)
     {
         CoreWebView2 web = view.CoreWebView2;
         environment.ProcessInfosChanged += (_, _) =>
@@ -339,6 +347,12 @@ internal sealed partial class StudioWindow : Form
             if (!args.Request.Uri.StartsWith(prefix, StringComparison.Ordinal))
                 args.Response = environment.CreateWebResourceResponse(Stream.Null, 403, "Offline workstation", "");
         };
+        if (PairedCanary)
+        {
+            using var script = new StreamReader(typeof(StudioWindow).Assembly.GetManifestResourceStream("ChronoMorph.FullSignalPortrait")!);
+            string fixture = (await script.ReadToEndAsync()).Trim();
+            await web.AddScriptToExecuteOnDocumentCreatedAsync("(" + fixture.Replace("export default ", "", StringComparison.Ordinal) + ")()");
+        }
         web.WebMessageReceived += (_, args) =>
         {
             if (delivered || navigation == 0 || bootstrap is null ||
@@ -533,7 +547,8 @@ internal sealed partial class StudioWindow : Form
 
     private const string ConfigureCanaryScenario = """
         const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-        const controls = { "target-age": 660, "tick-blur": 1000, "tick-wrinkles": 500,
+        const controls = { "target-age": 660, "tick-blur": paired ? 0 : 1000, "tick-wrinkles": paired ? 0 : 500,
+            "tick-exposure": paired ? 750 : 0,
             "habit-uv": active ? 1000 : 0, "habit-routine": active ? -1000 : 0 };
         for (const [id, value] of Object.entries(controls)) {
             const input = document.getElementById(id);
@@ -544,7 +559,7 @@ internal sealed partial class StudioWindow : Form
         const group = document.querySelector(".environment-fields").closest("details");
         group.open = true;
         const climate = group.querySelector("select");
-        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(climate, active ? "4" : "0");
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(climate, active ? (paired ? "1" : "4") : "0");
         climate.dispatchEvent(new Event("change", { bubbles: true }));
         return true;
         """;
@@ -557,41 +572,62 @@ internal sealed partial class StudioWindow : Form
         const string revisionScript = """
             /Revision ([0-9]+)/.exec(document.querySelector(".hd-result figcaption")?.textContent ?? "")?.[1] ?? null
             """;
-        for (int trial = 0; trial < scenarios.Length; trial++)
+        Console.Error.WriteLine("Native v2 pair fixture subtropical-high-uv 420 660 1000 -1000 exposure=750");
+        if (await RunPairedTrial(web, 0, false, revisionScript) is null) return false;
+        for (int pair = 1; pair <= 3; pair++)
         {
-            string mode = scenarios[trial] ? "scenario" : "neutral";
-            Console.Error.WriteLine($"Native v2 pair trial {trial} {mode}");
-            if (await web.ExecuteScriptAsync("(() => {const active = " + (scenarios[trial] ? "true" : "false") +
-                ";" + ConfigureCanaryScenario + "})()") != "true") return false;
-            string oldRevision = await web.ExecuteScriptAsync(revisionScript);
-            await Task.Delay(330, lifetime.Token);
-            if (await web.ExecuteScriptAsync("""
-                (() => {
-                    const button = [...document.querySelectorAll("button")].find(b => b.textContent === "Generate HD");
-                    if (!button || button.disabled) return false;
-                    button.click();
-                    return true;
-                })()
-                """) != "true") return false;
-            var timer = Stopwatch.StartNew();
-            while (timer.Elapsed < TimeSpan.FromSeconds(160) && !closing)
+            bool matched = false;
+            int first = pair * 2 - 1;
+            for (int attempt = 1; attempt <= 3 && !matched; attempt++)
             {
-                string current = await web.ExecuteScriptAsync(revisionScript);
-                if (current != "null" && current != oldRevision)
-                {
-                    string caption = await web.ExecuteScriptAsync(
-                        "document.querySelector('.hd-result figcaption').textContent");
-                    Console.Error.WriteLine($"Native v2 pair result {trial} {caption}");
-                    using var parsed = JsonDocument.Parse(caption);
-                    if (parsed.RootElement.GetString()?.StartsWith("Generated HD illustration", StringComparison.Ordinal)
-                        != true) return false;
-                    break;
-                }
-                await Task.Delay(200, lifetime.Token);
+                Console.Error.WriteLine($"Native v2 pair attempt {pair} {attempt}");
+                int? a = await RunPairedTrial(web, first, scenarios[first], revisionScript);
+                if (a is null) return false;
+                int? b = await RunPairedTrial(web, first + 1, scenarios[first + 1], revisionScript);
+                if (b is null) return false;
+                matched = Math.Abs(a.Value - b.Value) <= 16;
+                Console.Error.WriteLine($"Native v2 pair baseline {pair} {attempt} {a.Value} {b.Value}");
             }
-            if (timer.Elapsed >= TimeSpan.FromSeconds(160) || closing) return false;
+            if (!matched) return false;
         }
         return true;
+    }
+
+    private async Task<int?> RunPairedTrial(CoreWebView2 web, int trial, bool scenario, string revisionScript)
+    {
+        Volatile.Write(ref pairedAdmissionMiB, -1);
+        string mode = scenario ? "scenario" : "neutral";
+        Console.Error.WriteLine($"Native v2 pair trial {trial} {mode}");
+        if (await web.ExecuteScriptAsync("(() => {const paired = true, active = " + (scenario ? "true" : "false") +
+            ";" + ConfigureCanaryScenario + "})()") != "true") return null;
+        string oldRevision = await web.ExecuteScriptAsync(revisionScript);
+        await Task.Delay(1_500, lifetime.Token);
+        if (await web.ExecuteScriptAsync("""
+            (() => {
+                const button = [...document.querySelectorAll("button")].find(b => b.textContent === "Generate HD");
+                if (!button || button.disabled) return false;
+                button.click();
+                return true;
+            })()
+            """) != "true") return null;
+        var timer = Stopwatch.StartNew();
+        while (timer.Elapsed < TimeSpan.FromSeconds(160) && !closing)
+        {
+            string current = await web.ExecuteScriptAsync(revisionScript);
+            if (current != "null" && current != oldRevision)
+            {
+                string caption = await web.ExecuteScriptAsync(
+                    "document.querySelector('.hd-result figcaption').textContent");
+                Console.Error.WriteLine($"Native v2 pair result {trial} {caption}");
+                using var parsed = JsonDocument.Parse(caption);
+                if (parsed.RootElement.GetString()?.StartsWith("Generated HD illustration", StringComparison.Ordinal)
+                    != true) return null;
+                int baseline = Volatile.Read(ref pairedAdmissionMiB);
+                return baseline >= 0 ? baseline : null;
+            }
+            await Task.Delay(200, lifetime.Token);
+        }
+        return null;
     }
 
     private async Task<bool> EditedCanary(CoreWebView2 web, int wrinkleTicks, int run)
@@ -663,7 +699,7 @@ internal sealed partial class StudioWindow : Form
                 Console.Error.WriteLine("Native idle compositor trace " + error.Message);
                 idlePassed = false;
             }
-            if (await web.ExecuteScriptAsync("(() => {const active = true;" + ConfigureCanaryScenario + "})()") != "true")
+            if (await web.ExecuteScriptAsync("(() => {const paired = false, active = true;" + ConfigureCanaryScenario + "})()") != "true")
                 return false;
         }
         const string submit = """

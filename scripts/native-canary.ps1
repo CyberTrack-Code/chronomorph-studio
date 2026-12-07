@@ -15,6 +15,7 @@ $start.WindowStyle = if ($env:CHRONOMORPH_NATIVE_PRESENT -eq '1') {
 $start.CreateNoWindow = $true
 $start.RedirectStandardError = $true
 $live = $env:CHRONOMORPH_NATIVE_LIVE_HD -eq '1'
+$pairs = $live -and $env:CHRONOMORPH_NATIVE_V2_PAIRS -eq '1'
 $runs = 0
 if ($live -and $env:CHRONOMORPH_NATIVE_SOAK_RUNS) {
     if (-not [int]::TryParse($env:CHRONOMORPH_NATIVE_SOAK_RUNS, [ref]$runs) -or $runs -lt 1 -or $runs -gt 50) {
@@ -22,9 +23,9 @@ if ($live -and $env:CHRONOMORPH_NATIVE_SOAK_RUNS) {
     }
 }
 $studio = [Diagnostics.Process]::Start($start)
-if ($runs -gt 0) {
+if ($runs -gt 0 -or $pairs) {
     $timer = [Diagnostics.Stopwatch]::StartNew()
-    $limit = 30000 + $runs * 175000
+    $limit = 30000 + $(if ($pairs) { 19 } else { $runs }) * 175000
     $pending = $studio.StandardError.ReadLineAsync()
     while ($timer.ElapsedMilliseconds -lt $limit) {
         if (-not $pending.Wait(250)) { continue }
@@ -35,9 +36,9 @@ if ($runs -gt 0) {
     }
     if (-not $studio.WaitForExit(1000)) {
         $studio.Kill()
-        throw 'Native render soak exceeded its operation deadline.'
+        throw 'Native render qualification exceeded its operation deadline.'
     }
-    if ($studio.ExitCode -ne 0) { throw "Native render soak failed with exit $($studio.ExitCode)." }
+    if ($studio.ExitCode -ne 0) { throw "Native render qualification failed with exit $($studio.ExitCode)." }
     return
 }
 $diagnostics = $studio.StandardError.ReadToEndAsync()

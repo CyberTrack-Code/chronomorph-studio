@@ -19,6 +19,7 @@
     <Compile Include="../release/installer/ReleaseProof.cs" Link="ReleaseProof.cs" />
     <EmbeddedResource Include="$(ChronoMorphReleasePin)" LogicalName="ChronoMorph.ReleasePublicKey" />
     <EmbeddedResource Include="../tests/mode-switch-audit.mjs" LogicalName="ChronoMorph.ModeSwitchAudit" />
+    <EmbeddedResource Include="../tests/fixtures/full-signal-portrait.mjs" LogicalName="ChronoMorph.FullSignalPortrait" />
   </ItemGroup>
   <Target Name="UseOnlyWebView2WinForms" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>

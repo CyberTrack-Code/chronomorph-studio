@@ -138,6 +138,7 @@ function adapterSample(line: string) {
 export async function runHd(input: Buffer, flags: number, target: Uint8Array, origin: string, signal: AbortSignal,
   progress: (phase: HdStage) => void, samplePeak: (peakMiB: number) => void) {
   const native = process.env.CHRONOMORPH_MEDIA_LAUNCHER;
+  const pairProbe = process.env.CHRONOMORPH_HD_PAIR_PROBE === "1";
   const override = process.env.CHRONOMORPH_HD_PYTHON;
   const candidates = native ? [resolve(".runtime", "hd-offline", "python", "python.exe")] : override ? [override] :
     [resolve(".runtime", "python", "python.exe"), resolve(".venv", "Scripts", "python.exe")];
@@ -200,6 +201,8 @@ export async function runHd(input: Buffer, flags: number, target: Uint8Array, or
       }
       meter = launch(python, [...pythonArgs, "--meter"], lease);
       let lastSample = 0;
+      const settled = Promise.withResolvers<[string, number, number]>();
+      const recent: number[] = [];
       const record = (line: string) => {
         try {
           const [adapter, used, headroom] = adapterSample(line);
@@ -213,6 +216,12 @@ export async function runHd(input: Buffer, flags: number, target: Uint8Array, or
           memory.minimumHeadroomMiB = Math.min(memory.minimumHeadroomMiB, headroom);
           memory.phasePeaksMiB[phase] = Math.max(memory.phasePeaksMiB[phase] ?? 0, used);
           if (exceedsAdapterBudget(used, headroom)) meterFault.abort("memory");
+          if (pairProbe) {
+            recent.push(used);
+            if (recent.length > 12) recent.shift();
+            if (recent.length === 12 && Math.max(...recent) - Math.min(...recent) <= 8)
+              settled.resolve([adapter, used, headroom]);
+          }
           return memory;
         } catch { meterFault.abort("telemetry"); }
       };
@@ -224,6 +233,22 @@ export async function runHd(input: Buffer, flags: number, target: Uint8Array, or
       lease.throwIfAborted();
       if (!admission) throw Error("The local adapter meter could not start.");
       heartbeat = setInterval(() => { if (performance.now() - lastSample > 1000) meterFault.abort("telemetry"); }, 250);
+      if (pairProbe) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const stopWaiting = () => settled.reject(lease.reason);
+        try {
+          lease.addEventListener("abort", stopWaiting, { once: true });
+          timer = setTimeout(() => settled.reject(Error("The paired adapter baseline did not settle.")), 8_000);
+          const [, baseline, headroom] = await settled.promise;
+          lease.throwIfAborted();
+          admission.baselineMiB = baseline;
+          admission.admissionHeadroomMiB = headroom;
+          diagnostic(`trace paired_settled=${baseline}`);
+        } finally {
+          lease.removeEventListener("abort", stopWaiting);
+          clearTimeout(timer);
+        }
+      }
       active = launch(native, ["--hd-render"], lease, ordinal?.toString(), true);
       const readiness = Promise.withResolvers<void>();
       let initialized = false;
@@ -240,7 +265,7 @@ export async function runHd(input: Buffer, flags: number, target: Uint8Array, or
       const ready = receivePipe(active.processChild, target.length);
       const boot = JSON.stringify({ identity, length: input.length,
         adapterMemory: [admission.baselineMiB, admission.admissionHeadroomMiB],
-        ...(process.env.CHRONOMORPH_HD_PAIR_PROBE === "1" ? { appearanceProbe: true } : {}),
+        ...(pairProbe ? { appearanceProbe: true } : {}),
       }) + "\n";
       if (Buffer.byteLength(boot) > hdBootLimit) throw Error("The native GPU boot record exceeds its limit.");
       active.processChild.stdin.write(boot);
